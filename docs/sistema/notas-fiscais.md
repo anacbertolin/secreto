@@ -77,7 +77,7 @@ imposto nem código (configurados uma vez, com a resposta do contador).
 | Soraline (convênios) | ao fechar o lote do mês do convênio | "Emitir nota do convênio", com as retenções calculadas |
 | Cirurgia (Luciano, Soraline, Alessandra) | ao marcar "✔ Realizada" | já no nome certo ("nota em nome de outra pessoa" quando houver) |
 | Lente (Alessandra) | na venda da lente | NF-e de produto com série/validade da lente |
-| **Alessandra (Orientação)** | lentes **e todas as cirurgias particulares** (Dr. Gelson, 28/11) | botão "Emitir nota" na venda / em "Cirurgias do dia" |
+| **Alessandra e Andrea (Orientação)** | lentes **e todas as cirurgias particulares** (Dr. Gelson, 28/11) | botão "Emitir nota" na venda / em "Cirurgias do dia" |
 | Andréia e demais | onde já registram pagamento | mesmo botão |
 
 Regras:

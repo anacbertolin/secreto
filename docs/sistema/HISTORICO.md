@@ -2015,3 +2015,4 @@ aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as dive
 ## 28/11/2026 — Notas: quem emite e quem altera (só plano)
 Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fiscais.md`). **Só Soraline e Luciano alteram/cancelam notas.**
 - (28/11) Dr. Gelson: Alessandra emite nota das lentes e de TODAS as cirurgias particulares.
+- (28/11) Dr. Gelson: Andrea também emite nota das lentes e cirurgias particulares (igual à Alessandra).
