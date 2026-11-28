@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
 import { listaProcedimentos, type Procedimento } from "../lib/dados";
 import { fmtData, fmtDataHora, fmtGrau, isoDia, numOuNulo, somaDias } from "../lib/util";
+import { ImportarNota, NotasFornecedor } from "../components/NotasEntrada";
 
 export interface Saldo {
   lote_id: string; item_id: string; tipo: string; descricao: string; fabricante: string | null; modelo: string | null;
@@ -27,7 +28,10 @@ export default function Estoque() {
   const { pode } = useAuth();
   const cadastra = pode("enfermagem", "admin");
   const movimenta = pode("medico", "enfermagem", "admin");
-  const [aba, setAba] = useState<"saldos" | "itens" | "movimentos">("saldos");
+  const importa = pode("faturamento", "enfermagem", "admin");
+  const [aba, setAba] = useState<"saldos" | "itens" | "movimentos" | "notas">("saldos");
+  const [xml, setXml] = useState(false);
+  const [versaoNotas, setVersaoNotas] = useState(0);
   const [tipo, setTipo] = useState("");
   const [busca, setBusca] = useState("");
   const [entrada, setEntrada] = useState(false);
@@ -66,7 +70,8 @@ export default function Estoque() {
         </div>
         <div className="linha">
           {cadastra && <button onClick={() => setItem({ tipo: "lio", estoque_minimo: 0 })}>➕ Novo item</button>}
-          {cadastra && <button className="primario" onClick={() => setEntrada(true)}>📥 Entrada de lote</button>}
+          {cadastra && <button onClick={() => setEntrada(true)}>📥 Entrada de lote (à mão)</button>}
+          {importa && <button className="primario" onClick={() => setXml(true)}>📄 Entrada por nota (XML)</button>}
         </div>
       </div>
       <div className="cartoes">
@@ -77,7 +82,7 @@ export default function Estoque() {
       </div>
       {baixo.length > 0 && <Aviso tipo="alerta">Abaixo do mínimo: {baixo.map((b) => `${b.nome} (${b.total}/${b.minimo})`).join(" · ")}</Aviso>}
       <div className="abas">
-        {([["saldos", "Saldos por lote"], ["itens", "Itens cadastrados"], ["movimentos", "Movimentos"]] as const).map(([k, r]) => (
+        {([["saldos", "Saldos por lote"], ["itens", "Itens cadastrados"], ["movimentos", "Movimentos"], ...(importa ? [["notas", "Notas de fornecedor · boletos"]] : [])] as [typeof aba, string][]).map(([k, r]) => (
           <button key={k} className={aba === k ? "ativa" : ""} onClick={() => setAba(k)}>{r}</button>
         ))}
       </div>
@@ -153,6 +158,8 @@ export default function Estoque() {
           )}
         </div>
       )}
+      {aba === "notas" && <NotasFornecedor versao={versaoNotas} />}
+      {xml && <ImportarNota aoFechar={() => setXml(false)} aoSalvar={() => { setXml(false); setVersaoNotas((v) => v + 1); saldos.recarregar(); itens.recarregar(); setAba("notas"); }} />}
       {entrada && <EntradaLote itens={itens.dados ?? []} aoFechar={() => setEntrada(false)} aoSalvar={() => { setEntrada(false); saldos.recarregar(); }} />}
       {item && <EditarItem item={item} procs={procs.dados ?? []} soCodigo={!cadastra} aoFechar={() => setItem(null)} aoSalvar={() => { setItem(null); itens.recarregar(); saldos.recarregar(); }} />}
       {ajuste && <Ajuste s={ajuste} aoFechar={() => setAjuste(null)} aoSalvar={() => { setAjuste(null); saldos.recarregar(); }} />}

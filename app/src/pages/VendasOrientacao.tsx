@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo, BuscaPaciente } from "../components/ui";
-import { fmtData, fmtMoeda, isoDia, nomeExibicao, numOuNulo } from "../lib/util";
+import { fmtData, fmtMoeda, isoDia, nomeExibicao, numOuNulo, soNumeros, cpfValido, fmtCPF } from "../lib/util";
 import { FORMAS_REPASSE, varianteProcedimento, nomesProcedimentos } from "../lib/repasse";
 import { SEL_VENDA, type VendaOrientacao } from "./Repasse";
 import { GuiaVendas } from "../components/GuiaVendas";
@@ -14,6 +14,13 @@ import { OutrasFormas, montarPagamento, separarPagamentos, descreverForma, type 
 interface ProcOrientacao { id: string; nome: string; profissional_id: string | null; valor_sugerido: number | null; tem_lente: boolean }
 interface LenteOrientacao { id: string; descricao: string; fabricante: string; premium: boolean; preco_venda: number }
 type Pac = { id: string; nome: string; nome_social: string | null; numero_prontuario: number };
+
+// CPF 000.000.000-00 ou CNPJ 00.000.000/0000-00 enquanto digita
+function fmtDocumento(t: string): string {
+  const d = soNumeros(t).slice(0, 14);
+  if (d.length <= 11) return fmtCPF(d);
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})$/, "$1.$2.$3/$4-$5");
+}
 
 const SITUACAO: Record<string, { rotulo: string; cor: string }> = {
   aguardando: { rotulo: "Com o Luciano (conferência)", cor: "amarelo" },
@@ -80,7 +87,7 @@ export default function VendasOrientacao() {
                   <tr key={v.id} className="clicavel" onClick={() => setEdit(v)}>
                     <td>{v.numero}</td>
                     <td>{fmtData(v.data_pagamento)}</td>
-                    <td>{v.pacientes ? nomeExibicao(v.pacientes) : "—"}<div className="muted pequeno">Pront. {v.pacientes?.numero_prontuario}</div></td>
+                    <td>{v.pacientes ? nomeExibicao(v.pacientes) : "—"}<div className="muted pequeno">Pront. {v.pacientes?.numero_prontuario}</div>{v.nota_nome && <div className="pequeno">🧾 Nota em nome de {v.nota_nome}</div>}</td>
                     <td><b>{v.profissionais?.nome}</b><div className="muted pequeno">{v.procedimento}</div></td>
                     <td>{descreverForma(v.forma_pagamento, v.parcelas, v.pagamentos)}</td>
                     <td style={{ textAlign: "right" }}>{fmtMoeda(v.valor_total)}</td>
@@ -119,6 +126,7 @@ function FormVenda({ venda, base, aoFechar, aoSalvar }: {
     forma: inicioPag.principal.forma, parcelas: inicioPag.principal.parcelas, data_pagamento: venda?.data_pagamento ?? isoDia(new Date()),
     data_cirurgia: venda?.data_cirurgia ?? "", observacoes: venda?.observacoes ?? "", fora: !!venda?.fora_clinica,
     anest: venda?.anestesista_direto ? String(venda.anestesista_direto).replace(".", ",") : "",
+    outra_nota: !!venda?.nota_nome, nota_nome: venda?.nota_nome ?? "", nota_doc: venda?.nota_documento ? fmtDocumento(venda.nota_documento) : "",
   });
   const [erro, setErro] = useState("");
   const [cancelar, setCancelar] = useState(false);
@@ -157,12 +165,19 @@ function FormVenda({ venda, base, aoFechar, aoSalvar }: {
     if (f.tipo === "cirurgia" && !procId && !f.procedimento.trim()) return setErro("Escolha o procedimento.");
     if (f.tipo === "lente" && !f.lente_id) return setErro("Escolha a lente.");
     if (!valor || valor <= 0) return setErro("Informe o valor que o paciente pagou.");
+    const doc = soNumeros(f.nota_doc);
+    if (f.outra_nota) {
+      if (!f.nota_nome.trim()) return setErro("Nota fiscal: informe o nome de quem vai receber a nota.");
+      if (doc.length !== 11 && doc.length !== 14) return setErro("Nota fiscal: informe o CPF (11 números) ou o CNPJ (14 números) de quem vai receber a nota.");
+      if (doc.length === 11 && !cpfValido(doc)) return setErro("Nota fiscal: este CPF não é válido. Confira os números.");
+    }
     const dados = {
       tipo: f.tipo, paciente_id: pac.id, profissional_id: f.profissional_id, procedimento_id: f.tipo === "lente" ? null : procId || null,
       procedimento: descricao() || f.procedimento.trim(), lente_id: f.lente_id || null, valor_total: valor, forma_pagamento: pag.forma_pagamento,
       parcelas: pag.parcelas, pagamentos: pag.pagamentos, data_pagamento: f.data_pagamento, data_cirurgia: f.data_cirurgia || null, fora_clinica: f.fora,
       observacoes: f.observacoes.trim() || null,
       anestesista_direto: f.tipo === "cirurgia" && (numOuNulo(f.anest) ?? 0) > 0 ? numOuNulo(f.anest) : null,
+      nota_nome: f.outra_nota ? f.nota_nome.trim() : null, nota_documento: f.outra_nota ? doc : null,
     };
     const r = venda
       ? await supabase.from("orientacao_vendas").update({ ...dados, status: "aguardando", motivo: null }).eq("id", venda.id)
@@ -250,6 +265,16 @@ function FormVenda({ venda, base, aoFechar, aoSalvar }: {
           </Campo>
         )}
         <Campo rotulo="Observações (opcional)"><input value={f.observacoes} onChange={set("observacoes")} placeholder="ex.: pagou entrada de R$ 1.000 no PIX e o resto no cartão" /></Campo>
+        <label className="check" style={{ marginTop: 6 }}>
+          <input type="checkbox" checked={f.outra_nota} onChange={(e) => setF({ ...f, outra_nota: e.target.checked })} />
+          🧾 Nota fiscal em nome de outra pessoa (quem pagou não é o paciente)
+        </label>
+        {f.outra_nota && (
+          <div className="grade g3">
+            <Campo rotulo="Nome de quem recebe a nota" className="span2"><input value={f.nota_nome} onChange={set("nota_nome")} placeholder="ex.: filho(a) que pagou" /></Campo>
+            <Campo rotulo="CPF ou CNPJ"><input inputMode="numeric" value={f.nota_doc} onChange={(e) => setF({ ...f, nota_doc: fmtDocumento(e.target.value) })} /></Campo>
+          </div>
+        )}
       </fieldset>
       <p className="muted pequeno">O valor vem sugerido pela tabela (com a diferença da lente premium, quando houver). Se o paciente pagou outro valor, corrija.</p>
       {cancelar && (

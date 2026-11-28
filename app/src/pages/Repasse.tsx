@@ -55,6 +55,7 @@ export interface VendaOrientacao {
   id: string; numero: number; tipo: string; paciente_id: string; profissional_id: string; procedimento_id: string | null; procedimento: string;
   lente_id: string | null; data_cirurgia: string | null; data_pagamento: string; valor_total: number; forma_pagamento: string; parcelas: number;
   observacoes: string | null; status: string; motivo: string | null; criado_em: string; anestesista_direto?: number | null; fora_clinica?: boolean; realizada_em?: string | null; pagamentos?: PagamentoJson[] | null;
+  nota_nome?: string | null; nota_documento?: string | null;
   pacientes?: { id: string; nome: string; nome_social: string | null; numero_prontuario: number } | null;
   profissionais?: { nome: string } | null; criador?: { nome: string } | null;
 }
@@ -1279,7 +1280,7 @@ function ParaConferir({ base, aoMudar }: { base: Awaited<ReturnType<typeof carre
               <tr key={v.id}>
                 <td>{v.numero}</td>
                 <td>{fmtData(v.criado_em)}<div className="muted pequeno">{v.criador?.nome}</div></td>
-                <td>{v.pacientes ? nomeExibicao(v.pacientes) : "—"}<div className="muted pequeno">Pront. {v.pacientes?.numero_prontuario}</div></td>
+                <td>{v.pacientes ? nomeExibicao(v.pacientes) : "—"}<div className="muted pequeno">Pront. {v.pacientes?.numero_prontuario}</div>{v.nota_nome && <div className="pequeno">🧾 Nota em nome de {v.nota_nome}</div>}</td>
                 <td><b>{v.profissionais?.nome}</b><div className="muted pequeno">{v.procedimento}{v.tipo === "lente" && " · só a lente (convênio)"}</div></td>
                 <td>{descreverForma(v.forma_pagamento, v.parcelas, v.pagamentos)}<div className="muted pequeno">{fmtData(v.data_pagamento)}</div></td>
                 <td style={num}>{fmtMoeda(v.valor_total)}{v.anestesista_direto ? <div className="muted pequeno">+ {fmtMoeda(v.anestesista_direto)} pago direto ao anestesista</div> : null}</td>

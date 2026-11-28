@@ -1,0 +1,229 @@
+// Entrada de nota fiscal de fornecedor pelo XML (migração 0196, pedido do Dr. Gelson, 28/11/2026).
+// O banco lê o XML (nota_entrada_ler); a tela só mostra e deixa classificar os itens novos.
+import { useState } from "react";
+import { supabase, msgErro } from "../lib/supabase";
+import { useAuth } from "../lib/auth";
+import { useCarregar, ok, Aviso, Carregando, Modal, Etiqueta } from "./ui";
+import { fmtData, fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
+
+interface Rastro { lote: string | null; quantidade: number; fabricacao: string | null; validade: string | null }
+interface ItemNota {
+  n: number; codigo: string; descricao: string; ncm: string | null; unidade: string | null; quantidade: number;
+  valor_total: number; custo_unitario: number | null; anvisa: string | null; rastros: Rastro[];
+  item_id: string | null; item_tipo: string | null; item_descricao: string | null; item_dioptria: number | null;
+}
+interface Duplicata { numero: string; vencimento: string; valor: number; pago_em: string | null; pago_por: string | null }
+interface NotaLida {
+  chave: string; numero: string; serie: string | null; emitida_em: string | null; emitente_nome: string; emitente_razao: string | null;
+  valor_total: number; autorizada: boolean; itens: ItemNota[]; duplicatas: Duplicata[]; ja_importada: { em: string; por: string | null } | null;
+}
+interface NotaSalva {
+  id: string; chave: string; numero: string; emitida_em: string | null; emitente_nome: string; valor_total: number; autorizada: boolean;
+  itens: ItemNota[]; duplicatas: Duplicata[]; importada_em: string; profissionais: { nome: string } | null;
+}
+interface ItemEstoque { id: string; tipo: string; descricao: string; modelo: string | null; dioptria: number | null }
+
+const TIPOS: Record<string, string> = { lio: "Lente intraocular", medicamento: "Medicamento", material: "Material" };
+
+export function tipoPeloNcm(ncm: string | null): string {
+  if (ncm === "90213920") return "lio";
+  if (ncm && ["3003", "3004"].includes(ncm.slice(0, 4))) return "medicamento";
+  return "material";
+}
+// "HOYA ISERT 151 ESFERICA D 20.5", "SN60WF +21.5D", "DIOPTRIA 22,0"
+export function dioptriaDoTexto(t: string): string {
+  const m = t.match(/(?:\bD(?:IOPTRIA)?\s*:?\s*)([+-]?\d{1,2}(?:[.,]\d{1,2})?)\b/i) ?? t.match(/([+-]?\d{1,2}[.,]\d{1,2})\s*D\b/i);
+  return m ? m[1].replace(",", ".").replace(/^\+/, "") : "";
+}
+
+interface Escolha { ignorar: boolean; item_id: string; tipo: string; descricao: string; dioptria: string }
+
+export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void }) {
+  const [xml, setXml] = useState("");
+  const [nota, setNota] = useState<NotaLida | null>(null);
+  const [esc, setEsc] = useState<Record<number, Escolha>>({});
+  const [erro, setErro] = useState("");
+  const [lendo, setLendo] = useState(false);
+  const [salvando, setSalvando] = useState(false);
+  const itensEstoque = useCarregar(async () => ok(await supabase.from("estoque_itens").select("id, tipo, descricao, modelo, dioptria")
+    .eq("ativo", true).order("tipo").order("descricao")) as ItemEstoque[], []);
+
+  async function ler(arquivo: File | undefined) {
+    setErro(""); setNota(null);
+    if (!arquivo) return;
+    if (!/\.xml$/i.test(arquivo.name)) return setErro("Escolha o arquivo .xml da nota (não o PDF).");
+    setLendo(true);
+    try {
+      const texto = await arquivo.text();
+      const { data, error } = await supabase.rpc("nota_entrada_ler", { p_xml: texto });
+      if (error) throw error;
+      const n = data as NotaLida;
+      const e: Record<number, Escolha> = {};
+      for (const i of n.itens) {
+        const tipo = i.item_tipo ?? tipoPeloNcm(i.ncm);
+        e[i.n] = { ignorar: false, item_id: i.item_id ?? "", tipo, descricao: i.item_descricao ?? i.descricao,
+          dioptria: tipo === "lio" ? dioptriaDoTexto(i.descricao) : "" };
+      }
+      setXml(texto); setEsc(e); setNota(n);
+    } catch (x) { setErro(msgErro(x)); } finally { setLendo(false); }
+  }
+
+  async function importar() {
+    if (!nota) return;
+    for (const i of nota.itens) {
+      const e = esc[i.n];
+      if (!e.ignorar && !e.item_id && !i.item_id && !e.descricao.trim()) return setErro(`Item ${i.n}: informe a descrição.`);
+    }
+    setSalvando(true); setErro("");
+    const p_itens = nota.itens.map((i) => ({ n: i.n, ignorar: esc[i.n].ignorar, item_id: esc[i.n].item_id || null, tipo: esc[i.n].tipo,
+      descricao: esc[i.n].descricao.trim(), dioptria: esc[i.n].dioptria || null }));
+    const { error } = await supabase.rpc("nota_entrada_importar", { p_xml: xml, p_itens });
+    setSalvando(false);
+    if (error) return setErro(msgErro(error));
+    props.aoSalvar();
+  }
+
+  const muda = (n: number, k: keyof Escolha, v: string | boolean) => setEsc({ ...esc, [n]: { ...esc[n], [k]: v } });
+  const novos = nota?.itens.filter((i) => !i.item_id).length ?? 0;
+
+  return (
+    <Modal titulo="📄 Entrada de nota fiscal (XML)" aoFechar={props.aoFechar} largo
+      rodape={<><button onClick={props.aoFechar}>Cancelar</button>
+        {nota && !nota.ja_importada && <button className="primario" disabled={salvando} onClick={importar}>{salvando ? "Dando entrada…" : "✔ Dar entrada no estoque"}</button>}</>}>
+      <Aviso>{erro}</Aviso>
+      <p style={{ marginTop: 0 }}>Escolha o arquivo <b>.xml</b> da nota do fornecedor (o mesmo que hoje vai para o Invistto).
+        O sistema lê os produtos, lotes, validades e boletos sozinho.</p>
+      <input type="file" accept=".xml,text/xml,application/xml" onChange={(e) => ler(e.target.files?.[0])} />
+      {lendo && <Carregando />}
+      {nota && (
+        <div style={{ marginTop: 12 }}>
+          {nota.ja_importada && <Aviso>Esta nota já foi importada em {fmtDataHora(nota.ja_importada.em)}{nota.ja_importada.por && ` por ${nota.ja_importada.por}`}. Não precisa fazer de novo.</Aviso>}
+          {!nota.autorizada && <Aviso tipo="alerta">Este XML não traz a autorização da Sefaz. Confira se é o arquivo final da nota (o "procNFe").</Aviso>}
+          <div className="cartoes">
+            <div className="cartao"><div className="num" style={{ fontSize: 18 }}>{nota.emitente_nome}</div><div className="rot">Fornecedor</div></div>
+            <div className="cartao"><div className="num" style={{ fontSize: 18 }}>nº {nota.numero}</div><div className="rot">emitida em {fmtData(nota.emitida_em)}</div></div>
+            <div className="cartao"><div className="num" style={{ fontSize: 18 }}>{fmtMoeda(nota.valor_total)}</div><div className="rot">Valor da nota</div></div>
+          </div>
+          {novos > 0 && !nota.ja_importada && <Aviso tipo="info">
+            {novos === 1 ? "1 produto aparece" : `${novos} produtos aparecem`} pela primeira vez. Confira o tipo e o nome (só desta vez — nas próximas notas o sistema já reconhece).
+            Se o produto já estiver cadastrado à mão no estoque, escolha-o em "É o item".</Aviso>}
+          <table className="tabela">
+            <thead><tr><th>Produto</th><th>Lote · validade</th><th style={{ textAlign: "right" }}>Qtd.</th><th style={{ textAlign: "right" }}>Custo un.</th><th>No estoque</th></tr></thead>
+            <tbody>
+              {nota.itens.map((i) => {
+                const e = esc[i.n];
+                return (
+                  <tr key={i.n} style={e.ignorar ? { opacity: 0.5 } : undefined}>
+                    <td><b>{i.descricao}</b><div className="muted pequeno">cód. {i.codigo}{i.ncm && ` · NCM ${i.ncm}`}{i.anvisa && ` · ANVISA ${i.anvisa}`}</div></td>
+                    <td>{i.rastros.length === 0 ? <span className="muted">sem lote na nota</span> : i.rastros.map((r, k) => (
+                      <div key={k}>{r.lote}{r.validade && ` · val. ${fmtData(r.validade)}`}{i.rastros.length > 1 && ` (${Number(r.quantidade)})`}</div>))}</td>
+                    <td style={{ textAlign: "right" }}>{Number(i.quantidade)} {i.unidade}</td>
+                    <td style={{ textAlign: "right" }}>{fmtMoeda(i.custo_unitario)}</td>
+                    <td style={{ minWidth: 260 }}>
+                      {i.item_id ? <><Etiqueta cor="verde">reconhecido</Etiqueta> <span className="pequeno">{i.item_descricao}</span></> : nota.ja_importada ? null : (
+                        <div className="grade" style={{ gap: 6 }}>
+                          <label className="check"><input type="checkbox" checked={e.ignorar} onChange={(x) => muda(i.n, "ignorar", x.target.checked)} /> Não entra no estoque</label>
+                          {!e.ignorar && <>
+                            <select value={e.item_id} onChange={(x) => muda(i.n, "item_id", x.target.value)}>
+                              <option value="">➕ Produto novo</option>
+                              {(itensEstoque.dados ?? []).map((t) => <option key={t.id} value={t.id}>É o item: {TIPOS[t.tipo]} · {t.descricao}{t.dioptria != null ? ` ${t.dioptria}` : ""}</option>)}
+                            </select>
+                            {!e.item_id && <>
+                              <select value={e.tipo} onChange={(x) => muda(i.n, "tipo", x.target.value)}>
+                                {Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                              </select>
+                              <input value={e.descricao} onChange={(x) => muda(i.n, "descricao", x.target.value)} placeholder="Nome no estoque" />
+                              {e.tipo === "lio" && <input value={e.dioptria} inputMode="decimal" onChange={(x) => muda(i.n, "dioptria", x.target.value)} placeholder="Dioptria (ex.: 21.5)" />}
+                            </>}
+                          </>}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {nota.duplicatas.length > 0 && <p className="pequeno"><b>Boletos desta nota:</b> {nota.duplicatas.map((d) => `${fmtData(d.vencimento)} · ${fmtMoeda(d.valor)}`).join("  |  ")}
+            <br /><span className="muted">Vão para a lista "Boletos a pagar" (aba Notas de fornecedor).</span></p>}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+export function NotasFornecedor(props: { versao: number }) {
+  const { pode } = useAuth();
+  const paga = pode("faturamento", "admin");
+  const [erro, setErro] = useState("");
+  const [verPagos, setVerPagos] = useState(false);
+  const notas = useCarregar(async () => ok(await supabase.from("notas_entrada")
+    .select("id, chave, numero, emitida_em, emitente_nome, valor_total, autorizada, itens, duplicatas, importada_em, profissionais:importada_por(nome)")
+    .order("emitida_em", { ascending: false }).limit(300)) as unknown as NotaSalva[], [props.versao]);
+
+  async function marcar(n: NotaSalva, d: Duplicata, pago: boolean) {
+    setErro("");
+    const { error } = await supabase.rpc("nota_entrada_boleto", { p_nota: n.id, p_numero: d.numero, p_pago: pago });
+    if (error) return setErro(msgErro(error));
+    notas.recarregar();
+  }
+
+  const hoje = isoDia(new Date());
+  const em7 = isoDia(somaDias(new Date(), 7));
+  const boletos = (notas.dados ?? []).flatMap((n) => n.duplicatas.map((d) => ({ n, d })))
+    .filter(({ d }) => verPagos || !d.pago_em)
+    .sort((a, b) => a.d.vencimento.localeCompare(b.d.vencimento));
+  const aPagar = boletos.filter(({ d }) => !d.pago_em).reduce((s, { d }) => s + Number(d.valor), 0);
+
+  if (notas.carregando && !notas.dados) return <Carregando />;
+  return (
+    <div>
+      <Aviso>{erro || notas.erro}</Aviso>
+      <div className="painel rolagem">
+        <div className="linha" style={{ justifyContent: "space-between", marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>🧾 Boletos a pagar {aPagar > 0 && <span className="muted pequeno">· total {fmtMoeda(aPagar)}</span>}</h3>
+          <label className="check"><input type="checkbox" checked={verPagos} onChange={(e) => setVerPagos(e.target.checked)} /> Mostrar os já pagos</label>
+        </div>
+        {boletos.length === 0 ? <div className="vazio">Nenhum boleto em aberto.</div> : (
+          <table className="tabela">
+            <thead><tr><th>Vencimento</th><th>Fornecedor · nota</th><th style={{ textAlign: "right" }}>Valor</th><th></th></tr></thead>
+            <tbody>
+              {boletos.map(({ n, d }) => (
+                <tr key={n.id + d.numero} style={d.pago_em ? { opacity: 0.55 } : undefined}>
+                  <td>{fmtData(d.vencimento)}{" "}
+                    {!d.pago_em && d.vencimento < hoje && <Etiqueta cor="vermelho">vencido</Etiqueta>}
+                    {!d.pago_em && d.vencimento >= hoje && d.vencimento <= em7 && <Etiqueta cor="amarelo">vence esta semana</Etiqueta>}
+                    {d.pago_em && <Etiqueta cor="verde">pago {fmtData(d.pago_em)}</Etiqueta>}</td>
+                  <td>{n.emitente_nome}<div className="muted pequeno">nota {n.numero} · parcela {d.numero}</div></td>
+                  <td style={{ textAlign: "right" }}><b>{fmtMoeda(d.valor)}</b></td>
+                  <td style={{ textAlign: "right" }}>{paga && (d.pago_em
+                    ? <button className="mini" onClick={() => marcar(n, d, false)}>Desfazer</button>
+                    : <button className="mini" onClick={() => marcar(n, d, true)}>✔ Pago</button>)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div className="painel rolagem" style={{ marginTop: 12 }}>
+        <h3 style={{ marginTop: 0 }}>Notas recebidas</h3>
+        {(notas.dados ?? []).length === 0 ? <div className="vazio">Nenhuma nota importada ainda. Use o botão "📄 Entrada por nota (XML)".</div> : (
+          <table className="tabela">
+            <thead><tr><th>Emitida</th><th>Fornecedor · nota</th><th>Produtos</th><th style={{ textAlign: "right" }}>Valor</th><th>Entrada</th></tr></thead>
+            <tbody>
+              {(notas.dados ?? []).map((n) => (
+                <tr key={n.id}>
+                  <td>{fmtData(n.emitida_em)}</td>
+                  <td>{n.emitente_nome}<div className="muted pequeno">nº {n.numero}{!n.autorizada && " · sem autorização da Sefaz no XML"}</div></td>
+                  <td className="pequeno">{n.itens.map((i) => `${Number(i.quantidade)}× ${i.descricao}`).join(" · ")}</td>
+                  <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor_total)}</td>
+                  <td className="pequeno">{fmtDataHora(n.importada_em)}<div className="muted">{n.profissionais?.nome}</div></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
