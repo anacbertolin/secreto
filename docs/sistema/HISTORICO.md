@@ -1992,3 +1992,8 @@ atende a Orientação (Alessandra, Andrea) e o faturamento (Luciano, Soraline). 
 ### 28/11/2026 — Nome da Central
 - Pedido da dona: o item do menu e o título da tela passam a se chamar **"Agendamento telefônico e WhatsApp"** (primeiro tentamos "Central de agendamento telefônico e WhatsApp", ficou grande)
   (antes "Central de atendimento"). Rota continua `/central`.
+
+## 28/11/2026 — Notas fiscais: plano aprovado (sem mudança no sistema)
+Dr. Gelson aprovou o modelo de automação de notas (entrada de fornecedor → estoque; NFS-e e NF-e emitidas sozinhas) para
+aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as divergências achadas nas notas atuais
+(Simples optante × não optante; dois endereços) que o contador precisa resolver antes de emitir pelo sistema.

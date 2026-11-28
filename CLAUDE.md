@@ -151,6 +151,9 @@
   Registro.br, sem Hostinger). Contas pagas `diretoria@` (dona) e `clinica@`; o resto são apelidos grátis (8 setores e `dr.<nome>@`
   dos 7 médicos; lista final e quem acessa cada caixa no HISTORICO, 27/11). Cada setor/médico vê só a sua caixa; admin vê todas. NÃO usar `consumedolhos.com.br` para e-mail.
   Decisões e estado: `docs/sistema/HISTORICO.md` (25–26/11, E-mail).
+- **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
+  automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
+  e NF-e de lente. Contratar emissor (Focus NFe) só com autorização. Plano e pendências: `docs/sistema/notas-fiscais.md`.
 - **Transcrição de áudios (15/11/2026):** Whisper da OpenAI (decisão da dona; áudio processado nos EUA). Migração 0040,
   função Edge `whatsapp-transcrever`, segredo `OPENAI_API_KEY`. Detalhes: `docs/sistema/HISTORICO.md`.
 - **Telefone no sistema (15/11/2026):** migrações 0050–0051, ramal SIP no navegador (JsSIP/WebRTC) para qualquer central que
