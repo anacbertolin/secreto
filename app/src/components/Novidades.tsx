@@ -8,6 +8,23 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_entrada_xml", // 28/11/2026, pedido do Dr. Gelson (notas fiscais — docs/sistema/notas-fiscais.md)
+    para: (eu) => eu?.funcao === "faturamento" || eu?.funcao === "admin",
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: as notas dos fornecedores agora entram pelo sistema.</b> Em <b>📦 Estoque → “📄 Entrada por nota (XML)”</b>,
+      escolha o arquivo .xml da nota (o mesmo que vai para o Invistto): lentes e materiais entram no estoque com lote e validade,
+      e os boletos aparecem na aba <b>“Notas de fornecedor · boletos”</b> (marque ✔ Pago quando pagar). A nota de saída continua no Invistto por enquanto.
+    </>,
+  },
+  {
+    id: "novidade_nota_outra_pessoa", // 28/11/2026, pedido do Dr. Gelson
+    para: (eu) => !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}:</b> na venda, se quem pagou <b>não é o paciente</b> (ex.: o filho pagou a lente do pai), marque
+      <b> “🧾 Nota fiscal em nome de outra pessoa”</b> e coloque o nome e o CPF de quem pagou. A nota fiscal vai sair no nome dessa pessoa.
+    </>,
+  },
+  {
     id: "novidade_whatsapp_responder", // 27/11/2026, pedido da Alessandra
     para: (eu) => !!eu?.orientacao_cirurgica,
     texto: (nome) => <>

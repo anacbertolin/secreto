@@ -1997,3 +1997,11 @@ atende a Orientação (Alessandra, Andrea) e o faturamento (Luciano, Soraline). 
 Dr. Gelson aprovou o modelo de automação de notas (entrada de fornecedor → estoque; NFS-e e NF-e emitidas sozinhas) para
 aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as divergências achadas nas notas atuais
 (Simples optante × não optante; dois endereços) que o contador precisa resolver antes de emitir pelo sistema.
+
+## 28/11/2026 — Entrada de nota de fornecedor pelo XML + nota em nome de outra pessoa (migração 0196)
+- Pedido do Dr. Gelson (passos 1 e 2 do plano de notas). Estoque → "📄 Entrada por nota (XML)": o banco lê o XML, confere CNPJ
+  da clínica e duplicidade, e dá entrada com lote/validade; boletos da nota em "Notas de fornecedor · boletos" (✔ Pago).
+  Detalhes em `docs/sistema/notas-fiscais.md`. Testado com a nota real da Alcon (nº 261843) em banco local.
+- Venda da Orientação: "🧾 Nota fiscal em nome de outra pessoa" (nome + CPF/CNPJ validado no banco, `interno.cpf_cnpj_valido`).
+  Aparece na lista de vendas e no "Para conferir" do Repasse.
+- Avisos de novidade (uma vez): Luciano/admin (entrada por XML) e quem atende a Orientação (nota em nome de outra pessoa).

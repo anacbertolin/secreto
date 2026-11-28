@@ -32,7 +32,19 @@
 2. Endereço diferente nas duas notas.
 
 ## Ordem de trabalho
-1. (sem custo, sem risco fiscal) **Importar XML de fornecedor** pelo sistema → estoque com lote/validade.
+1. ✅ (28/11, migração 0196) **Importar XML de fornecedor** pelo sistema → estoque com lote/validade + boletos a pagar.
+   ✅ "Nota em nome de outra pessoa" na venda da Orientação (`orientacao_vendas.nota_nome`/`nota_documento`).
 2. Depois da aprovação do fornecedor: captura automática das notas de entrada (sem upload).
 3. Depois da resposta do contador: emissão NFS-e (particular → convênio) e NF-e de lente. Começar em homologação (teste).
 4. Aposentar o Invistto.
+
+## Entrada por XML — como funciona (0196)
+- Tela: **📦 Estoque → “📄 Entrada por nota (XML)”** (faturamento, enfermagem, admin). Aba **“Notas de fornecedor · boletos”**.
+- O **banco** lê o XML (`public.nota_entrada_ler`), não a tela: recusa nota de outro CNPJ (só `05894660000187`), nota repetida
+  (chave de 44 dígitos única), arquivo com DTD/ENTITY. A tela só classifica o produto novo (tipo, nome, dioptria) na 1ª vez;
+  depois o produto é reconhecido pelo CNPJ do fornecedor + código (`estoque_itens.fornecedor_cnpj/codigo_fornecedor`).
+- Lote/validade/fabricação vêm do `<rastro>`; lente com 1 unidade no lote → o lote vira o nº de série. Sem `<rastro>`: lote "NF nº".
+  Mesmo lote do mesmo item em outra nota soma no lote existente. Série de lente repetida → erro (nota repetida).
+- Custo unitário = `vItem` (com IPI etc.) ÷ quantidade. XML completo guardado em `notas_entrada.xml` (guarda fiscal).
+- Boletos (`<dup>`) em `notas_entrada.duplicatas`; **✔ Pago** por faturamento/admin (`nota_entrada_boleto`).
+- Observação: o XML da Alcon traz o endereço **Rua Coronel Bernardino de Melo, 1679** — o mesmo da NFS-e.
