@@ -2011,3 +2011,6 @@ aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as dive
   no estoque; com produto novo fica "conferir" (botão Conferir abre a mesma tela da entrada por XML, já preenchida).
   Funções 0196 viraram internas (`interno.nfe_ler`/`nfe_importar`) + versões da tela. Testes no banco local OK
   (entrada automática, conferir, cancelada, cancelada depois de importar). Falta: conta no Focus + token (ver notas-fiscais.md).
+
+## 28/11/2026 — Notas: quem emite e quem altera (só plano)
+Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fiscais.md`). **Só Soraline e Luciano alteram/cancelam notas.**
