@@ -158,7 +158,7 @@ export default function Estoque() {
           )}
         </div>
       )}
-      {aba === "notas" && <NotasFornecedor versao={versaoNotas} />}
+      {aba === "notas" && <NotasFornecedor versao={versaoNotas} aoMudar={() => { saldos.recarregar(); itens.recarregar(); }} />}
       {xml && <ImportarNota aoFechar={() => setXml(false)} aoSalvar={() => { setXml(false); setVersaoNotas((v) => v + 1); saldos.recarregar(); itens.recarregar(); setAba("notas"); }} />}
       {entrada && <EntradaLote itens={itens.dados ?? []} aoFechar={() => setEntrada(false)} aoSalvar={() => { setEntrada(false); saldos.recarregar(); }} />}
       {item && <EditarItem item={item} procs={procs.dados ?? []} soCodigo={!cadastra} aoFechar={() => setItem(null)} aoSalvar={() => { setItem(null); itens.recarregar(); saldos.recarregar(); }} />}

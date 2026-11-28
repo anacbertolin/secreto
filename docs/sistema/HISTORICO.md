@@ -2005,3 +2005,9 @@ aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as dive
 - Venda da Orientação: "🧾 Nota fiscal em nome de outra pessoa" (nome + CPF/CNPJ validado no banco, `interno.cpf_cnpj_valido`).
   Aparece na lista de vendas e no "Para conferir" do Repasse.
 - Avisos de novidade (uma vez): Luciano/admin (entrada por XML) e quem atende a Orientação (nota em nome de outra pessoa).
+
+## 28/11/2026 — Notas de fornecedor chegando sozinhas pelo Focus NFe (migração 0197, função `focus-nfe`)
+- Dr. Gelson aprovou contratar o Focus NFe. Busca automática de hora em hora; nota com produtos já conhecidos entra sozinha
+  no estoque; com produto novo fica "conferir" (botão Conferir abre a mesma tela da entrada por XML, já preenchida).
+  Funções 0196 viraram internas (`interno.nfe_ler`/`nfe_importar`) + versões da tela. Testes no banco local OK
+  (entrada automática, conferir, cancelada, cancelada depois de importar). Falta: conta no Focus + token (ver notas-fiscais.md).
