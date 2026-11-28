@@ -67,3 +67,24 @@
 2. No painel do Focus, cadastrar a empresa e **enviar o certificado A1 (.pfx/.p12) com a senha ali mesmo** (área segura deles).
 3. Ligar "NF-e recebidas / Manifestação do destinatário (MDe)" para a empresa (e, mais tarde, NF-e e NFS-e para emitir).
 4. Copiar o **token de produção** e a admin colar na tela do sistema. Depois clicar "Buscar agora".
+
+## Emissão de notas — quem emite e quem altera (aprovado pelo Dr. Gelson, 28/11/2026)
+A nota sai praticamente sozinha: a pessoa só confere nome/CPF (vêm do cadastro) e clica "Emitir nota". Ninguém escolhe
+imposto nem código (configurados uma vez, com a resposta do contador).
+| Quem | Quando | Como |
+|---|---|---|
+| Recepção (consulta/exame particular) | ao registrar o pagamento no caixa | botão "Emitir nota" → imprimir / WhatsApp / e-mail |
+| Soraline (convênios) | ao fechar o lote do mês do convênio | "Emitir nota do convênio", com as retenções calculadas |
+| Cirurgia (Luciano, Soraline, Alessandra) | ao marcar "✔ Realizada" | já no nome certo ("nota em nome de outra pessoa" quando houver) |
+| Lente (Alessandra) | na venda da lente | NF-e de produto com série/validade da lente |
+| Andréia e demais | onde já registram pagamento | mesmo botão |
+
+Regras:
+- **Emitir:** quase todo mundo, cada um na sua tela.
+- **Alterar / cancelar / substituir nota: SOMENTE Soraline e Luciano** (decisão do Dr. Gelson, 28/11/2026 — nem a
+  administração, nem a recepção). Implementar como marcação própria em `profissionais` (ex.: "Altera notas fiscais"),
+  ligada só para os dois, e conferida no banco.
+- Uma nota por pagamento (o sistema bloqueia repetição); tudo registrado (quem, quando, de qual pagamento);
+  lista única do dia para o Luciano ver todas as notas de todos os setores.
+- Começar com botão (não automático); virar automático depois, se o Dr. Gelson e o contador quiserem.
+- Antes de emitir de verdade: resposta do contador (Simples Nacional!), conta/certificado no Focus, teste em homologação.

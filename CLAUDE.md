@@ -153,7 +153,7 @@
   Decisões e estado: `docs/sistema/HISTORICO.md` (25–26/11, E-mail).
 - **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
   automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
-  e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Plano e pendências: `docs/sistema/notas-fiscais.md`.
+  e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Soraline e Luciano** (Dr. Gelson, 28/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
 - **Transcrição de áudios (15/11/2026):** Whisper da OpenAI (decisão da dona; áudio processado nos EUA). Migração 0040,
   função Edge `whatsapp-transcrever`, segredo `OPENAI_API_KEY`. Detalhes: `docs/sistema/HISTORICO.md`.
 - **Telefone no sistema (15/11/2026):** migrações 0050–0051, ramal SIP no navegador (JsSIP/WebRTC) para qualquer central que
