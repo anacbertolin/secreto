@@ -34,7 +34,11 @@
 ## Ordem de trabalho
 1. ✅ (28/11, migração 0196) **Importar XML de fornecedor** pelo sistema → estoque com lote/validade + boletos a pagar.
    ✅ "Nota em nome de outra pessoa" na venda da Orientação (`orientacao_vendas.nota_nome`/`nota_documento`).
-2. Depois da aprovação do fornecedor: captura automática das notas de entrada (sem upload).
+2. ✅ (28/11, migração 0197 + função Edge `focus-nfe`) **Focus NFe APROVADO pelo Dr. Gelson (28/11).** Captura automática
+   das notas de entrada: de hora em hora (cron `focus-nfe-recebidas`, minuto 17) ou "Buscar agora". Falta a conta no Focus
+   (passos abaixo) e a admin colar o token na tela. **Primeira busca real ainda não testada** (a doc do Focus não abre daqui;
+   endpoints usados: `GET /v2/nfes_recebidas?cnpj=&versao=`, `POST /v2/nfes_recebidas/{chave}/manifesto {tipo:"ciencia"}`,
+   `GET /v2/nfes_recebidas/{chave}.xml`; paginação pelo cabeçalho `X-Max-Version`/campo `versao`).
 3. Depois da resposta do contador: emissão NFS-e (particular → convênio) e NF-e de lente. Começar em homologação (teste).
 4. Aposentar o Invistto.
 
@@ -48,3 +52,18 @@
 - Custo unitário = `vItem` (com IPI etc.) ÷ quantidade. XML completo guardado em `notas_entrada.xml` (guarda fiscal).
 - Boletos (`<dup>`) em `notas_entrada.duplicatas`; **✔ Pago** por faturamento/admin (`nota_entrada_boleto`).
 - Observação: o XML da Alcon traz o endereço **Rua Coronel Bernardino de Melo, 1679** — o mesmo da NFS-e.
+
+## Notas que chegam sozinhas — Focus NFe (0197)
+- Token: a admin cola em **Estoque → Notas de fornecedor → 🔄 Notas que chegam sozinhas** (`focus_definir_token`);
+  fica em `interno.focus_config` (só a função Edge lê). Nunca no chat nem no código.
+- Fila `public.notas_recebidas`: `aguardando_xml` (Receita ainda não liberou, tenta de novo na próxima busca) →
+  `importada` (todos os produtos já conhecidos: entra sozinha, sem pessoa) ou `conferir` (produto novo: Luciano clica
+  "Conferir" uma vez) · `cancelada` (pelo fornecedor) · `erro` (ex.: cancelada DEPOIS de entrar no estoque → ajuste à mão).
+- A função dá "ciência da operação" (manifestação) quando a nota ainda não tem manifestação — exigida pela Receita para
+  liberar o XML completo. Confirmação/desconhecimento da operação não são feitos pelo sistema.
+
+### O que a clínica precisa fazer no Focus NFe (não dá para o Claude fazer)
+1. Criar a conta em focusnfe.com.br no nome da clínica (CNPJ 05.894.660/0001-87) e escolher o plano (pagamento é da clínica).
+2. No painel do Focus, cadastrar a empresa e **enviar o certificado A1 (.pfx/.p12) com a senha ali mesmo** (área segura deles).
+3. Ligar "NF-e recebidas / Manifestação do destinatário (MDe)" para a empresa (e, mais tarde, NF-e e NFS-e para emitir).
+4. Copiar o **token de produção** e a admin colar na tela do sistema. Depois clicar "Buscar agora".

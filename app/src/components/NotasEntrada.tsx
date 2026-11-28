@@ -1,6 +1,6 @@
 // Entrada de nota fiscal de fornecedor pelo XML (migração 0196, pedido do Dr. Gelson, 28/11/2026).
 // O banco lê o XML (nota_entrada_ler); a tela só mostra e deixa classificar os itens novos.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Modal, Etiqueta } from "./ui";
@@ -38,7 +38,7 @@ export function dioptriaDoTexto(t: string): string {
 
 interface Escolha { ignorar: boolean; item_id: string; tipo: string; descricao: string; dioptria: string }
 
-export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void }) {
+export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void; chaveRecebida?: string }) {
   const [xml, setXml] = useState("");
   const [nota, setNota] = useState<NotaLida | null>(null);
   const [esc, setEsc] = useState<Record<number, Escolha>>({});
@@ -48,13 +48,27 @@ export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void
   const itensEstoque = useCarregar(async () => ok(await supabase.from("estoque_itens").select("id, tipo, descricao, modelo, dioptria")
     .eq("ativo", true).order("tipo").order("descricao")) as ItemEstoque[], []);
 
+  // nota que chegou pelo Focus NFe: o XML já está guardado no sistema
+  useEffect(() => {
+    if (!props.chaveRecebida) return;
+    void (async () => {
+      const { data, error } = await supabase.rpc("nota_recebida_xml", { p_chave: props.chaveRecebida });
+      if (error || !data) return setErro(error ? msgErro(error) : "O arquivo desta nota ainda não chegou.");
+      await lerTexto(String(data));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.chaveRecebida]);
+
   async function ler(arquivo: File | undefined) {
     setErro(""); setNota(null);
     if (!arquivo) return;
     if (!/\.xml$/i.test(arquivo.name)) return setErro("Escolha o arquivo .xml da nota (não o PDF).");
+    await lerTexto(await arquivo.text());
+  }
+  async function lerTexto(texto: string) {
+    setErro(""); setNota(null);
     setLendo(true);
     try {
-      const texto = await arquivo.text();
       const { data, error } = await supabase.rpc("nota_entrada_ler", { p_xml: texto });
       if (error) throw error;
       const n = data as NotaLida;
@@ -91,9 +105,11 @@ export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void
       rodape={<><button onClick={props.aoFechar}>Cancelar</button>
         {nota && !nota.ja_importada && <button className="primario" disabled={salvando} onClick={importar}>{salvando ? "Dando entrada…" : "✔ Dar entrada no estoque"}</button>}</>}>
       <Aviso>{erro}</Aviso>
-      <p style={{ marginTop: 0 }}>Escolha o arquivo <b>.xml</b> da nota do fornecedor (o mesmo que hoje vai para o Invistto).
-        O sistema lê os produtos, lotes, validades e boletos sozinho.</p>
-      <input type="file" accept=".xml,text/xml,application/xml" onChange={(e) => ler(e.target.files?.[0])} />
+      {!props.chaveRecebida && <>
+        <p style={{ marginTop: 0 }}>Escolha o arquivo <b>.xml</b> da nota do fornecedor (o mesmo que hoje vai para o Invistto).
+          O sistema lê os produtos, lotes, validades e boletos sozinho.</p>
+        <input type="file" accept=".xml,text/xml,application/xml" onChange={(e) => ler(e.target.files?.[0])} />
+      </>}
       {lendo && <Carregando />}
       {nota && (
         <div style={{ marginTop: 12 }}>
@@ -152,7 +168,90 @@ export function ImportarNota(props: { aoFechar: () => void; aoSalvar: () => void
   );
 }
 
-export function NotasFornecedor(props: { versao: number }) {
+interface Recebida { chave: string; emitente_nome: string | null; valor_total: number | null; emitida_em: string | null; situacao: string; motivo: string | null; recebida_em: string }
+interface SituacaoFocus { configurado: boolean; ultima_sinc: string | null; ultimo_erro: string | null; conferir: number; aguardando: number }
+
+function PainelFocus(props: { aoMudar: () => void; versao: number }) {
+  const { pode } = useAuth();
+  const admin = pode("admin");
+  const busca = pode("faturamento", "admin");
+  const [token, setToken] = useState("");
+  const [msg, setMsg] = useState<{ tipo: "erro" | "ok" | "info"; t: string } | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [conferir, setConferir] = useState<string | null>(null);
+  const sit = useCarregar(async () => ok(await supabase.rpc("focus_situacao")) as SituacaoFocus | null, [props.versao]);
+  const fila = useCarregar(async () => ok(await supabase.from("notas_recebidas")
+    .select("chave, emitente_nome, valor_total, emitida_em, situacao, motivo, recebida_em")
+    .in("situacao", ["conferir", "erro", "aguardando_xml"]).order("recebida_em")) as Recebida[], [props.versao]);
+
+  async function salvarToken() {
+    setMsg(null);
+    const { error } = await supabase.rpc("focus_definir_token", { p_token: token });
+    if (error) return setMsg({ tipo: "erro", t: msgErro(error) });
+    setToken(""); setMsg({ tipo: "ok", t: "Token guardado. Agora clique em “Buscar agora” para testar." }); sit.recarregar();
+  }
+  async function buscarAgora() {
+    setMsg(null); setBuscando(true);
+    const { data, error } = await supabase.functions.invoke("focus-nfe", { body: { acao: "sincronizar" } });
+    setBuscando(false);
+    if (error || data?.erro) {
+      let t = data?.erro as string | undefined;
+      if (!t && error && "context" in error) t = (await (error as { context: Response }).context.json().catch(() => ({})))?.erro;
+      setMsg({ tipo: "erro", t: t ?? msgErro(error) });
+    } else {
+      const n = (data?.importada ?? 0) as number, c = (data?.conferir ?? 0) as number;
+      setMsg({ tipo: "ok", t: n || c ? `Pronto: ${n} nota(s) entraram sozinhas${c ? `, ${c} esperando conferência` : ""}.` : "Pronto: nenhuma nota nova." });
+    }
+    sit.recarregar(); fila.recarregar(); props.aoMudar();
+  }
+
+  const s = sit.dados;
+  return (
+    <div className="painel" style={{ marginBottom: 12 }}>
+      <div className="linha" style={{ justifyContent: "space-between" }}>
+        <h3 style={{ margin: 0 }}>🔄 Notas que chegam sozinhas (Focus NFe)</h3>
+        {busca && s?.configurado && <button className="mini" disabled={buscando} onClick={buscarAgora}>{buscando ? "Buscando…" : "Buscar agora"}</button>}
+      </div>
+      {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
+      {!s?.configurado ? (
+        <p className="pequeno">Ainda não ligado. Quando a conta do Focus NFe estiver pronta, a administração cola aqui o <b>token de produção</b>
+          (painel do Focus → sua empresa → Tokens). Depois disso o sistema busca as notas da clínica <b>de hora em hora</b>.</p>
+      ) : (
+        <p className="pequeno muted">Busca automática de hora em hora. Última busca: {s.ultima_sinc ? fmtDataHora(s.ultima_sinc) : "ainda não"}.
+          {s.ultimo_erro && <><br /><span style={{ color: "var(--perigo)" }}>⚠️ Último problema: {s.ultimo_erro}</span></>}</p>
+      )}
+      {admin && (
+        <div className="linha" style={{ gap: 8 }}>
+          <input type="password" autoComplete="off" placeholder={s?.configurado ? "Trocar o token (cole o novo)" : "Cole o token de produção do Focus NFe"}
+            value={token} onChange={(e) => setToken(e.target.value)} style={{ maxWidth: 380 }} />
+          <button className="mini" disabled={!token.trim()} onClick={salvarToken}>Guardar token</button>
+        </div>
+      )}
+      {(fila.dados ?? []).length > 0 && (
+        <table className="tabela" style={{ marginTop: 10 }}>
+          <thead><tr><th>Chegou</th><th>Fornecedor</th><th style={{ textAlign: "right" }}>Valor</th><th>Situação</th><th></th></tr></thead>
+          <tbody>
+            {(fila.dados ?? []).map((r) => (
+              <tr key={r.chave}>
+                <td>{fmtData(r.emitida_em ?? r.recebida_em)}</td>
+                <td>{r.emitente_nome ?? "—"}</td>
+                <td style={{ textAlign: "right" }}>{fmtMoeda(r.valor_total)}</td>
+                <td>{r.situacao === "aguardando_xml" ? <Etiqueta cor="cinza">esperando o arquivo da Receita</Etiqueta>
+                  : <Etiqueta cor={r.situacao === "erro" ? "vermelho" : "amarelo"}>{r.situacao === "erro" ? "atenção" : "conferir"}</Etiqueta>}
+                  {r.motivo && <div className="muted pequeno">{r.motivo}</div>}</td>
+                <td style={{ textAlign: "right" }}>{r.situacao === "conferir" && <button className="mini primario" onClick={() => setConferir(r.chave)}>Conferir</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {conferir && <ImportarNota chaveRecebida={conferir} aoFechar={() => setConferir(null)}
+        aoSalvar={() => { setConferir(null); fila.recarregar(); sit.recarregar(); props.aoMudar(); }} />}
+    </div>
+  );
+}
+
+export function NotasFornecedor(props: { versao: number; aoMudar?: () => void }) {
   const { pode } = useAuth();
   const paga = pode("faturamento", "admin");
   const [erro, setErro] = useState("");
@@ -178,6 +277,7 @@ export function NotasFornecedor(props: { versao: number }) {
   if (notas.carregando && !notas.dados) return <Carregando />;
   return (
     <div>
+      <PainelFocus versao={props.versao} aoMudar={() => { notas.recarregar(); props.aoMudar?.(); }} />
       <Aviso>{erro || notas.erro}</Aviso>
       <div className="painel rolagem">
         <div className="linha" style={{ justifyContent: "space-between", marginBottom: 8 }}>
