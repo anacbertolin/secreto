@@ -2121,6 +2121,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Leitores de código de barras: dona vai comprar 5 (um por computador da recepção). Recomendado leitor 2D "imager" que lê
   tela de celular (ex.: Elgin EL250 com pedestal). Funciona como teclado: clicar no campo da carteirinha e passar o cartão.
 - (29/11) Cancelar nota: botão final sempre clicável; mostra quantas letras faltam no motivo (antes ficava bloqueado sem explicar).
+- (29/11) **Autorização da dona (LGPD):** "Autorizo, pode ler os e-mails." O Claude pode ler o conteúdo dos e-mails da
+  clínica para separar por setor e avisar remetentes do endereço novo. Plano combinado (ainda não feito): os 2 e-mails
+  antigos (Hotmail e Gmail) encaminham tudo para `clinica+hotmail@` / `clinica+gmail@`; regras simples na hora + o
+  Claude (plano da conta, tarefa agendada de hora em hora, sem chave de API) separa o resto; aviso do endereço novo
+  uma vez por remetente; correções da equipe ("Caixa errada → mover") viram regra. A dona quer depender o mínimo da equipe.
 - (29/11) **NF-e da lente (nota de PRODUTO) no sistema** — pedido do Dr. Gelson ("não quero mais o Invistto"). Migração
   0237 (notas_fiscais.tipo 'nfe', itens, chave_nfe, valor_icms; focus_config.nfe_impostos/serie_nfe) + notas-emitir v8
   (POST /v2/nfe). Botão "🧾 Nota da lente" nas Vendas da orientação (venda tipo "só a lente"); pede nº de série e validade
