@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { conferirCarteirinha } from "../lib/carteirinha";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
 import { useCarregar, ok, Aviso, Carregando, Campo } from "../components/ui";
@@ -113,6 +114,8 @@ export function PacienteEditar() {
     if (f.nome.trim().length < 3) return setErro("Informe o nome completo.");
     if (f.cpf && !cpfValido(f.cpf)) return setErro("CPF inválido. Confira os números.");
     if (f.cns && soNumeros(f.cns).length !== 15) return setErro("O Cartão SUS (CNS) tem 15 números.");
+    const errCart = await conferirCarteirinha(f.convenio_id, f.convenio_carteirinha);
+    if (errCart) return setErro(errCart);
     const dados: Record<string, string | boolean | null> = {};
     for (const k of Object.keys(VAZIO)) dados[k] = f[k]?.trim() ? f[k].trim() : null;
     dados.nome = f.nome.trim().toUpperCase();
