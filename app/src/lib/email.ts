@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase, SUPABASE_URL, SUPABASE_CHAVE } from "./supabase";
 
 export interface CaixaEmail {
-  id: string; endereco: string; nome: string; descricao: string | null; tipo: "setor" | "medico" | "geral";
+  id: string; endereco: string; nome: string; descricao: string | null; tipo: "setor" | "medico" | "geral" | "triagem";
   profissional_id: string | null; funcoes: string[]; assinatura: string | null; remetente: string | null; ordem: number; ativo: boolean;
 }
 export interface ConversaEmail {
@@ -11,6 +11,7 @@ export interface ConversaEmail {
   ultima_mensagem_em: string | null; ultima_recebida_em: string | null; ultima_enviada_em: string | null;
   nao_lida: boolean; arquivada: boolean; responsavel_id: string | null; qtd_mensagens: number; tem_anexo: boolean;
   alerta: "alto" | "atencao" | null;
+  origem?: "hotmail" | "gmail" | null; triagem?: "pendente" | "regra" | "claude" | "manual" | null; triagem_motivo?: string | null;
 }
 export interface AnexoEmail { nome: string; tipo: string; tamanho: number }
 export interface MensagemEmail {
