@@ -2205,3 +2205,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   outros veem "fale com a Soraline ou com o Luciano". Testado no banco com login da recepção (CNPJ e lente barrados, CPF passa).
   Ligar lente: `update interno.focus_config set liberacao = liberacao || '{"nfe": true}' where id = 1;`
   Aviso de novidade para recepção e Orientação (notas pelo sistema; não usar mais portal/Invistto).
+- (29/11, noite) **Notas VALENDO**: ambiente de emissão passado para PRODUÇÃO por Claude a pedido, com a Ana Carolina ciente (30/11 a recepção começa). NFS-e série 1 a partir do DPS nº 1 (o portal usa série 70000); NF-e série 2 no painel do Focus; lente e CNPJ ainda travados (0240).
