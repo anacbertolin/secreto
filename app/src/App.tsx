@@ -81,7 +81,7 @@ const MENU: ItemMenu[] = [
   { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "recepcao", "admin"] },
   { para: "/caixa", rotulo: "Caixa", icone: "💵", ve: (eu) => papelCaixa(eu).ver },
   { para: "/repasse", rotulo: "Repasse médico", icone: "💰", funcoes: ["faturamento", "admin"] },
-  { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", funcoes: ["recepcao", "faturamento", "admin"] },
+  { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", ve: (eu) => ["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true },
   { para: "/orientacao-cirurgica/vendas", rotulo: "Vendas da orientação", icone: "💳", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" },
   // mapa com check de realizada (0158): orientação, faturamento, administração e os sócios (a tela confere o acesso)
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
@@ -235,7 +235,8 @@ export default function App() {
           <Route path="/caixa" element={<CaixaProtegido><Caixa /></CaixaProtegido>} />
           <Route path="/caixa/:id" element={<CaixaProtegido><CaixaDetalhe /></CaixaProtegido>} />
           <Route path="/repasse" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseMedico /></Protegida>} />
-          <Route path="/notas" element={<Protegida funcoes={["recepcao", "faturamento", "admin"]}><NotasFiscais /></Protegida>} />
+          <Route path="/notas" element={<Protegida>{["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true
+            ? <NotasFiscais /> : <div className="painel vazio">Você não tem acesso a esta área.</div>}</Protegida>} />
           <Route path="/repasse/:id" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseDetalhe /></Protegida>} />
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/acessos" element={<Protegida funcoes={["admin"]}><Acessos /></Protegida>} />
