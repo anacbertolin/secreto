@@ -99,7 +99,7 @@ export default function VendasOrientacao() {
                       {v.fora_clinica && !v.realizada_em && <div className="muted pequeno">fora da clínica</div>}
                     </td>
                     <td><Etiqueta cor={SITUACAO[v.status].cor}>{SITUACAO[v.status].rotulo}</Etiqueta>{v.status === "devolvida" && <div className="muted pequeno">{v.motivo}</div>}
-                      {v.status !== "cancelada" && <div><button className="mini" onClick={(e) => { e.stopPropagation(); setNota(v); }}>🧾 Nota</button></div>}</td>
+                      {v.status !== "cancelada" && <div><button className="mini" onClick={(e) => { e.stopPropagation(); setNota(v); }}>{v.tipo === "lente" ? "🧾 Nota da lente" : "🧾 Nota"}</button></div>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -108,7 +108,7 @@ export default function VendasOrientacao() {
           </div>
         )}
       </div>
-      {nota && <EmitirNota origem="venda" origemId={nota.id} pacienteId={nota.nota_documento ? null : nota.paciente_id}
+      {nota && <EmitirNota tipo={nota.tipo === "lente" ? "nfe" : "nfse"} lenteId={nota.lente_id} origem="venda" origemId={nota.id} pacienteId={nota.nota_documento ? null : nota.paciente_id}
         nome={nota.nota_nome ?? (nota.pacientes ? nota.pacientes.nome : "")} documento={nota.nota_documento ?? null}
         descricao={nota.procedimento} valor={Number(nota.valor_total)} aoFechar={() => setNota(null)} />}
       {edit && base.dados && <FormVenda venda={edit === "nova" ? null : edit} base={base.dados} aoFechar={() => setEdit(null)} aoSalvar={() => { setEdit(null); recarregar(); }} />}

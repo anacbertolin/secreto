@@ -2126,3 +2126,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   antigos (Hotmail e Gmail) encaminham tudo para `clinica+hotmail@` / `clinica+gmail@`; regras simples na hora + o
   Claude (plano da conta, tarefa agendada de hora em hora, sem chave de API) separa o resto; aviso do endereço novo
   uma vez por remetente; correções da equipe ("Caixa errada → mover") viram regra. A dona quer depender o mínimo da equipe.
+- (29/11) **NF-e da lente (nota de PRODUTO) no sistema** — pedido do Dr. Gelson ("não quero mais o Invistto"). Migração
+  0237 (notas_fiscais.tipo 'nfe', itens, chave_nfe, valor_icms; focus_config.nfe_impostos/serie_nfe) + notas-emitir v8
+  (POST /v2/nfe). Botão "🧾 Nota da lente" nas Vendas da orientação (venda tipo "só a lente"); pede nº de série e validade
+  (etiqueta da caixa), endereço obrigatório; pagamento vem da venda. Impostos: ICMS 20% + FECP 2% (CST 00), PIS 0,65/COFINS 3
+  (CST 01), IBS/CBS 200/200030 (redução 60%; 2026: CBS 0,9 / IBS UF 0,1), origem 2, NCM 90213920, CFOP 5102, CRT 3.
+  Teste em homologação AUTORIZADO (nº 1, série 1 — o Focus ignora a série enviada e usa a do painel).
+  **Decisão do Dr. Gelson (29/11):** cirurgia particular = pacote com a lente dentro → NFS-e (ISS), descrita como um serviço
+  só, sem preço da lente à parte; lente de paciente de CONVÊNIO (vendida separada) → NF-e com ICMS.
+  Pendente: no painel do Focus, NF-e PRODUÇÃO na série 2 (a série 1 foi do Invistto) antes da 1ª nota real; contador
+  conferir se o ICMS das notas antigas do Invistto ("Simples", sem ICMS) foi recolhido; PIS/COFINS alíquota zero para
+  9021.39.20 não confirmado (ficou 0,65/3, o lado seguro).
