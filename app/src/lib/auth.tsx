@@ -24,6 +24,8 @@ export interface Profissional {
   caixa_corrigir?: boolean;
   /** Recebe o dinheiro entregue pela recepção ao administrativo e dá o check (migração 0171) */
   caixa_recebe_entrega?: boolean;
+  /** Pode cancelar/alterar notas fiscais (migração 0220/0222: Luciano, Soraline, Dr. Gelson) */
+  altera_notas?: boolean;
   /** Atende pacientes sem ser médico: aparece no caixa como profissional (migração 0167) */
   atende_pacientes?: boolean;
   /** Coluna de setor da agenda, não é uma pessoa (migração 0152) */

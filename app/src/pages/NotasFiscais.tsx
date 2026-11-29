@@ -33,7 +33,7 @@ export default function NotasFiscais() {
       <div className="cabecalho">
         <div>
           <h1>🧾 Notas fiscais</h1>
-          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Luciano e Soraline.</p>
+          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Luciano, Soraline e Dr. Gelson.</p>
         </div>
         <div className="linha">
           {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
