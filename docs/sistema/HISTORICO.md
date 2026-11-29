@@ -2087,3 +2087,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   desfazer ok. Tela: na Conta do paciente, guia particular → "💵 Faturar e mandar ao caixa" (forma sugerida pela consulta
   escolhida na chegada; parcelas; quem pagou o PIX) e "↩ Desfazer". Agenda: ✓$ (pago no caixa) / ✗$ (ainda não faturado)
   ao lado do nome do particular que já chegou. Pagamento dividido em duas formas: ainda não (faturar numa forma e ajustar).
+- (29/11) **Migração 0232 + função `email`:** e-mail enviado com assinatura vai também em **HTML** (multipart/alternative)
+  com o **logo da Consumed** embutido (`app/public/logo-escuro.png`, buscado no sistema publicado e anexado como imagem
+  interna `cid:logo-consumed`). Assinatura igual ao cartão: endereço, (21) 2667-0532, (21) 97294-4307 (WhatsApp),
+  www.consumedolhos.com.br. O texto simples continua junto (para quem não mostra HTML).
