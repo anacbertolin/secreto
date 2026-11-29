@@ -2016,3 +2016,4 @@ aposentar o Invistto. Tudo em `docs/sistema/notas-fiscais.md`, inclusive as dive
 Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fiscais.md`). **Só Soraline e Luciano alteram/cancelam notas.**
 - (28/11) Dr. Gelson: Alessandra emite nota das lentes e de TODAS as cirurgias particulares.
 - (28/11) Dr. Gelson: Andrea também emite nota das lentes e cirurgias particulares (igual à Alessandra).
+- (29/11) Regime da clínica confirmado na Receita: LUCRO PRESUMIDO (não Simples); detalhes em notas-fiscais.md.
