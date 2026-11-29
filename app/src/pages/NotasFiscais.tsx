@@ -33,7 +33,7 @@ export default function NotasFiscais() {
       <div className="cabecalho">
         <div>
           <h1>🧾 Notas fiscais</h1>
-          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Ana Carolina, Luciano, Soraline e Dr. Gelson.</p>
+          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) e da lente (NF-e) emitidas pela clínica, de todos os setores. Cancelar: só Ana Carolina, Luciano, Soraline e Dr. Gelson.</p>
         </div>
         <div className="linha">
           {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
@@ -64,7 +64,7 @@ export default function NotasFiscais() {
                 <tr key={n.id} className="clicavel" onClick={() => setAbrir(n)}>
                   <td>{fmtDataHora(n.criado_em)}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
                   <td><b>{n.tomador_nome}</b><div className="muted pequeno">{fmtDocumento(n.tomador_documento)}</div></td>
-                  <td>{n.descricao}<div className="muted pequeno">{n.origem === "caixa" ? "Caixa" : n.origem === "venda" ? "Venda da Orientação" : "Avulsa"}{n.retem_federais ? " · com retenção" : ""}</div></td>
+                  <td>{n.tipo === "nfe" && <Etiqueta cor="roxo">NF-e lente</Etiqueta>} {n.descricao}<div className="muted pequeno">{n.origem === "caixa" ? "Caixa" : n.origem === "venda" ? "Venda da Orientação" : "Avulsa"}{n.retem_federais ? " · com retenção" : ""}</div></td>
                   <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor)}</td>
                   <td><Etiqueta cor={STATUS_NOTA[n.status].cor}>{STATUS_NOTA[n.status].rotulo}</Etiqueta>{n.numero_nfse && <div className="pequeno">nº {n.numero_nfse}</div>}</td>
                   <td className="pequeno">{n.profissionais?.nome}</td>

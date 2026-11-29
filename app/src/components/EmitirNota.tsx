@@ -1,4 +1,5 @@
 // Emitir nota fiscal de serviço (NFS-e) — migração 0220, função Edge `notas-emitir` (pedido do Dr. Gelson, 29/11/2026).
+// Com tipo="nfe": nota de PRODUTO da lente (NF-e, migração 0237) — série/validade da lente e endereço obrigatório.
 // Usado no Caixa (atendimento pago), nas Vendas da Orientação e na tela Notas fiscais (nota avulsa / convênio).
 import { useEffect, useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
@@ -6,7 +7,7 @@ import { Aviso, Campo, Etiqueta, Modal, BuscaPaciente } from "./ui";
 import { fmtMoeda, soNumeros, cpfValido, fmtCPF } from "../lib/util";
 
 export interface NotaFiscal {
-  id: string; ambiente: string; origem: string; origem_id: string | null; paciente_id: string | null;
+  id: string; tipo?: "nfse" | "nfe"; chave_nfe?: string | null; valor_icms?: number; ambiente: string; origem: string; origem_id: string | null; paciente_id: string | null;
   tomador_documento: string; tomador_nome: string; tomador_email: string | null; descricao: string; valor: number;
   retem_federais: boolean; valor_irrf: number; valor_csrf: number; valor_iss: number;
   status: "processando" | "autorizada" | "erro" | "cancelada"; numero_nfse: string | null; url: string | null; url_pdf: string | null;
@@ -59,6 +60,7 @@ export async function emitirEAcompanhar(id: string, aoMudar: (s: string, msg?: s
 }
 
 interface Dados {
+  tipo?: "nfse" | "nfe"; lenteId?: string | null;
   origem: "caixa" | "venda" | "avulsa"; origemId?: string | null; pacienteId?: string | null;
   nome?: string; documento?: string | null; email?: string | null; descricao?: string; valor?: number;
 }
@@ -71,6 +73,9 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [pac, setPac] = useState<string | null>(props.pacienteId ?? null);
   const [end, setEnd] = useState({ tel: "", cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", ibge: "" });
   const [salvarCadastro, setSalvarCadastro] = useState(true);
+  const nfe = props.tipo === "nfe";
+  const [lente, setLente] = useState({ descricao: "", codigo: "", serie: "", lote: "", validade: "", fabricacao: "", anvisa: "" });
+  const [impostos, setImpostos] = useState<{ icms_aliquota?: number; fcp_percentual?: number } | null>(null);
   const [faltavaNoCadastro, setFaltavaNoCadastro] = useState(false);
 
   // CEP → rua, bairro, cidade e o código IBGE da cidade (a nota nacional exige o código)
@@ -103,9 +108,18 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [amb, setAmb] = useState<string>("");
 
   useEffect(() => {
-    void supabase.rpc("notas_situacao").then(({ data }) => setAmb((data as { ambiente?: string } | null)?.ambiente ?? ""));
+    void supabase.rpc("notas_situacao").then(({ data }) => {
+      const d = data as { ambiente?: string; nfe_impostos?: { icms_aliquota?: number; fcp_percentual?: number } } | null;
+      setAmb(d?.ambiente ?? ""); setImpostos(d?.nfe_impostos ?? null);
+    });
+    if (nfe && props.lenteId) {
+      void supabase.rpc("orientacao_lentes").then(({ data }) => {
+        const l = (data as { id: string; descricao: string; fabricante: string }[] | null)?.find((x) => x.id === props.lenteId);
+        if (l) setLente((x) => ({ ...x, descricao: /lente/i.test(l.descricao) ? `${l.descricao}${l.descricao.includes(l.fabricante) ? "" : " " + l.fabricante}` : `Lente intraocular ${l.descricao} ${l.fabricante}` }));
+      });
+    }
     if (props.origemId) {
-      void supabase.from("notas_fiscais").select("*").eq("origem", props.origem).eq("origem_id", props.origemId)
+      void supabase.from("notas_fiscais").select("*").eq("tipo", nfe ? "nfe" : "nfse").eq("origem", props.origem).eq("origem_id", props.origemId)
         .in("status", ["processando", "autorizada"]).order("criado_em", { ascending: false }).limit(1)
         .then(({ data }) => setExistente((data?.[0] as NotaFiscal) ?? null));
     }
@@ -125,11 +139,21 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     if (doc.length !== 11 && doc.length !== 14) return setErro("Informe o CPF (11 números) ou o CNPJ (14 números).");
     if (doc.length === 11 && !cpfValido(doc)) return setErro("Este CPF não é válido. Confira os números.");
     if (!(valor > 0)) return setErro("Informe o valor.");
-    if (!f.descricao.trim()) return setErro("Escreva o que foi feito (ex.: Consulta oftalmológica).");
+    if (!nfe && !f.descricao.trim()) return setErro("Escreva o que foi feito (ex.: Consulta oftalmológica).");
+    if (nfe) {
+      if (!lente.descricao.trim()) return setErro("Escreva a descrição da lente.");
+      if (!lente.serie.trim() && !lente.lote.trim()) return setErro("Informe o nº de série da lente (está na etiqueta da caixa).");
+      if (!lente.validade) return setErro("Informe a validade da lente (etiqueta da caixa).");
+      if (soNumeros(end.cep).length !== 8 || !end.logradouro.trim() || !end.bairro.trim() || !end.cidade.trim())
+        return setErro("Nota da lente precisa do endereço completo: CEP, rua, número e bairro.");
+    }
     setEnviando(true);
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
+      tipo: nfe ? "nfe" : "nfse",
+      itens: nfe ? [{ descricao: lente.descricao.trim(), codigo: lente.codigo.trim() || null, serie: lente.serie.trim() || null, lote: lente.lote.trim() || null,
+        validade: lente.validade, fabricacao: lente.fabricacao || null, anvisa: lente.anvisa.trim() || null }] : null,
       origem: props.origem, origem_id: props.origemId ?? null, paciente_id: pac, tomador_documento: doc, tomador_nome: f.nome.trim(),
-      tomador_email: f.email.trim() || null, descricao: f.descricao.trim(), valor, retem_federais: ehEmpresa && f.retem,
+      tomador_email: f.email.trim() || null, descricao: nfe ? lente.descricao.trim() : f.descricao.trim(), valor, retem_federais: ehEmpresa && f.retem,
       tomador_telefone: soNumeros(end.tel) || null,
       tomador_endereco: soNumeros(end.cep).length === 8 ? { cep: soNumeros(end.cep), logradouro: end.logradouro.trim(), numero: end.numero.trim(),
         complemento: end.complemento.trim(), bairro: end.bairro.trim(), cidade: end.cidade.trim(), uf: end.uf.trim(), ibge: end.ibge } : null,
@@ -157,7 +181,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const ret = ehEmpresa && f.retem && valor > 0 ? { irrf: Math.round(valor * 1.5) / 100, csrf: Math.round(valor * 4.65) / 100 } : null;
 
   return (
-    <Modal titulo="🧾 Emitir nota fiscal de serviço" aoFechar={props.aoFechar}
+    <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
       rodape={resultado || existente ? <button onClick={props.aoFechar}>Fechar</button> : <>
         <button onClick={props.aoFechar}>Cancelar</button>
         <button className="primario" disabled={enviando} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
@@ -173,7 +197,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       {resultado && (
         <div>
           {resultado.status === "autorizada" && <Aviso tipo="ok">✔ Nota emitida{resultado.nota?.numero_nfse ? ` — nº ${resultado.nota.numero_nfse}` : ""}.</Aviso>}
-          {resultado.status === "processando" && <Aviso tipo="info">⏳ A prefeitura ainda está processando. O sistema confere sozinho a cada 5 minutos — acompanhe na tela 🧾 Notas fiscais.</Aviso>}
+          {resultado.status === "processando" && <Aviso tipo="info">⏳ {nfe ? "A Secretaria de Fazenda" : "A prefeitura"} ainda está processando. O sistema confere sozinho a cada 5 minutos — acompanhe na tela 🧾 Notas fiscais.</Aviso>}
           {resultado.status === "erro" && <Aviso>A nota não foi aceita: {resultado.msg ?? resultado.nota?.mensagem}. Corrija e emita de novo (ou avise o Luciano/Soraline).</Aviso>}
           {resultado.nota && <ResumoNota n={resultado.nota} />}
         </div>
@@ -188,12 +212,26 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           <div className="grade g3">
             <Campo rotulo="Nome de quem recebe a nota" className="span2"><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
             <Campo rotulo="CPF ou CNPJ"><input inputMode="numeric" value={f.doc} onChange={(e) => setF({ ...f, doc: fmtDocumento(e.target.value) })} /></Campo>
-            <Campo rotulo="O que foi feito (aparece na nota)" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
+            {!nfe && <Campo rotulo="O que foi feito (aparece na nota)" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>}
+            {nfe && <Campo rotulo="Lente (aparece na nota)" className="span2"><input value={lente.descricao} onChange={(e) => setLente({ ...lente, descricao: e.target.value })} /></Campo>}
             <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} placeholder="0,00" onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
             <Campo rotulo="E-mail para receber a nota (opcional)" className="span2"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
           </div>
-          <details open={faltavaNoCadastro || !pac} style={{ margin: "6px 0" }}>
-            <summary className="pequeno">📍 Endereço e telefone {pac && !faltavaNoCadastro ? "(do cadastro do paciente)" : "(opcional)"}</summary>
+          {nfe && (
+            <div className="painel" style={{ margin: "6px 0" }}>
+              <b className="pequeno">🏷️ Dados da etiqueta da caixa da lente</b>
+              <div className="grade g3" style={{ marginTop: 6 }}>
+                <Campo rotulo="Nº de série (SN)"><input value={lente.serie} onChange={(e) => setLente({ ...lente, serie: e.target.value })} /></Campo>
+                <Campo rotulo="Lote (se tiver)"><input value={lente.lote} onChange={(e) => setLente({ ...lente, lote: e.target.value })} /></Campo>
+                <Campo rotulo="Validade"><input type="date" value={lente.validade} onChange={(e) => setLente({ ...lente, validade: e.target.value })} /></Campo>
+                <Campo rotulo="Fabricação (se tiver)"><input type="date" value={lente.fabricacao} onChange={(e) => setLente({ ...lente, fabricacao: e.target.value })} /></Campo>
+                <Campo rotulo="Registro ANVISA (se tiver)"><input value={lente.anvisa} onChange={(e) => setLente({ ...lente, anvisa: e.target.value })} /></Campo>
+                <Campo rotulo="Código/modelo (REF)"><input value={lente.codigo} onChange={(e) => setLente({ ...lente, codigo: e.target.value })} /></Campo>
+              </div>
+            </div>
+          )}
+          <details open={nfe || faltavaNoCadastro || !pac} style={{ margin: "6px 0" }}>
+            <summary className="pequeno">📍 Endereço e telefone {nfe ? "(obrigatório na nota de produto)" : pac && !faltavaNoCadastro ? "(do cadastro do paciente)" : "(opcional)"}</summary>
             <div className="grade g3" style={{ marginTop: 6 }}>
               <Campo rotulo="Telefone"><input inputMode="tel" value={end.tel} onChange={(e) => setEnd({ ...end, tel: e.target.value })} /></Campo>
               <Campo rotulo="CEP (preenche a rua sozinho)"><input inputMode="numeric" value={end.cep}
@@ -204,14 +242,16 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
               <Campo rotulo="Complemento"><input value={end.complemento} onChange={(e) => setEnd({ ...end, complemento: e.target.value })} /></Campo>
               <Campo rotulo="Bairro" className="span2"><input value={end.bairro} onChange={(e) => setEnd({ ...end, bairro: e.target.value })} /></Campo>
             </div>
-            {soNumeros(end.cep).length === 8 && !end.ibge && <p className="pequeno muted">Conferindo o CEP… se não achar, a nota sai sem endereço (não impede de emitir).</p>}
+            {!nfe && soNumeros(end.cep).length === 8 && !end.ibge && <p className="pequeno muted">Conferindo o CEP… se não achar, a nota sai sem endereço (não impede de emitir).</p>}
             {pac && faltavaNoCadastro && !props.documento && <label className="check pequeno"><input type="checkbox" checked={salvarCadastro} onChange={(e) => setSalvarCadastro(e.target.checked)} /> Guardar no cadastro do paciente o que estava faltando</label>}
           </details>
-          {ehEmpresa && (
+          {!nfe && ehEmpresa && (
             <label className="check"><input type="checkbox" checked={f.retem} onChange={(e) => setF({ ...f, retem: e.target.checked })} />
               Empresa/convênio que <b>retém impostos</b> (IR 1,5% + PIS/COFINS/CSLL 4,65%)</label>
           )}
-          {valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(Math.round(valor * 3) / 100)} (pago pela clínica, não retido).
+          {nfe && valor > 0 && impostos && <p className="pequeno muted">ICMS {impostos.icms_aliquota ?? 0}% + fundo de pobreza {impostos.fcp_percentual ?? 0}%:
+            {" "}{fmtMoeda(Math.round(valor * ((impostos.icms_aliquota ?? 0) + (impostos.fcp_percentual ?? 0))) / 100)} (destacado na nota; pago pela clínica, com desconto do ICMS da nota de compra).</p>}
+          {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(Math.round(valor * 3) / 100)} (pago pela clínica, não retido).
             {ret && <> Retidos pelo tomador: IR {fmtMoeda(ret.irrf)} + PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} → líquido {fmtMoeda(valor - ret.irrf - ret.csrf)}.</>}</p>}
         </fieldset>
       )}
@@ -226,10 +266,10 @@ export function ResumoNota({ n }: { n: NotaFiscal }) {
         <b>{n.tomador_nome}</b> <Etiqueta cor={STATUS_NOTA[n.status].cor}>{STATUS_NOTA[n.status].rotulo}</Etiqueta>
       </div>
       <div className="pequeno">{fmtDocumento(n.tomador_documento)} · {n.descricao} · <b>{fmtMoeda(n.valor)}</b>
-        {n.numero_nfse && <> · NFS-e nº <b>{n.numero_nfse}</b></>}{n.ambiente === "homologacao" && <> · <Etiqueta cor="amarelo">teste</Etiqueta></>}</div>
+        {n.numero_nfse && <> · {n.tipo === "nfe" ? "NF-e" : "NFS-e"} nº <b>{n.numero_nfse}</b></>}{n.ambiente === "homologacao" && <> · <Etiqueta cor="amarelo">teste</Etiqueta></>}</div>
       {n.mensagem && n.status === "erro" && <div className="pequeno" style={{ color: "var(--perigo)" }}>{n.mensagem}</div>}
       <div className="linha" style={{ marginTop: 6 }}>
-        {n.url_pdf && <a className="botao mini" href={n.url_pdf} target="_blank" rel="noreferrer">📄 Abrir a nota (PDF)</a>}
+        {n.url_pdf && <a className="botao mini" href={n.url_pdf} target="_blank" rel="noreferrer">📄 Abrir a nota (PDF{n.tipo === "nfe" ? " — DANFE" : ""})</a>}
         {n.url && <a className="botao mini" href={n.url} target="_blank" rel="noreferrer">🔎 Consultar no portal nacional</a>}
       </div>
     </div>
