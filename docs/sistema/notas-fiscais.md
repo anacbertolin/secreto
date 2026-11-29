@@ -114,3 +114,19 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
   de mudar (protege de multa). Decisão pendente do Dr. Gelson.
 - Notas de lente antigas (Invistto, marcadas "Simples", sem ICMS destacado): verificar se o ICMS foi recolhido.
 
+
+## Emissão de NFS-e pelo sistema — construída em 29/11/2026 (migração 0220, função Edge `notas-emitir`)
+- Nova Iguaçu é **"aderente"** ao padrão nacional (lista de municípios do Focus) → endpoint `POST /v2/nfsen?ref=`,
+  consulta `GET /v2/nfsen/{ref}`, cancelamento `DELETE /v2/nfsen/{ref}` {justificativa}. Campos: doc "emitir_dps_nacional"
+  + https://campos.focusnfe.com.br/nfse_nacional/EmissaoDPSXml.html. No painel do Focus a empresa precisa estar com
+  **"Ambiente da NFSe Nacional" habilitado** (cenário C).
+- DPS enviada: série 1 (faixa da API 1–49999; a numeração própria do sistema fica em interno.focus_config), cTribNac 040303,
+  NBS 123012200, não optante do Simples, ISS tributável não retido (alíquota vem parametrizada do sistema nacional),
+  PIS 0,65%/COFINS 3% apuração própria (CST 01), retenção opcional para CNPJ (IRRF 1,5% + PIS/COFINS/CSLL 4,65%, tpRet 3).
+- Tabela `public.notas_fiscais` (uma ativa por origem: caixa / venda / avulsa). Emitir: `nota_criar` (recepção, faturamento,
+  admin, Orientação) → função Edge emite e acompanha; cron `notas-conferir` (5 em 5 min) confere as "processando".
+  Cancelar: só `profissionais.altera_notas` (Luciano, Soraline).
+- Telas: menu **🧾 Notas fiscais** (lista do dia/7/90 dias, nota avulsa/convênio, cancelar, ⚙️ Configuração da admin:
+  token de homologação + trocar para "valendo"); botão **🧾 Nota** no Caixa (atendimento quitado) e nas Vendas da Orientação.
+- Começa em **HOMOLOGAÇÃO** (teste). Falta: admin colar o token de homologação, testar, depois "Passar a emitir VALENDO".
+- Ainda NÃO feito: NF-e de lente (depende da decisão do ICMS × ISS), nota automática do lote do convênio, envio por WhatsApp.

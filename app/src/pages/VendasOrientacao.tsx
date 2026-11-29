@@ -9,6 +9,7 @@ import { FORMAS_REPASSE, varianteProcedimento, nomesProcedimentos } from "../lib
 import { SEL_VENDA, type VendaOrientacao } from "./Repasse";
 import { GuiaVendas } from "../components/GuiaVendas";
 import { AvisoCaixaOrientacao } from "../components/AvisoCaixaOrientacao";
+import { EmitirNota } from "../components/EmitirNota";
 import { OutrasFormas, montarPagamento, separarPagamentos, descreverForma, type LinhaPagamento } from "../components/OutrasFormas";
 
 interface ProcOrientacao { id: string; nome: string; profissional_id: string | null; valor_sugerido: number | null; tem_lente: boolean }
@@ -32,6 +33,7 @@ const SITUACAO: Record<string, { rotulo: string; cor: string }> = {
 export default function VendasOrientacao() {
   const [filtro, setFiltro] = useState("abertas");
   const [edit, setEdit] = useState<VendaOrientacao | "nova" | null>(null);
+  const [nota, setNota] = useState<VendaOrientacao | null>(null);
   const base = useCarregar(async () => {
     const [procs, lentes, medicos] = await Promise.all([
       supabase.rpc("orientacao_procedimentos").then((x) => ok(x) as ProcOrientacao[]),
@@ -96,7 +98,8 @@ export default function VendasOrientacao() {
                         : v.status !== "cancelada" ? <MarcarDataCirurgia vendaId={v.id} repasseId={null} data={v.data_cirurgia} fora={!!v.fora_clinica} aoSalvar={recarregar} compacto /> : "—"}
                       {v.fora_clinica && !v.realizada_em && <div className="muted pequeno">fora da clínica</div>}
                     </td>
-                    <td><Etiqueta cor={SITUACAO[v.status].cor}>{SITUACAO[v.status].rotulo}</Etiqueta>{v.status === "devolvida" && <div className="muted pequeno">{v.motivo}</div>}</td>
+                    <td><Etiqueta cor={SITUACAO[v.status].cor}>{SITUACAO[v.status].rotulo}</Etiqueta>{v.status === "devolvida" && <div className="muted pequeno">{v.motivo}</div>}
+                      {v.status !== "cancelada" && <div><button className="mini" onClick={(e) => { e.stopPropagation(); setNota(v); }}>🧾 Nota</button></div>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -105,6 +108,9 @@ export default function VendasOrientacao() {
           </div>
         )}
       </div>
+      {nota && <EmitirNota origem="venda" origemId={nota.id} pacienteId={nota.nota_documento ? null : nota.paciente_id}
+        nome={nota.nota_nome ?? (nota.pacientes ? nota.pacientes.nome : "")} documento={nota.nota_documento ?? null}
+        descricao={nota.procedimento} valor={Number(nota.valor_total)} aoFechar={() => setNota(null)} />}
       {edit && base.dados && <FormVenda venda={edit === "nova" ? null : edit} base={base.dados} aoFechar={() => setEdit(null)} aoSalvar={() => { setEdit(null); recarregar(); }} />}
     </div>
   );

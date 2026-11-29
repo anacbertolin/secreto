@@ -2041,3 +2041,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) **Migração 0212:** a dona tirou `exames@`, `centraldemarcacao@` e `marketing@` (desativadas). Ficam 5 caixas:
   faturamento@ (Andrea, Sol), financeiro@ (Luciano, Sol), cirurgia@ (Alessandra, Andrea, Luciano, Sol, Guilherme),
   contato@ (Andrea, Sol), recepcao@ (toda a recepção). No Google, tirar esses 3 apelidos também.
+- (29/11) Emissão de NFS-e construída (0220, função notas-emitir, tela /notas, botões no Caixa e nas Vendas). Em modo TESTE até colar o token de homologação.

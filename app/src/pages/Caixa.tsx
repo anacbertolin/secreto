@@ -9,6 +9,7 @@ import { useAuth, type Profissional } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../components/ui";
 import { fmtData, fmtDataHora, fmtMoeda } from "../lib/util";
 import { AvisoCaixaOrientacao, MensagemCaixaFechado } from "../components/AvisoCaixaOrientacao";
+import { EmitirNota } from "../components/EmitirNota";
 
 // ------------------------------------------------------------------ tipos e utilidades
 type Setor = "recepcao" | "orientacao";
@@ -36,6 +37,7 @@ interface Atendimento {
   cortesia: boolean; motivo_cortesia: string | null; cortesia_autorizada_por: string | null; observacao: string | null;
   cancelado: boolean; motivo_cancelamento: string | null; criado_por: string | null; criado_em: string;
   venda_id?: string | null;
+  paciente_id?: string | null;
   tabela?: TabelaPreco;
   caixa_pagamentos: Pagamento[];
 }
@@ -340,6 +342,7 @@ export function CaixaDetalhe() {
   const [modal, setModal] = useState<"" | "receber" | "cortesia" | "saida" | "entrega" | "fechar" | "dinheiro" | "conferir" | "aprovar" | "devolver">("");
   const [pagarAt, setPagarAt] = useState<Atendimento | null>(null);
   const [incluirAt, setIncluirAt] = useState<Atendimento | null>(null);
+  const [notaAt, setNotaAt] = useState<Atendimento | null>(null);
   // lista de atendimentos: ordem (hora ou nome) e busca pelo nome do paciente (pedido da recepção, 26/11)
   const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
   const [busca, setBusca] = useState("");
@@ -521,6 +524,7 @@ export function CaixaDetalhe() {
                     <td>{nomes.nome(a.criado_por)}</td>
                     <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
                       {a.venda_id && <span className="pequeno muted">pela tela de vendas</span>}
+                      {!a.cancelado && !a.cortesia && saldo <= 0 && Number(a.valor) > 0 && !a.venda_id && <button className="mini" onClick={() => setNotaAt(a)} title="Emitir a nota fiscal deste atendimento">🧾 Nota</button>}
                       {podeLancar && !a.cancelado && !a.cortesia && !a.venda_id && <button className="mini" onClick={() => setIncluirAt(a)} title="Incluir exames ou procedimentos neste mesmo paciente">➕ Incluir</button>}
                       {podeLancar && saldo > 0 && !a.venda_id && <button className="mini" onClick={() => setPagarAt(a)}>Receber</button>}
                       {podeLancar && !a.cancelado && !a.venda_id && <button className="mini" onClick={() => cancelar("caixa_atendimentos", a.id, `o atendimento de ${a.paciente_nome}`)}>Cancelar</button>}
@@ -628,6 +632,8 @@ export function CaixaDetalhe() {
       {(modal === "conferir" || modal === "aprovar" || modal === "devolver") && (
         <Decisao tipo={modal} cx={cx} souQuemFechou={!!eu && cx.fechado_por === eu.id} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />
       )}
+      {notaAt && <EmitirNota origem="caixa" origemId={notaAt.id} pacienteId={notaAt.paciente_id ?? null} nome={notaAt.paciente_nome}
+        descricao={notaAt.descricao ?? ""} valor={Number(notaAt.valor)} aoFechar={() => setNotaAt(null)} />}
       {incluirAt && <IncluirNoAtendimento caixaId={cx.id} at={incluirAt} aoFechar={() => setIncluirAt(null)} aoSalvar={() => { setIncluirAt(null); recarregar(); }} />}
       {pagarAt && <ReceberSaldo caixaId={cx.id} at={pagarAt} aoFechar={() => setPagarAt(null)} aoSalvar={() => { setPagarAt(null); recarregar(); }} />}
     </div>
