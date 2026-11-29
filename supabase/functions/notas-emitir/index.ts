@@ -96,8 +96,8 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   if (doc.length === 14) dps.cnpj_tomador = doc; else dps.cpf_tomador = doc;
   if (n.tomador_email) dps.email_tomador = String(n.tomador_email).slice(0, 80);
   if (n.retem_federais) { dps.valor_irrf = Number(n.valor_irrf); dps.valor_csll = Number(n.valor_csrf); }
-  // ajustes guardados no banco (interno.focus_config.dps_extra): valor null tira o campo
-  for (const [k, v] of Object.entries(extra ?? {})) { if (v === null) delete dps[k]; else dps[k] = v; }
+  // ajustes guardados no banco (interno.focus_config.dps_extra): valor null tira o campo; "__null__" envia null
+  for (const [k, v] of Object.entries(extra ?? {})) { if (v === null) delete dps[k]; else if (v === "__null__") dps[k] = null; else dps[k] = v; }
   return dps;
 }
 
