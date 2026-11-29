@@ -164,6 +164,10 @@
   Não confiar cegamente no contador (pode errar); conferir a lei/fonte oficial e dizer quando algo precisa de consulta formal à
   Fazenda/Receita (quem protocola é o contador; Claude prepara o texto). Lista viva de pontos de atenção: `docs/sistema/notas-fiscais.md`
   (seção "Pontos de atenção fiscal"). Claude não substitui contador registrado — deixar isso claro quando houver risco.
+  **Contador atualizado (29/11):** objetivo = sempre dentro da lei, economizar o máximo. Tarefa agendada semanal
+  "Atualização fiscal semanal da clínica" (segundas 7h13, `trig_01AgyS2tUHV2qd5Xo8gRAPSJ`) pesquisa novidades e grava em
+  `public.fiscal_novidades` (migração 0239), que aparece em Notas fiscais → "📰 Atualizações fiscais do Claude". O contador
+  tem um assistente, o **Júnior** (perguntas por WhatsApp; perguntas de 29/11 em docs/sistema/notas-fiscais.md).
 - **Transcrição de áudios (15/11/2026):** Whisper da OpenAI (decisão da dona; áudio processado nos EUA). Migração 0040,
   função Edge `whatsapp-transcrever`, segredo `OPENAI_API_KEY`. Detalhes: `docs/sistema/HISTORICO.md`.
 - **Telefone no sistema (15/11/2026):** migrações 0050–0051, ramal SIP no navegador (JsSIP/WebRTC) para qualquer central que

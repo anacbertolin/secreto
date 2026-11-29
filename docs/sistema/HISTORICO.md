@@ -2175,3 +2175,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   só se via o do WhatsApp. Agora `RespostaDoSite` (pages/Email.tsx) mostra os botões NA ORDEM da preferência: Ligação →
   "📞 Ligar para (21) …" em destaque (pelo ramal quando ligado; senão o número grande + "Copiar número"), depois WhatsApp;
   WhatsApp → WhatsApp primeiro; E-mail → "↩️ Responder por e-mail" destacado.
+- (29/11) **📰 Atualizações fiscais do Claude** (pedido: "contador atualizado, economizar o máximo dentro da lei"). Migração
+  0239 (`fiscal_novidades` + `fiscal_novidade_resolver`), quadro na tela Notas fiscais (admin, faturamento, quem altera notas),
+  tarefa agendada semanal (segunda 7h13, fira nesta sessão). Semeado com 5 itens (sociedade empresária, ICMS Invistto, SPED
+  Fiscal, porte ME, LC 224). Cadastro na Receita conferido em 29/11: natureza 224-0 Sociedade Simples Limitada, porte ME,
+  CNAEs 8630-5/01 (principal), 8630-5/02, 4774-1/00, 8690-9/99. Perguntas mandadas ao Júnior (assistente do contador) por WhatsApp:
+  presunção usada, sociedade empresária, porte, ICMS Invistto, SPED Fiscal, PIS/COFINS e regra da NF-e de lente.
