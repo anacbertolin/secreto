@@ -2022,3 +2022,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   cmdolhos.com.br, app OAuth Interno, Gmail API). Sincronização funcionando. Correção: o Supabase entrega HTML como texto
   (acentos quebravam na página "E-mail conectado"); a volta do Google agora redireciona para `/cadastros/email?google=ok|erro&msg=…`
   e a tela mostra o aviso. Falta: "Enviar e-mail como" com os 15 endereços (manual) e duas etapas.
+
+### 29/11/2026 — WhatsApp: nome da atendente em cada mensagem (como no Talklogos) — migração 0210
+- Pedido da dona: várias atendentes ao mesmo tempo; o paciente precisa ver quem fala. Formato escolhido por ela:
+  **"*Ingrid - Consumed Clínica de Olhos*"** na primeira linha, nos dois números (agendamento e orientação), só o primeiro nome.
+- **Migração 0210** (aplicada): `profissionais.nome_whatsapp` (opcional; vazio = primeiro nome do cadastro). Tela Equipe ganhou
+  "Nome que o paciente vê no WhatsApp" (para recepção/admin e quem atende a orientação), com prévia do texto.
+- **Função `whatsapp-enviar` v20** (publicada em 29/11 14:03 UTC): coloca a assinatura em toda mensagem escrita e na legenda de
+  foto/vídeo/documento (áudio e modelos da Meta não aceitam). No banco o texto fica SEM a assinatura (a "Correção" e a pesquisa
+  continuam iguais); se o texto vier já assinado, não repete.
+- Tela: balões enviados a partir de 29/11 14:03 UTC mostram a assinatura em negrito no topo, igual o paciente vê
+  (`ASSINATURA_DESDE` em `app/src/pages/WhatsApp.tsx`).

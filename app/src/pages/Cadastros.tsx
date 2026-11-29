@@ -72,6 +72,7 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
     nome: p.nome ?? "", email: p.usuario ? "" : p.email ?? "", usuario: p.usuario ?? "", funcao: p.funcao ?? "recepcao", conselho: p.conselho ?? "", numero_conselho: p.numero_conselho ?? "",
     uf_conselho: p.uf_conselho ?? "", especialidade: p.especialidade ?? "", rqe: p.rqe ?? "", cbo: (p as { cbo?: string | null }).cbo ?? "", ativo: p.ativo ?? true,
     orientacao_cirurgica: p.orientacao_cirurgica ?? false,
+    nome_whatsapp: (p as { nome_whatsapp?: string | null }).nome_whatsapp ?? "",
     caixa_conferir: p.caixa_conferir ?? false, caixa_aprovar: p.caixa_aprovar ?? false, atende_pacientes: p.atende_pacientes ?? false, caixa_recebe_entrega: p.caixa_recebe_entrega ?? false,
   });
   // Médicos e funcionários entram com usuário; a administração com e-mail (decisão da dona, 16/11)
@@ -103,7 +104,7 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
     const v: Record<string, unknown> = { ...f, nome: String(f.nome).trim() };
     if (modo === "usuario") { v.usuario = usuario || null; delete v.email; if (!usuario) v.email = null; }
     else { v.usuario = null; v.email = email || null; }
-    for (const k of ["conselho", "numero_conselho", "uf_conselho", "especialidade", "rqe", "cbo"]) v[k] = String(v[k] ?? "").trim() || null;
+    for (const k of ["conselho", "numero_conselho", "uf_conselho", "especialidade", "rqe", "cbo", "nome_whatsapp"]) v[k] = String(v[k] ?? "").trim() || null;
     if (f.funcao === "medico" && !v.cbo) v.cbo = "225265";
     if (v.uf_conselho) v.uf_conselho = String(v.uf_conselho).toUpperCase().slice(0, 2);
     if (f.funcao === "medico" && !v.conselho) v.conselho = "CRM";
@@ -173,6 +174,13 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
               </>
             )}
           </>
+        )}
+        {(["recepcao", "admin"].includes(String(f.funcao)) || f.orientacao_cirurgica) && (
+          <Campo rotulo="Nome que o paciente vê no WhatsApp" className="inteiro">
+            <input value={String(f.nome_whatsapp ?? "")} maxLength={40} onChange={set("nome_whatsapp")}
+              placeholder={String(f.nome ?? "").trim().split(/\s+/)[0] || "Ex.: Ingrid"} />
+            <span className="pequeno muted">Cada mensagem sai com <b>*{String(f.nome_whatsapp ?? "").trim() || String(f.nome ?? "").trim().split(/\s+/)[0] || "Nome"} - Consumed Clínica de Olhos*</b> no topo. Vazio = primeiro nome do cadastro.</span>
+          </Campo>
         )}
         <label className="check inteiro">
           <input type="checkbox" checked={f.orientacao_cirurgica as boolean} onChange={(e) => setF({ ...f, orientacao_cirurgica: e.target.checked })} />
