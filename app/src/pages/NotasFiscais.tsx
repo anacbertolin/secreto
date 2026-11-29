@@ -114,10 +114,13 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
       {n.status === "erro" && <Aviso tipo="info">Nota com erro não vale e não precisa cancelar. Corrija os dados e emita de novo pelo mesmo lugar.</Aviso>}
       {cancelar && (
         <Modal titulo="Cancelar nota fiscal" aoFechar={() => setCancelar(false)}
-          rodape={<><button onClick={() => setCancelar(false)}>Voltar</button>{altera && <button className="perigo" disabled={trab || motivo.trim().length < 15} onClick={confirmarCancelamento}>{trab ? "Cancelando…" : "Cancelar a nota"}</button>}</>}>
+          rodape={<><button onClick={() => setCancelar(false)}>Voltar</button>{altera && <button className="perigo" disabled={trab} onClick={() => motivo.trim().length < 15
+            ? setErro(`Escreva o motivo do cancelamento com pelo menos 15 letras (faltam ${15 - motivo.trim().length}).`) : confirmarCancelamento()}>{trab ? "Cancelando…" : "Cancelar a nota"}</button>}</>}>
           {!altera ? <Aviso tipo="info">Só <b>Ana Carolina, Luciano, Soraline e Dr. Gelson</b> podem cancelar nota fiscal. Peça a um deles: é só abrir esta nota em 🧾 Notas fiscais e clicar em “✕ Cancelar”.</Aviso> : <>
           <Aviso tipo="alerta">O cancelamento vai para a prefeitura e <b>não tem volta</b>.</Aviso>
-          <Campo rotulo="Motivo (vai na nota; pelo menos 15 letras)"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: nota emitida com o valor errado" /></Campo>
+          <Aviso>{erro}</Aviso>
+          <Campo rotulo="Motivo (vai na nota; pelo menos 15 letras)"><input autoFocus value={motivo} onChange={(e) => { setMotivo(e.target.value); setErro(""); }} placeholder="ex.: nota emitida com o valor errado" /></Campo>
+          <p className="pequeno muted">{motivo.trim().length < 15 ? `Faltam ${15 - motivo.trim().length} letras.` : "✔ Motivo ok."}</p>
           </>}
         </Modal>
       )}
