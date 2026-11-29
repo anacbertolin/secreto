@@ -2099,3 +2099,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) **E-mail aberto em tela inteira** (pedido da dona): a lista mostra caixas + e-mails em 2 colunas; ao abrir um
   e-mail ele ocupa a largura toda, com "← Voltar para <caixa>". Texto do e-mail em letra maior (16px).
 - (29/11) Dr. Gelson também pode cancelar/alterar notas (migração 0222: altera_notas; quem tem essa marcação vê a tela Notas fiscais mesmo sendo médico).
+- (29/11) Pedido do Dr. Gelson: valor da nota com vírgula automática (números entram pela direita: 1000 → 10,00) — mascaraValor em EmitirNota.tsx.
