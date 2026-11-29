@@ -10,7 +10,7 @@ import {
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
 } from "../lib/email";
 
-type Filtro = "entrada" | "sem_resposta" | "arquivadas" | "spam";
+type Filtro = "entrada" | "enviados" | "sem_resposta" | "arquivadas" | "spam";
 interface Pessoa { id: string; nome: string }
 interface Situacao { credenciais: boolean; conectado: boolean; conta: string | null; ultima_sinc: string | null; ultimo_erro: string | null }
 
@@ -62,8 +62,13 @@ export default function Email() {
 
   async function lerConversas() {
     if (!caixaId || filtro === "spam") return;
-    let q = supabase.from("email_conversas").select("*").eq("caixa_id", caixaId)
-      .eq("arquivada", filtro === "arquivadas").order("ultima_mensagem_em", { ascending: false, nullsFirst: false }).limit(300);
+    // Entrada: só conversas que receberam e-mail. Enviados: tudo que a clínica mandou (ordenado pelo último envio).
+    let q = supabase.from("email_conversas").select("*").eq("caixa_id", caixaId).limit(300);
+    if (filtro === "enviados") q = q.not("ultima_enviada_em", "is", null).order("ultima_enviada_em", { ascending: false });
+    else {
+      q = q.eq("arquivada", filtro === "arquivadas").order("ultima_mensagem_em", { ascending: false, nullsFirst: false });
+      if (filtro !== "arquivadas") q = q.not("ultima_recebida_em", "is", null);
+    }
     const b = busca.trim().replace(/[%,()]/g, " ");
     if (b) q = q.or(`assunto.ilike.%${b}%,contato.ilike.%${b}%,previa.ilike.%${b}%`);
     const { data, error } = await q;
@@ -141,9 +146,9 @@ export default function Email() {
         <div className="painel" style={{ padding: 8 }}>
           {caixa && <div className="muted pequeno" style={{ marginBottom: 6 }}>{caixa.endereco}{caixa.descricao ? ` · ${caixa.descricao}` : ""}</div>}
           <div className="linha" style={{ gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
-            {(["entrada", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
+            {(["entrada", "enviados", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
               <button key={f} className={"mini " + (filtro === f ? "primario" : "")} onClick={() => setFiltro(f)}>
-                {f === "entrada" ? "Entrada" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : "🚫 Spam"}
+                {f === "entrada" ? "Entrada" : f === "enviados" ? "📤 Enviados" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : "🚫 Spam"}
               </button>
             ))}
           </div>

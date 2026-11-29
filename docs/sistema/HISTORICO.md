@@ -2093,3 +2093,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   interna `cid:logo-consumed`). Assinatura igual ao cartão: endereço, (21) 2667-0532, (21) 97294-4307 (WhatsApp),
   www.consumedolhos.com.br. O texto simples continua junto (para quem não mostra HTML).
 - (29/11) Pedido do Dr. Gelson: e-mail do prestador na NFS-e = financeiro@cmdolhos.com.br (interno.focus_config.dps_extra = {"email_prestador": ...}). Teste nº 3 autorizado com o e-mail novo. O cadastro no painel do Focus ainda tem mourabrasil@icloud.com (só afeta avisos do Focus).
+- (29/11) **Caixa "📤 Enviados"** (pedido da dona; migração 0233): a Entrada mostra só conversas que receberam e-mail;
+  "Enviados" lista tudo que a clínica mandou (pela data do último envio). Conversa nova nasce lida (`nao_lida` padrão
+  false), para e-mail enviado não contar como não lido. Quando a pessoa responde, a conversa volta para a Entrada.
