@@ -2050,3 +2050,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Antes, o padrão "global" derrubava a pessoa em todos os computadores; a tela antiga continuava aberta com um token que
   o banco ainda aceitava, mas as funções Edge que conferem a sessão (`auth.getUser`, ex.: enviar e-mail) recusavam com
   "Sessão inválida". Descoberto no 1º teste de resposta de e-mail da dona (Auth: "Session not found").
+- (29/11) Teste em homologação: DPS chega ao sistema nacional; ajustes do layout novo (IBS/CBS: CST 200, cClassTrib 200029, cIndOp 030101, indFinal, indDest, finNFSe). Falta resolver a recusa E0713 (o Focus parece mandar dado de Simples Nacional: conferir o regime da empresa no painel do Focus). Migração 0221: interno.focus_config.dps_extra (ajustar campos sem republicar).
