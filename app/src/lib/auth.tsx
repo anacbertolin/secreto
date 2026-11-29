@@ -97,7 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     precisaCodigo,
     pode: (...f) => !!eu && f.includes(eu.funcao),
     sair: async () => {
-      await supabase.auth.signOut();
+      // "local": sair só deste computador (o padrão "global" derrubava a pessoa em todos os computadores, 29/11)
+      await supabase.auth.signOut({ scope: "local" });
       setEu(null);
     },
     recarregar: async () => carregarPerfil((await supabase.auth.getSession()).data.session),

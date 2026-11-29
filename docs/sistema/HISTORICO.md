@@ -2046,3 +2046,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   contato, recepcao) e os mesmos 5 em "Enviar e-mail como". O formulário "Adicionar outro endereço" do Gmail abre em
   pop-up e o Claude no Chrome não consegue mexer nele (feito à mão). O Admin Console deu "erro desconhecido" ao salvar
   apelidos na 1ª vez; refeito e conferido. Sincronização sem erros. Falta: teste real (e-mail para contato@) e duas etapas.
+- (29/11) **"Sair" agora só desconecta o computador atual** (`signOut({ scope: "local" })` em `lib/auth.tsx` e `Login.tsx`).
+  Antes, o padrão "global" derrubava a pessoa em todos os computadores; a tela antiga continuava aberta com um token que
+  o banco ainda aceitava, mas as funções Edge que conferem a sessão (`auth.getUser`, ex.: enviar e-mail) recusavam com
+  "Sessão inválida". Descoberto no 1º teste de resposta de e-mail da dona (Auth: "Session not found").
