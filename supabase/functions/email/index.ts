@@ -38,12 +38,13 @@ type Json = any;
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
+// O Supabase entrega HTML como texto puro (acentos quebram), então a volta do Google
+// redireciona para a tela do sistema, que mostra o resultado.
 function pagina(titulo: string, texto: string, ok: boolean) {
-  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>${titulo}</title><body style="font-family:system-ui,sans-serif;max-width:560px;margin:60px auto;padding:0 16px;color:#222">
-<h1 style="color:${ok ? "#1b7f3b" : "#b3261e"}">${titulo}</h1><p style="font-size:18px">${texto}</p>
-<p><a href="${SISTEMA()}/cadastros/email" style="font-size:18px">Voltar ao sistema</a></p></body></html>`;
-  return new Response(html, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  const u = new URL(`${SISTEMA()}/cadastros/email`);
+  u.searchParams.set("google", ok ? "ok" : "erro");
+  u.searchParams.set("msg", `${titulo} — ${texto.replace(/<[^>]+>/g, "")}`);
+  return Response.redirect(u.toString(), 302);
 }
 
 // ---------- Conexão com o Google ----------

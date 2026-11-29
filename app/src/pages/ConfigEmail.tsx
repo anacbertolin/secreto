@@ -21,6 +21,12 @@ export default function ConfigEmail() {
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [editar, setEditar] = useState<CaixaEmail | null>(null);
+  // Volta do Google ao conectar (?google=ok|erro&msg=...)
+  const [volta] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    return q.get("google") ? { ok: q.get("google") === "ok", msg: q.get("msg") ?? "" } : null;
+  });
+  useEffect(() => { if (volta) window.history.replaceState(null, "", window.location.pathname); }, [volta]);
 
   if (!sit.dados) return sit.erro ? <Aviso>{sit.erro}</Aviso> : <Carregando />;
   const s = sit.dados;
@@ -59,6 +65,7 @@ export default function ConfigEmail() {
       </div>
       <Aviso>{erro || caixas.erro || acessos.erro}</Aviso>
       {msg && <Aviso tipo="ok">{msg}</Aviso>}
+      {volta && <Aviso tipo={volta.ok ? "ok" : "erro"}>{volta.msg}</Aviso>}
 
       <div className="painel">
         <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
