@@ -2092,3 +2092,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   com o **logo da Consumed** embutido (`app/public/logo-escuro.png`, buscado no sistema publicado e anexado como imagem
   interna `cid:logo-consumed`). Assinatura igual ao cartão: endereço, (21) 2667-0532, (21) 97294-4307 (WhatsApp),
   www.consumedolhos.com.br. O texto simples continua junto (para quem não mostra HTML).
+- (29/11) Pedido do Dr. Gelson: e-mail do prestador na NFS-e = financeiro@cmdolhos.com.br (interno.focus_config.dps_extra = {"email_prestador": ...}). Teste nº 3 autorizado com o e-mail novo. O cadastro no painel do Focus ainda tem mourabrasil@icloud.com (só afeta avisos do Focus).
