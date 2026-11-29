@@ -5,6 +5,7 @@ import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../components/ui";
 import { fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
+import { ResumoFiscal } from "../components/ResumoFiscal";
 import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, fmtDocumento, type NotaFiscal } from "../components/EmitirNota";
 
 interface Situacao { ambiente: string; token_producao: boolean; token_homologacao: boolean; altera: boolean; processando: number }
@@ -16,6 +17,7 @@ export default function NotasFiscais() {
   const [nova, setNova] = useState(false);
   const [abrir, setAbrir] = useState<NotaFiscal | null>(null);
   const [config, setConfig] = useState(false);
+  const [fiscal, setFiscal] = useState(false);
   const [versao, setVersao] = useState(0);
   const sit = useCarregar(async () => ok(await supabase.rpc("notas_situacao")) as Situacao | null, [versao]);
   const desde = periodo === "hoje" ? isoDia(new Date()) : periodo === "7" ? isoDia(somaDias(new Date(), -7)) : isoDia(somaDias(new Date(), -90));
@@ -36,6 +38,7 @@ export default function NotasFiscais() {
           <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) e da lente (NF-e) emitidas pela clínica, de todos os setores. Cancelar: só Ana Carolina, Luciano, Soraline e Dr. Gelson.</p>
         </div>
         <div className="linha">
+          {(admin || pode("faturamento") || sit.dados?.altera) && <button onClick={() => setFiscal(true)}>📊 Resumo fiscal do mês</button>}
           {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
           <button className="primario" onClick={() => setNova(true)}>➕ Nova nota (avulsa / convênio)</button>
         </div>
@@ -78,6 +81,7 @@ export default function NotasFiscais() {
       </div>
       {nova && <EmitirNota origem="avulsa" aoFechar={() => { setNova(false); setVersao((v) => v + 1); }} aoEmitir={() => setVersao((v) => v + 1)} />}
       {abrir && <DetalheNota n={abrir} altera={!!s?.altera} aoFechar={() => setAbrir(null)} aoMudar={() => { setAbrir(null); setVersao((v) => v + 1); }} />}
+      {fiscal && <ResumoFiscal aoFechar={() => setFiscal(false)} />}
       {config && <Configuracao s={s} aoFechar={() => { setConfig(false); setVersao((v) => v + 1); }} />}
     </div>
   );
