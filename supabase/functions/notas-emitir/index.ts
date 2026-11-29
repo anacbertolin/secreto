@@ -95,6 +95,19 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   };
   if (doc.length === 14) dps.cnpj_tomador = doc; else dps.cpf_tomador = doc;
   if (n.tomador_email) dps.email_tomador = String(n.tomador_email).slice(0, 80);
+  const tel = String(n.tomador_telefone ?? "").replace(/\D/g, "");
+  if (tel.length >= 10 && tel.length <= 11) dps.telefone_tomador = tel;
+  // endereço só completo (com código IBGE da cidade e CEP); senão a nota sai sem endereço
+  const e = n.tomador_endereco ?? {};
+  const cep = String(e.cep ?? "").replace(/\D/g, ""), ibge = String(e.ibge ?? "").replace(/\D/g, "");
+  if (cep.length === 8 && ibge.length === 7 && e.logradouro && e.bairro) {
+    dps.codigo_municipio_tomador = Number(ibge);
+    dps.cep_tomador = cep;
+    dps.logradouro_tomador = String(e.logradouro).slice(0, 255);
+    dps.numero_tomador = String(e.numero || "S/N").slice(0, 60);
+    if (e.complemento) dps.complemento_tomador = String(e.complemento).slice(0, 156);
+    dps.bairro_tomador = String(e.bairro).slice(0, 60);
+  }
   if (n.retem_federais) { dps.valor_irrf = Number(n.valor_irrf); dps.valor_csll = Number(n.valor_csrf); }
   // ajustes guardados no banco (interno.focus_config.dps_extra): valor null tira o campo; "__null__" envia null
   for (const [k, v] of Object.entries(extra ?? {})) { if (v === null) delete dps[k]; else if (v === "__null__") dps[k] = null; else dps[k] = v; }
