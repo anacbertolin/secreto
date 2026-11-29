@@ -14,7 +14,7 @@ export interface Bloqueio { id: string; profissional_id: string | null; inicio: 
 
 export interface Agendamento {
   id: string; paciente_id: string; profissional_id: string; inicio: string; fim: string; tipo: string; status: string;
-  convenio_id: string | null; local_id: string | null; sala: string | null; observacoes: string | null;
+  convenio_id: string | null; plano_id?: string | null; local_id: string | null; sala: string | null; observacoes: string | null;
   motivo_cancelamento: string | null; primeira_vez: boolean; encaixe: boolean; canal_confirmacao: string | null;
   confirmado_em: string | null; chegada_em: string | null; chamado_em: string | null; concluido_em: string | null;
   // fluxo dentro da clínica (migração 0020)
