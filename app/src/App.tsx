@@ -58,47 +58,48 @@ interface ItemMenu {
   ve?: (eu: Profissional | null) => boolean;
 }
 
+// Menu enxuto por função (pedido da dona, 29/11/2026: "cada um só vê o que é importante para ele").
+// Só esconde do menu; as permissões continuam as mesmas. Para devolver um item a alguém, acrescente a função aqui.
+// Administração (Ana Carolina) vê tudo.
 const MENU: ItemMenu[] = [
   { para: "/", rotulo: "Início", icone: "🏠" },
   { para: "/agenda", rotulo: "Agenda", icone: "📅" },
-  { para: "/recepcao", rotulo: "Recepção", icone: "🛎️", funcoes: ["medico", "enfermagem", "recepcao", "admin"] },
-  { para: "/pacientes", rotulo: "Pacientes", icone: "👤" },
-  // Central de atendimento (23/11): quem atende usa só ela (WhatsApp + telefone + conversa interna);
-  // médicos, enfermagem e faturamento entram nela para a conversa interna e consultam o WhatsApp no item abaixo.
-  { para: "/central", rotulo: "Agendamento telefônico e WhatsApp", icone: "🎧", funcoes: ["medico", "enfermagem", "recepcao", "admin", "faturamento"] },
-  // E-mail da clínica (0190): cada um vê só as suas caixas (a tela confere); admin vê todas
-  { para: "/email", rotulo: "E-mail", icone: "✉️" },
-  { para: "/whatsapp", rotulo: "WhatsApp (consulta)", icone: "💬", funcoes: ["medico", "enfermagem", "faturamento"] },
-  { para: "/orientacao-cirurgica", rotulo: "Orientação cirúrgica (WhatsApp)", icone: "🩹", ve: (eu) => podeVerSetor(eu, "orientacao") && !eu?.orientacao_cirurgica },
-  // Ligações: dentro da Central de atendimento, aba Telefone (pedido da dona, 23/11); a página /ligacoes continua para consulta
-  { para: "/ligacoes", rotulo: "Ligações (consulta)", icone: "☎️", funcoes: ["medico", "enfermagem", "faturamento"] },
-  { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["recepcao", "admin"] },
+  { para: "/recepcao", rotulo: "Recepção", icone: "🛎️", funcoes: ["recepcao", "admin"] },
   { para: "/consultorio", rotulo: "Consultório", icone: "🩺", funcoes: ["medico", "enfermagem"] },
-  { para: "/busca-ativa", rotulo: "Busca ativa", icone: "📞", funcoes: ["medico", "enfermagem", "recepcao", "admin"] },
-  { para: "/cirurgias", rotulo: "Centro cirúrgico", icone: "🏥", funcoes: ["medico", "enfermagem"] },
-  { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["medico", "enfermagem", "admin", "faturamento"] },
+  { para: "/pacientes", rotulo: "Pacientes", icone: "👤" },
   { para: "/exames", rotulo: "Exames e laudos", icone: "🔬", funcoes: ["medico", "enfermagem"] },
-  { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "recepcao", "admin"] },
-  { para: "/caixa", rotulo: "Caixa", icone: "💵", ve: (eu) => papelCaixa(eu).ver },
+  { para: "/exames/importar", rotulo: "Arquivos dos aparelhos", icone: "📥", funcoes: ["enfermagem"] },
+  { para: "/cirurgias", rotulo: "Centro cirúrgico", icone: "🏥", funcoes: ["medico", "enfermagem"] },
+  // Central de atendimento: quem atende (recepção) — WhatsApp + telefone + conversa interna
+  { para: "/central", rotulo: "Agendamento telefônico e WhatsApp", icone: "🎧", ve: (eu) => ["recepcao", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true },
+  { para: "/orientacao-cirurgica", rotulo: "Orientação cirúrgica (WhatsApp)", icone: "🩹", ve: (eu) => eu?.funcao === "admin" },
+  { para: "/busca-ativa", rotulo: "Busca ativa", icone: "📞", funcoes: ["recepcao", "admin"] },
+  { para: "/email", rotulo: "E-mail", icone: "✉️", funcoes: ["recepcao", "faturamento", "admin"] },
+  { para: "/caixa", rotulo: "Caixa", icone: "💵", ve: (eu) => eu?.funcao !== "medico" && eu?.funcao !== "enfermagem" && papelCaixa(eu).ver },
+  { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "admin"] },
   { para: "/repasse", rotulo: "Repasse médico", icone: "💰", funcoes: ["faturamento", "admin"] },
-  { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", ve: (eu) => ["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true },
+  { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", ve: (eu) => ["faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true },
   { para: "/orientacao-cirurgica/vendas", rotulo: "Vendas da orientação", icone: "💳", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" },
   // mapa com check de realizada (0158): orientação, faturamento, administração e os sócios (a tela confere o acesso)
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
-  { para: "/exames/importar", rotulo: "Arquivos dos aparelhos", icone: "📥", funcoes: ["medico", "enfermagem"] },
-  { para: "/relatorios", rotulo: "Relatórios", icone: "📊" },
+  { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["enfermagem", "faturamento", "admin"] },
+  { para: "/relatorios", rotulo: "Relatórios", icone: "📊", funcoes: ["medico", "faturamento", "admin"] },
+  { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["admin"] },
   { para: "/acessos", rotulo: "Acessos ao prontuário", icone: "🔍", funcoes: ["admin"] },
+  // consultas antigas (só administração; o atendimento usa a Central)
+  { para: "/whatsapp", rotulo: "WhatsApp (consulta)", icone: "💬", funcoes: ["admin"] },
+  { para: "/ligacoes", rotulo: "Ligações (consulta)", icone: "☎️", funcoes: ["admin"] },
   { grupo: "Cadastros", para: "/cadastros/equipe", rotulo: "Equipe", icone: "👥", funcoes: ["admin"] },
   { para: "/cadastros/horarios", rotulo: "Horários e bloqueios", icone: "🕒", funcoes: ["recepcao", "admin"] },
-  { para: "/cadastros/convenios", rotulo: "Convênios", icone: "💳", funcoes: ["recepcao", "admin", "faturamento"] },
+  { para: "/cadastros/convenios", rotulo: "Convênios", icone: "💳", funcoes: ["faturamento", "admin"] },
   { para: "/cadastros/procedimentos", rotulo: "Procedimentos e preços", icone: "💲", funcoes: ["faturamento", "admin"] },
-  { para: "/cadastros/locais", rotulo: "Salas e consultórios", icone: "🚪", funcoes: ["recepcao", "admin"] },
-  { para: "/cadastros/exames", rotulo: "Tipos de exame", icone: "📋", funcoes: ["recepcao", "admin"] },
+  { para: "/cadastros/modelos", rotulo: "Modelos de texto", icone: "📝", funcoes: ["medico", "enfermagem"] },
+  { para: "/cadastros/locais", rotulo: "Salas e consultórios", icone: "🚪", funcoes: ["admin"] },
+  { para: "/cadastros/exames", rotulo: "Tipos de exame", icone: "📋", funcoes: ["admin"] },
   { para: "/cadastros/telefone", rotulo: "Telefone", icone: "☎️", funcoes: ["admin"] },
   { para: "/cadastros/email", rotulo: "E-mail da clínica", icone: "✉️", funcoes: ["admin"] },
   { para: "/cadastros/memed", rotulo: "Receita digital (Memed)", icone: "💊", funcoes: ["admin"] },
   { para: "/cadastros/ia", rotulo: "Inteligência artificial", icone: "✨", funcoes: ["admin"] },
-  { para: "/cadastros/modelos", rotulo: "Modelos de texto", icone: "📝", funcoes: ["medico", "enfermagem"] },
 ];
 
 function Protegida({ funcoes, children }: { funcoes?: Funcao[]; children: ReactNode }) {

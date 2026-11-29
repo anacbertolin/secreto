@@ -8,6 +8,14 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_menu_enxuto", // 29/11/2026, pedido da dona: cada um vê só o que usa
+    para: (eu) => !!eu && eu.funcao !== "admin",
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: o menu ficou mais simples.</b> Agora aparece só o que você usa no dia a dia.
+      Se sentir falta de alguma tela, é só pedir à administração que ela volta.
+    </>,
+  },
+  {
     id: "novidade_nota_entrada_xml", // 28/11/2026, pedido do Dr. Gelson (notas fiscais — docs/sistema/notas-fiscais.md)
     para: (eu) => eu?.funcao === "faturamento" || eu?.funcao === "admin",
     texto: (nome) => <>
