@@ -566,7 +566,7 @@ Deno.serve(async (req) => {
 
     if (corpo.acao === "enviar" && form) {
       const caixaId = String(form.get("caixa_id") ?? "");
-      const { data: caixa } = await comoEu.from("email_caixas").select("id, endereco, nome, tipo, assinatura").eq("id", caixaId).maybeSingle();
+      const { data: caixa } = await comoEu.from("email_caixas").select("id, endereco, nome, remetente, tipo, assinatura").eq("id", caixaId).maybeSingle();
       if (!caixa) return resposta({ erro: "Você não tem acesso a esta caixa de e-mail." }, 403);
       const para = String(form.get("para") ?? "").trim(), cc = String(form.get("cc") ?? "").trim();
       const assunto = String(form.get("assunto") ?? "").trim(), texto = String(form.get("texto") ?? "");
@@ -610,7 +610,9 @@ Deno.serve(async (req) => {
       if (total * 1.37 > LIMITE_ENVIO) return resposta({ erro: "Os anexos passam do limite do Gmail (25 MB por e-mail). Mande em mais de um e-mail." }, 413);
 
       const corpoFinal = caixa.assinatura ? `${texto.trimEnd()}\n\n--\n${caixa.assinatura}` : texto;
-      const de = `${cabUtf8(caixa.nome.replace(/[<>"]/g, ""))} <${caixa.endereco}>`;
+      // Nome que quem recebe vê (0231): "Consumed Clínica de Olhos – Financeiro"
+      const nomeRemetente = (caixa.remetente || caixa.nome).replace(/[<>"]/g, "");
+      const de = `${cabUtf8(nomeRemetente)} <${caixa.endereco}>`;
       const responde = modo === "responder" && original;
       const mime = montarMime({
         de, para, cc, assunto, texto: corpoFinal, arquivos,
@@ -623,7 +625,7 @@ Deno.serve(async (req) => {
       const caixaDaConversa = conversa && conversa.caixa_id === caixa.id ? conversa.id : null;
       const convId = caixaDaConversa ?? await conversaDoFio(db, caixa.id, env.threadId, assunto);
       const { data: nova } = await db.from("email_mensagens").insert({
-        conversa_id: convId, gmail_id: env.id, direcao: "enviada", de: `${caixa.nome} <${caixa.endereco}>`, para, cc: cc || null,
+        conversa_id: convId, gmail_id: env.id, direcao: "enviada", de: `${nomeRemetente} <${caixa.endereco}>`, para, cc: cc || null,
         assunto, texto: corpoFinal, anexos: [], quando: new Date().toISOString(), enviado_por: eu_prof.id,
       }).select("id").single();
       // Cópia dos anexos enviados no Storage (para abrir depois sem ir ao Google)

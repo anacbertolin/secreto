@@ -2075,3 +2075,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   escolhida ao conferir, vinda da chegada) + coluna $ ✓/×; colunas 1ª, Rev, Nº At, Ações, Status Autorização, Motivo;
   Marcado completo; Mapa; Ag. Inteligente; Ordem de chegada; regras por convênio para sugerir guias separadas;
   campos TISS ainda sem coluna (tipo de saída, regime, indicação de acidente, tipo/tempo de doença).
+- (29/11) **Migração 0231:** `email_caixas.remetente` = nome que quem recebe vê ("Consumed Clínica de Olhos – Financeiro" etc.,
+  opção A escolhida pela dona) e **assinatura padrão** nas 5 caixas (setor, clínica, (21) 2667-0532, endereço de Nova Iguaçu).
+  Editáveis em Cadastros → E-mail da clínica (campo "Nome que quem recebe vê"). Na mudança para Hospital de Olhos da Baixada, trocar aqui.
