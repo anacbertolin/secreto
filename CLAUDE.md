@@ -4,6 +4,10 @@
 - **Sempre fale em português (pedido da dona, 15/11/2026):** todas as respostas, mensagens, resumos, descrições de
   PR e textos para a dona em português do Brasil — mesmo que a conversa, o código ou as ferramentas estejam em inglês.
 - A dona do projeto **não é técnica**. Explique tudo em português simples, sem jargão.
+- **Quem escreve nas sessões (29/11/2026):** a conta é da Ana Carolina (dona, administração do sistema), mas o **Dr. Gelson** (marido dela,
+  cirurgião de retina, sócio) também usa — às vezes é um, às vezes o outro, sem avisar. Os dois decidem juntos e devem ter acessos
+  muito parecidos no sistema. Quando a mensagem disser "eu" num pedido de permissão/acesso e não der para saber quem é, pergunte.
+  A **administração do sistema fica só com a Ana Carolina** (decisão do Dr. Gelson, 29/11); o login do Dr. Gelson é de médico com liberações extras.
 - **Autorização total (dada em 2026-11-14):** Claude pode criar, configurar, publicar e
   alterar tudo no **Supabase** e no **Railway** sem pedir permissão a cada passo.
   Não precisa perguntar "posso?" para tarefas técnicas normais.
