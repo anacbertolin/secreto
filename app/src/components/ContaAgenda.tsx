@@ -135,6 +135,7 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
   const { dados, erro, carregando, recarregar } = useCarregar(() => carregarGuias(ag.id), [ag.id]);
   const [e2, setE2] = useState("");
   const [tiss, setTiss] = useState<Guia | null>(null);
+  const [caixa, setCaixa] = useState<Guia | null>(null);
   const conv = convenios.find((c) => c.id === ag.convenio_id);
   const guias = dados ?? [];
   const total = guias.reduce((s, g) => s + Number(g.valor_total ?? 0), 0);
@@ -153,6 +154,10 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
     feito(supabase.from("contas").update({ status: "pronta" }).eq("id", g.id));
   }
   const desconferir = (g: Guia) => feito(supabase.from("contas").update({ status: "aberta" }).eq("id", g.id));
+  function desfazerParticular(g: Guia) {
+    const motivo = prompt("Desfazer o faturamento particular: o lançamento sai do caixa da recepção. Qual o motivo?");
+    if (motivo?.trim()) feito(supabase.rpc("conta_particular_desfazer", { p_conta: g.id, p_motivo: motivo.trim() }));
+  }
 
   return (
     <Modal largo titulo={`🧾 Conta do paciente — ${nomeExibicao(ag.pacientes!)}`} aoFechar={aoFechar}
@@ -166,19 +171,26 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
         <div className="vazio">Sem itens ainda. Use <b>📋 Procedim.</b> para lançar a consulta e os exames.</div>
       ) : guias.map((g, n) => {
         const aberta = g.status === "aberta";
+        const particular = !g.convenio_id;
         const outras = guias.filter((x) => x.id !== g.id && x.status === "aberta");
         return (
           <div key={g.id} className="secao" style={{ marginBottom: 12, borderLeft: `4px solid ${aberta ? "var(--borda, #ccc)" : "#2e7d32"}` }}>
             <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
               <div>
                 <b>Guia {n + 1} · {TIPO_GUIA[g.tipo_guia] ?? g.tipo_guia}</b> <span className="muted pequeno">nº {g.numero_guia_prestador}{g.numero_guia_operadora ? ` · operadora ${g.numero_guia_operadora}` : ""}{g.senha_autorizacao ? ` · senha ${g.senha_autorizacao}` : ""}</span>
-                {" "}{aberta ? <Etiqueta cor="amarelo">a conferir</Etiqueta> : <Etiqueta cor="verde">✅ TISS conferido</Etiqueta>}
+                {" "}{aberta ? <Etiqueta cor="amarelo">{particular ? "a faturar" : "a conferir"}</Etiqueta>
+                  : particular ? <Etiqueta cor="verde">💵 faturado · no caixa</Etiqueta> : <Etiqueta cor="verde">✅ TISS conferido</Etiqueta>}
               </div>
               <div className="linha" style={{ gap: 6 }}>
-                <button className="mini" onClick={() => setTiss(g)}>TISS</button>
-                {aberta
-                  ? <button className="mini primario" onClick={() => conferir(g)}>✅ Conferir TISS</button>
-                  : !g.lote_id && g.status === "pronta" && <button className="mini" onClick={() => desconferir(g)}>↩ Des-conferir</button>}
+                {particular ? (aberta
+                  ? <button className="mini primario" onClick={() => setCaixa(g)}>💵 Faturar e mandar ao caixa</button>
+                  : g.status === "paga" && <button className="mini" onClick={() => desfazerParticular(g)}>↩ Desfazer</button>
+                ) : <>
+                  <button className="mini" onClick={() => setTiss(g)}>TISS</button>
+                  {aberta
+                    ? <button className="mini primario" onClick={() => conferir(g)}>✅ Conferir TISS</button>
+                    : !g.lote_id && g.status === "pronta" && <button className="mini" onClick={() => desconferir(g)}>↩ Des-conferir</button>}
+                </>}
                 {g.convenio_id && <Link className="botao mini-l" to={`/imprimir/guia/${g.id}`} target="_blank">🖨️ Guia</Link>}
               </div>
             </div>
@@ -207,7 +219,47 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
           </div>
         );
       })}
+      {caixa && <FaturarParticular g={caixa} aoFechar={() => setCaixa(null)} aoSalvar={() => { setCaixa(null); recarregar(); aoMudar(); }} />}
       {tiss && <TissGuia g={tiss} ag={ag} conv={conv} aoFechar={() => setTiss(null)} aoSalvar={() => { setTiss(null); recarregar(); aoMudar(); }} />}
+    </Modal>
+  );
+}
+
+// ============================================================ Particular: faturar e mandar ao caixa (migração 0231)
+const FORMAS: [string, string][] = [["pix", "PIX"], ["dinheiro", "Dinheiro"], ["debito", "Cartão de débito"], ["credito_vista", "Cartão de crédito à vista"], ["credito_parcelado", "Cartão de crédito parcelado"]];
+function FaturarParticular({ g, aoFechar, aoSalvar }: { g: Guia; aoFechar: () => void; aoSalvar: () => void }) {
+  const total = Number(g.valor_total ?? 0);
+  // sugestão pela consulta escolhida na chegada ("Consulta Dinheiro/pix" ou "Consulta Cartao")
+  const texto = g.conta_itens.map((i) => i.descricao).join(" ").toLowerCase();
+  const [forma, setForma] = useState(/pix|dinheiro/.test(texto) ? "pix" : "");
+  const [parcelas, setParcelas] = useState("2");
+  const [pagador, setPagador] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  async function faturar() {
+    setErro(""); setSalvando(true);
+    const { error } = await supabase.rpc("conta_particular_faturar", { p_conta: g.id, p_forma: total > 0 ? forma : null, p_parcelas: Number(parcelas) || 2, p_pagador: pagador || null });
+    setSalvando(false);
+    if (error) return setErro(msgErro(error));
+    aoSalvar();
+  }
+  return (
+    <Modal titulo="💵 Faturar particular e mandar ao caixa" aoFechar={aoFechar}
+      rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" disabled={salvando || (total > 0 && !forma)} onClick={faturar}>{salvando ? "Faturando…" : "💵 Faturar"}</button></>}>
+      <Aviso>{erro}</Aviso>
+      <p style={{ marginTop: 0 }}>{g.conta_itens.map((i) => i.descricao).join(" + ")} · <b>{fmtMoeda(total)}</b></p>
+      {total > 0 ? (
+        <div className="grade g2">
+          <Campo rotulo="Como o paciente pagou?" className="inteiro">
+            <select value={forma} onChange={(e) => setForma(e.target.value)} autoFocus>
+              <option value="">Escolha…</option>{FORMAS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </Campo>
+          {forma === "credito_parcelado" && <Campo rotulo="Parcelas"><input type="number" min={2} max={24} value={parcelas} onChange={(e) => setParcelas(e.target.value)} /></Campo>}
+          {forma === "pix" && <Campo rotulo="Quem pagou o PIX (nome no extrato)"><input value={pagador} onChange={(e) => setPagador(e.target.value)} placeholder="se não foi o paciente" /></Campo>}
+        </div>
+      ) : <Aviso tipo="info">Sem cobrança (valor R$ 0,00): entra no caixa como cortesia.</Aviso>}
+      <p className="muted pequeno" style={{ marginBottom: 0 }}>Entra sozinho no caixa da recepção que estiver aberto, já com o pagamento. A recepção só confere o caixa no fim do dia.</p>
     </Modal>
   );
 }

@@ -2078,3 +2078,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) **Migração 0231:** `email_caixas.remetente` = nome que quem recebe vê ("Consumed Clínica de Olhos – Financeiro" etc.,
   opção A escolhida pela dona) e **assinatura padrão** nas 5 caixas (setor, clínica, (21) 2667-0532, endereço de Nova Iguaçu).
   Editáveis em Cadastros → E-mail da clínica (campo "Nome que quem recebe vê"). Na mudança para Hospital de Olhos da Baixada, trocar aqui.
+- (29/11, mais tarde) **Particular vai sozinho para o caixa** (decisão da dona). Migração `0231_particular_para_caixa`:
+  `caixa_atendimentos.conta_id` (lançamento ligado à conta; só se corrige pela conta, gatilho `tg_caixa_conta`);
+  `conta_particular_faturar(conta, forma, parcelas, pagador)` lança no caixa da RECEPÇÃO aberto (paciente, médico, itens,
+  valor + pagamento) e deixa a conta "paga"; sem caixa aberto → avisa para abrir; valor R$ 0,00 → entra como cortesia.
+  `conta_particular_desfazer(conta, motivo)` cancela o lançamento (só com o caixa ainda aberto) e volta a conta.
+  Testado no banco como faturamento (rollback): Consulta Dinheiro/Pix + Tonometria = R$ 350,00 no Pix; trava do caixa ok;
+  desfazer ok. Tela: na Conta do paciente, guia particular → "💵 Faturar e mandar ao caixa" (forma sugerida pela consulta
+  escolhida na chegada; parcelas; quem pagou o PIX) e "↩ Desfazer". Agenda: ✓$ (pago no caixa) / ✗$ (ainda não faturado)
+  ao lado do nome do particular que já chegou. Pagamento dividido em duas formas: ainda não (faturar numa forma e ajustar).
