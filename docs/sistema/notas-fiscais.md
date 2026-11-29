@@ -136,7 +136,7 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | # | Ponto | Risco | O que fazer | Situação |
 |---|---|---|---|---|
 | 1 | Notas de lente antigas do Invistto saíam como "Simples Nacional", sem ICMS; a clínica é Lucro Presumido / regime normal | ICMS não recolhido + multa | Contador conferir se o ICMS dessas vendas foi pago; se não, regularizar por denúncia espontânea (multa menor) | aberto |
-| 2 | Lente de paciente de CONVÊNIO cobrada do paciente (ex.: Rayner monofocal R$ 2.900) | ANS/Procon: o plano que cobre a catarata tem que cobrir uma lente (monofocal); cobrar do paciente pode ser "cobrança indevida" | Ler contratos dos convênios: lente comum → cobrar do convênio como material (OPME) na guia; paciente paga só lente premium escolhida | aberto |
+| 2 | Lente de paciente de CONVÊNIO cobrada do paciente (ex.: Rayner monofocal R$ 2.900) | ANS/Procon: o plano que cobre a catarata tem que cobrir uma lente (monofocal); cobrar do paciente pode ser "cobrança indevida" | Ler contratos dos convênios: lente comum → cobrar do convênio como material (OPME) na guia; paciente paga só lente premium escolhida | **descartado pela dona (29/11): não tratar** |
 | 3 | Lente vendida separada = produto → ICMS 20% + FECP 2% | correto como está (NF-e) | Opcional: consulta formal à SEFAZ-RJ se quiserem tratar como serviço | ok (NF-e) |
 | 4 | Cirurgia particular com lente no pacote → NFS-e (ISS) | baixo, se a nota descrever UM serviço sem preço da lente separado | manter descrição única | ok |
 | 5 | PIS/COFINS da lente (0,65% + 3%) — possível alíquota zero (Lei 10.865) não confirmada | pagar a mais (sem multa) | contador confirmar; se zero, trocar em focus_config.nfe_impostos (CST 06) | aberto |
