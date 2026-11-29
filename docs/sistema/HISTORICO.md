@@ -2120,3 +2120,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   abertas e para o cadastro (`lib/carteirinha.ts`).
 - Leitores de código de barras: dona vai comprar 5 (um por computador da recepção). Recomendado leitor 2D "imager" que lê
   tela de celular (ex.: Elgin EL250 com pedestal). Funciona como teclado: clicar no campo da carteirinha e passar o cartão.
+- (29/11) Cancelar nota: botão final sempre clicável; mostra quantas letras faltam no motivo (antes ficava bloqueado sem explicar).
