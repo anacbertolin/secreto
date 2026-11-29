@@ -2034,3 +2034,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Tela: balões enviados a partir de 29/11 14:03 UTC mostram a assinatura em negrito no topo, igual o paciente vê
   (`ASSINATURA_DESDE` em `app/src/pages/WhatsApp.tsx`).
 - (29/11) Token do Focus colado (produção, aceito). Diagnóstico: Focus ainda com 0 notas recebidas para o CNPJ (primeira captura na Sefaz pode demorar). Função focus-nfe v2 com acao "diagnostico".
+- (29/11) **Ajustes da dona (migração 0211):** `centrocirurgico@` virou **`cirurgia@`** (nome "Cirurgia", mesmas pessoas).
+  **Médicos sem e-mail por enquanto:** as 7 caixas `dr.<nome>@` ficaram desativadas (não apagadas). No Google, a dona
+  troca o apelido centrocirurgico → cirurgia e tira os 7 apelidos dos médicos. Lista atual (8 caixas de setor):
+  faturamento, financeiro, cirurgia, exames, centraldemarcacao, contato, marketing, recepcao.
