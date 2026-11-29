@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { conferirCarteirinha } from "../lib/carteirinha";
 import { EscolhaConsultaParticular } from "../components/ConsultaParticular";
 import { Link } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -172,6 +173,8 @@ function ConfirmarChegada(props: { ag: Agendamento; convenios: Convenio[]; aoFec
 
   async function salvar() {
     setErro("");
+    const errCart = await conferirCarteirinha(f.convenio_id, f.convenio_carteirinha);
+    if (errCart) return setErro(errCart);
     const r1 = await supabase.from("pacientes").update({
       telefone: soNumeros(f.telefone) || null,
       convenio_id: f.convenio_id || null,

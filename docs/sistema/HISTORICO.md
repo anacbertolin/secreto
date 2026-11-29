@@ -2105,3 +2105,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) Regra do sistema nacional (E0245): a cidade do endereço do paciente tem que bater com o cadastro do CPF na Receita. Migração 0235 + notas-emitir v6: se recusar por isso, reenvia sozinha SEM endereço (nova ref e novo nº de DPS). Testado: nota nº 6 autorizada após o reenvio.
 - (29/11) Botão "✕ Cancelar" sempre visível na lista e na nota autorizada; para quem não pode (ex.: admin), explica que só Luciano, Soraline e Dr. Gelson cancelam.
 - (29/11) Ana Carolina também cancela/altera notas (0236). Quem cancela: Ana Carolina, Luciano, Soraline e Dr. Gelson.
+- (29/11, noite) **Guias pelas regras de cada convênio + proteção da carteirinha** (aprovado pela dona). Migração
+  `0232_regras_guia_carteirinha` (+ 0232b/c/d/e): tabelas `regras_guia` (um_por_guia, sozinho, consulta_em_sadt,
+  fator_segundo_olho, sem_senha, com_senha; padrão = trecho do nome sem acento) e `convenio_carteirinha` (dígitos),
+  semeadas com o levantamento de `docs/sistema/regras-faturamento-convenios.md`. `agenda_procedimentos` agora monta as
+  guias pelas regras (Hapvida/Klini um por guia; OCT/capsulotomia/laser/antiangiogênico/ortóptica/campo visual sozinhos;
+  consulta em SP/SADT na Klini, Amil e Assist; 2º olho a 70% → qtd 2, fator 0,85, unitário ajustado).
+  `guia_pendencias(conta)` = semáforo (carteirinha fora do formato/vencida, sem senha quando exigida, senha vencida, item
+  sem preço, exame "sozinho" misturado); gatilho `tg_conta_conferir` não deixa conferir (aberta → pronta) com pendência
+  (fora cargas da migração e contas arquivadas). Testes no banco (rollback): Unimed, Hapvida e Bradesco como esperado;
+  OCT sem senha barrada; carteirinha de 14 dígitos no Bradesco apontada.
+  Telas: 🟢/🔴 em cada guia da Conta do paciente; carteirinha conferida pelo formato na chegada (Recepção), no cadastro do
+  paciente e no TISS; no TISS, "mudou de carteirinha?" (compara com a última guia) e a correção vai para as outras guias
+  abertas e para o cadastro (`lib/carteirinha.ts`).
+- Leitores de código de barras: dona vai comprar 5 (um por computador da recepção). Recomendado leitor 2D "imager" que lê
+  tela de celular (ex.: Elgin EL250 com pedestal). Funciona como teclado: clicar no campo da carteirinha e passar o cartão.

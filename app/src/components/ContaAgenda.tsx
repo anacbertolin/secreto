@@ -8,6 +8,7 @@ import { useCarregar, ok, Aviso, Carregando, Modal, Campo, Etiqueta } from "./ui
 import { pendencias } from "../pages/Faturamento";
 import type { Agendamento, Convenio } from "../lib/dados";
 import { CLINICA } from "../lib/marca";
+import { conferirCarteirinha } from "../lib/carteirinha";
 import { fmtData, fmtHora, fmtMoeda, nomeExibicao } from "../lib/util";
 
 const TIPO_GUIA: Record<string, string> = { consulta: "Guia de consulta", sadt: "Guia SP/SADT", honorarios: "Honorários", particular: "Particular" };
@@ -19,12 +20,20 @@ interface Guia {
   senha_autorizacao: string | null; data_autorizacao: string | null; validade_senha: string | null; carteirinha: string | null;
   validade_carteirinha: string | null; convenio_id: string | null; plano_id: string | null; profissional_id: string | null;
   solicitante_id: string | null; cid10: string | null; indicacao_clinica: string | null; observacoes: string | null;
-  data_atendimento: string; valor_total: number; criado_em: string; conta_itens: Item[];
+  data_atendimento: string; valor_total: number; criado_em: string; conta_itens: Item[]; paciente_id?: string;
+  pendencias?: string[];
 }
 
 async function carregarGuias(agendamentoId: string) {
-  return ok(await supabase.from("contas").select("*, conta_itens(*)").eq("agendamento_id", agendamentoId)
+  const gs = ok(await supabase.from("contas").select("*, conta_itens(*)").eq("agendamento_id", agendamentoId)
     .neq("status", "cancelada").order("criado_em")) as Guia[];
+  // semáforo de cada guia (migração 0232): o que falta para conferir, pelas regras do convênio
+  await Promise.all(gs.map(async (g) => {
+    if (g.status !== "aberta" || !g.convenio_id) { g.pendencias = []; return; }
+    const r = await supabase.rpc("guia_pendencias", { p_conta: g.id });
+    g.pendencias = (r.data as string[] | null) ?? [];
+  }));
+  return gs;
 }
 
 // ============================================================ Procedim.
@@ -149,8 +158,8 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
   const mover = (item: string, destino: string) =>
     feito(supabase.rpc("conta_mover_item", { p_item: item, p_conta: destino === "nova" ? null : destino }));
   function conferir(g: Guia) {
-    const pend = pendencias({ ...g, conta_itens: g.conta_itens } as never, conv);
-    if (pend.length) return setE2(`Falta para conferir: ${pend.join(", ")}. Abra o TISS da guia.`);
+    const pend = g.pendencias ?? pendencias({ ...g, conta_itens: g.conta_itens } as never, conv);
+    if (pend.length) return setE2(`Falta para conferir a guia nº ${g.numero_guia_prestador}: ${pend.join("; ")}. Abra o TISS da guia.`);
     feito(supabase.from("contas").update({ status: "pronta" }).eq("id", g.id));
   }
   const desconferir = (g: Guia) => feito(supabase.from("contas").update({ status: "aberta" }).eq("id", g.id));
@@ -194,6 +203,9 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
                 {g.convenio_id && <Link className="botao mini-l" to={`/imprimir/guia/${g.id}`} target="_blank">🖨️ Guia</Link>}
               </div>
             </div>
+            {aberta && !particular && (g.pendencias?.length
+              ? <div className="pequeno" style={{ color: "#c62828", marginTop: 4 }}>🔴 Falta: {g.pendencias.join(" · ")}</div>
+              : <div className="pequeno" style={{ color: "#2e7d32", marginTop: 4 }}>🟢 Pronta para conferir</div>)}
             <table className="tabela" style={{ marginTop: 6 }}>
               <tbody>
                 {g.conta_itens.map((i) => (
@@ -292,8 +304,29 @@ function TissGuia({ g, ag, conv, aoFechar, aoSalvar }: { g: Guia; ag: Agendament
     const v: Record<string, unknown> = {};
     for (const [k, val] of Object.entries(f)) v[k] = typeof val === "string" && val.trim() === "" ? null : typeof val === "string" ? val.trim() : val;
     if (!g.convenio_id) delete v.tipo_guia;
+    const mudouCart = (f.carteirinha.trim() || null) !== (g.carteirinha || null) || (f.validade_carteirinha || null) !== (g.validade_carteirinha || null);
+    if (g.convenio_id && mudouCart) {
+      const err = await conferirCarteirinha(g.convenio_id, f.carteirinha);
+      if (err) return setErro(err);
+      // "Mudou?": carteirinha diferente da última guia deste paciente neste convênio
+      const ant = await supabase.from("contas").select("carteirinha").eq("paciente_id", ag.paciente_id).eq("convenio_id", g.convenio_id)
+        .neq("agendamento_id", ag.id).not("carteirinha", "is", null).order("data_atendimento", { ascending: false }).limit(1);
+      const ultima = (ant.data?.[0] as { carteirinha: string } | undefined)?.carteirinha;
+      const so = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "");
+      if (ultima && f.carteirinha.trim() && so(ultima) !== so(f.carteirinha) &&
+          !confirm(`A última guia deste paciente neste convênio usou a carteirinha ${ultima}.\nO paciente trocou de carteirinha?\n\nOK = sim, usar a nova (${f.carteirinha.trim()})`)) return;
+    }
     const { error } = await supabase.from("contas").update(v).eq("id", g.id);
     if (error) return setErro(msgErro(error));
+    if (g.convenio_id && mudouCart) {
+      // a correção vale para as outras guias abertas deste atendimento e para o cadastro do paciente
+      const cart = { carteirinha: v.carteirinha ?? null, validade_carteirinha: v.validade_carteirinha ?? null };
+      await supabase.from("contas").update(cart).eq("agendamento_id", ag.id).eq("convenio_id", g.convenio_id).eq("status", "aberta");
+      const pac = await supabase.from("pacientes").select("convenio_id").eq("id", ag.paciente_id).single();
+      if ((pac.data as { convenio_id: string | null } | null)?.convenio_id === g.convenio_id) {
+        await supabase.from("pacientes").update({ convenio_carteirinha: cart.carteirinha, convenio_validade: cart.validade_carteirinha }).eq("id", ag.paciente_id);
+      }
+    }
     aoSalvar();
   }
 
@@ -321,7 +354,7 @@ function TissGuia({ g, ag, conv, aoFechar, aoSalvar }: { g: Guia; ag: Agendament
           <Campo rotulo="Data da autorização"><input {...ro} type="date" value={f.data_autorizacao} onChange={set("data_autorizacao")} /></Campo>
           <Campo rotulo="Validade da senha"><input {...ro} type="date" value={f.validade_senha} onChange={set("validade_senha")} /></Campo>
           {g.convenio_id && <>
-            <Campo rotulo="Nº da carteirinha *"><input {...ro} value={f.carteirinha} onChange={set("carteirinha")} /></Campo>
+            <Campo rotulo="Nº da carteirinha * (corrigir aqui corrige o cadastro)"><input {...ro} value={f.carteirinha} onChange={set("carteirinha")} /></Campo>
             <Campo rotulo="Validade da carteirinha"><input {...ro} type="date" value={f.validade_carteirinha} onChange={set("validade_carteirinha")} /></Campo>
             <Campo rotulo="Plano"><select {...ro} value={f.plano_id} onChange={set("plano_id")}>
               <option value="">—</option>{(base.dados?.planos ?? []).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
