@@ -27,7 +27,7 @@ function resposta(corpo: unknown, status = 200) {
 }
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-interface Config { token_producao: string | null; token_homologacao: string | null; ambiente: string }
+interface Config { token_producao: string | null; token_homologacao: string | null; ambiente: string; dps_extra?: Record<string, unknown> }
 async function config(db: SupabaseClient): Promise<Config> {
   const { data, error } = await db.rpc("notas_config_ler");
   if (error) throw new Error(error.message);
@@ -50,7 +50,7 @@ function agoraSP(): string {
   return d.toISOString().slice(0, 19) + "-03:00";
 }
 
-function montarDps(n: Json): Json {
+function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   const doc = String(n.tomador_documento);
   const v = Number(n.valor);
   const federais = r2(v * (CLINICA.pis + CLINICA.cofins) / 100);
@@ -80,11 +80,24 @@ function montarDps(n: Json): Json {
     valor_pis: r2(v * CLINICA.pis / 100),
     valor_cofins: r2(v * CLINICA.cofins / 100),
     tipo_retencao_pis_cofins: n.retem_federais ? 3 : 0, // 3 = PIS/COFINS/CSLL retidos
+    // Reforma tributária (IBS/CBS — layout novo da NFS-e nacional)
+    finalidade_emissao: 0, // NFS-e regular
+    consumidor_final: doc.length === 11 ? 1 : 0,
+    indicador_destinatario: 0, // destinatário = tomador
+    codigo_indicador_operacao: "030101", // serviço presencial sobre a pessoa, no estabelecimento do fornecedor
+    ibs_cbs_situacao_tributaria: "200", // alíquota reduzida
+    ibs_cbs_classificacao_tributaria: "200029", // saúde humana (LC 214, Anexo III) — redução de 60%
+    // Totais aproximados de tributos (Lei 12.741): para NÃO optante do Simples vão em percentual (regra E0713)
+    percentual_total_tributos_federais: r2(CLINICA.pis + CLINICA.cofins),
+    percentual_total_tributos_estaduais: 0,
+    percentual_total_tributos_municipais: 3,
     informacoes_complementares: `Totais aproximados dos tributos (Lei 12.741/2012): Federais R$ ${federais.toFixed(2)} (${(CLINICA.pis + CLINICA.cofins).toFixed(2)}%); Municipais R$ ${r2(v * 0.03).toFixed(2)} (3,00%).`,
   };
   if (doc.length === 14) dps.cnpj_tomador = doc; else dps.cpf_tomador = doc;
   if (n.tomador_email) dps.email_tomador = String(n.tomador_email).slice(0, 80);
   if (n.retem_federais) { dps.valor_irrf = Number(n.valor_irrf); dps.valor_csll = Number(n.valor_csrf); }
+  // ajustes guardados no banco (interno.focus_config.dps_extra): valor null tira o campo
+  for (const [k, v] of Object.entries(extra ?? {})) { if (v === null) delete dps[k]; else dps[k] = v; }
   return dps;
 }
 
@@ -114,7 +127,7 @@ async function aplicarConsulta(db: SupabaseClient, id: string, j: Json) {
 
 async function emitir(db: SupabaseClient, cfg: Config, n: Json) {
   if (n.status !== "processando" || n.numero_nfse) return { status: n.status };
-  const r = await focus(cfg, n.ambiente, `/nfsen?ref=${n.ref}`, { method: "POST", body: JSON.stringify(montarDps(n)) });
+  const r = await focus(cfg, n.ambiente, `/nfsen?ref=${n.ref}`, { method: "POST", body: JSON.stringify(montarDps(n, cfg.dps_extra)) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 202 || r.ok) return { status: await aplicarConsulta(db, n.id, j) };
   if (r.status === 422 && /refer[eê]ncia/i.test(j?.mensagem ?? "")) {
