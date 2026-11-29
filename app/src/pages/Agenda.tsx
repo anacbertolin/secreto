@@ -18,6 +18,7 @@ import {
 import { STATUS_AGENDA, TIPOS_AGENDA, fmtData, fmtDataLonga, fmtHora, inicioDoDia, isoDia, somaDias, nomeExibicao } from "../lib/util";
 import { msgErro } from "../lib/supabase";
 import { AvisoCaixaOrientacao } from "../components/AvisoCaixaOrientacao";
+import { ProcedimAgenda, ContaPacienteAgenda } from "../components/ContaAgenda";
 
 // minutos por linha da grade: 15 (médicos); 10 quando só a agenda da Orientação Cirúrgica está na tela
 const PASSO_PADRAO = 15;
@@ -63,6 +64,9 @@ export default function Agenda() {
   const [busca, setBusca] = useState<{ paciente: PacienteResumo; ags: Agendamento[] } | null>(null);
   const { pode } = useAuth();
   const podeWhats = pode("recepcao", "admin");
+  // Procedim. e Fatura: funcionários que faturam (médicos não) — migração 0230
+  const podeFaturar = pode("recepcao", "faturamento", "admin");
+  const [janelaConta, setJanelaConta] = useState<"" | "procedim" | "conta">("");
   const [selecionado, setSelecionado] = useState<Agendamento | null>(null);
   const [versao, setVersao] = useState(0); // força o calendário de 3 meses a recontar a ocupação
   const [editObs, setEditObs] = useState<{ profissional_id: string; nome: string; texto: string } | null>(null);
@@ -86,7 +90,17 @@ export default function Agenda() {
     const d = isoDia(dia);
     const horarios = (ok(hors) as Horario[]).filter((h) => (!h.vigente_de || h.vigente_de <= d) && (!h.vigente_ate || h.vigente_ate >= d));
     const obsDia = new Map((ok(obs) as { profissional_id: string; texto: string }[]).map((o) => [o.profissional_id, o.texto]));
-    return { ags: ok(ags) as Agendamento[], horarios, bloqueios: ok(blqs) as Bloqueio[], obsDia };
+    const lista = ok(ags) as Agendamento[];
+    // faturado = alguma guia da conta conferida (TISS verde) → nome sublinhado na agenda, como na Micrologos
+    const faturados = new Set<string>();
+    if (podeFaturar && lista.length) {
+      const ids = lista.map((a) => a.id);
+      for (let i = 0; i < ids.length; i += 150) {
+        const r = await supabase.from("contas").select("agendamento_id, status").in("agendamento_id", ids.slice(i, i + 150)).in("status", ["pronta", "faturada", "paga", "glosada"]);
+        for (const c of (r.data ?? []) as { agendamento_id: string }[]) faturados.add(c.agendamento_id);
+      }
+    }
+    return { ags: lista, horarios, bloqueios: ok(blqs) as Bloqueio[], obsDia, faturados };
   }, [dia.getTime()]);
 
   const medicos = base.dados?.medicos ?? [];
@@ -328,6 +342,8 @@ export default function Agenda() {
           <button disabled={ocupado || !sel || !["agendado", "confirmado"].includes(sel.status)} onClick={chegada}>🛎️ Chegada</button>
           <button disabled={ocupado || !sel || !["chegou", "em_atendimento"].includes(sel.status)} title="Precisa ter chegado antes" onClick={() => mudar({ status: "atendido" }, `${nomeExibicao(sel!.pacientes!)}: atendido.`)}>✅ Atendido</button>
           <button disabled={!sel} title="Marcar o retorno deste paciente" onClick={retorno}>🔁 Retorno</button>
+          {podeFaturar && <button disabled={!sel || ["cancelado", "faltou"].includes(sel.status) || sel.tipo === "orientacao"} title="Lançar a consulta e os exames que o paciente fez" onClick={() => setJanelaConta("procedim")}>📋 Procedim.</button>}
+          {podeFaturar && <button disabled={!sel || sel.tipo === "orientacao"} title="Conta do paciente: guias, TISS e conferir (faturar)" onClick={() => setJanelaConta("conta")}>🧾 Fatura</button>}
           <select className="barra-status" disabled={ocupado || !sel} value="" onChange={(e) => mudarStatus(e.target.value)}>
             <option value="">Status…</option>
             <option value="agendado">Agendado</option>
@@ -392,7 +408,7 @@ export default function Agenda() {
                       <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
                         <td><b>{fmtHora(a.inicio)}</b></td>
                         <td>
-                          {nomeExibicao(a.pacientes!)}
+                          <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>
                           <div className="pequeno muted">
                             {a.tipo === "orientacao" ? "Orientação" : TIPOS_AGENDA[a.tipo]}{a.primeira_vez && " · 1ª vez"}{a.encaixe && " · encaixe"} · Pront. {a.pacientes!.numero_prontuario}
                           </div>
@@ -451,7 +467,7 @@ export default function Agenda() {
                           return (
                             <button key={a.id} className={"ag-item " + st.cor + (sel?.id === a.id ? " sel" : "")}
                               onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
-                              <b>{fmtHora(a.inicio)}</b> {nomeExibicao(a.pacientes!)}
+                              <b>{fmtHora(a.inicio)}</b> <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""}>{nomeExibicao(a.pacientes!)}</span>
                               {a.cirurgiao_id && <div className="ag-cirurgiao">🩺 {nomeDe(a.cirurgiao_id)}</div>}
                               <div className="pequeno muted">
                                 {a.tipo === "orientacao"
@@ -495,6 +511,14 @@ export default function Agenda() {
         />
       )}
       {confirmacoes && <Lembretes dataInicial={diaConfirmacoes} aoFechar={() => setConfirmacoes(false)} aoEnviar={recarregar} />}
+      {janelaConta === "procedim" && sel && base.dados && (
+        <ProcedimAgenda ag={sel} convenios={base.dados.convenios} aoFechar={() => setJanelaConta("")}
+          aoSalvar={() => { setJanelaConta("conta"); recarregar(); }} />
+      )}
+      {janelaConta === "conta" && sel && base.dados && (
+        <ContaPacienteAgenda ag={sel} convenios={base.dados.convenios} aoFechar={() => setJanelaConta("")}
+          aoMudar={recarregar} aoProcedim={() => setJanelaConta("procedim")} />
+      )}
       {busca && (
         <Modal titulo={`Agendamentos — ${nomeExibicao(busca.paciente)}`} aoFechar={() => setBusca(null)}
           rodape={<><button onClick={() => setBusca(null)}>Fechar</button>

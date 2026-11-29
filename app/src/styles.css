@@ -633,3 +633,6 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
   .email-grade { grid-template-columns: 1fr !important; }
 }
 .wa-assinatura { font-weight: 700; font-size: 0.86rem; margin-bottom: 2px; }
+
+/* Agenda: paciente faturado (TISS conferido) fica sublinhado, como na Micrologos */
+.faturado { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }

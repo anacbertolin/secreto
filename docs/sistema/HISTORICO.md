@@ -2053,3 +2053,25 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) Teste em homologação: DPS chega ao sistema nacional; ajustes do layout novo (IBS/CBS: CST 200, cClassTrib 200029, cIndOp 030101, indFinal, indDest, finNFSe). Falta resolver a recusa E0713 (o Focus parece mandar dado de Simples Nacional: conferir o regime da empresa no painel do Focus). Migração 0221: interno.focus_config.dps_extra (ajustar campos sem republicar).
 - (29/11) **Teste completo OK:** e-mail enviado para financeiro@ caiu na caixa Financeiro; a resposta pelo sistema saiu
   como "Financeiro <financeiro@cmdolhos.com.br>", registrada como enviada pela Ana Bertolin. E-mail em uso.
+
+## 29/11/2026 — Agenda: Procedim. e Fatura (conta do paciente com guias e TISS), como na Micrologos
+- Análise dos prints do ML Clinic Master: `docs/micrologos/mapeamento-telas/agenda-procedim-fatura-2026-11-29.md`.
+- Decisões da dona: UMA linha por paciente na agenda e UMA conta com consulta + exames (na Micrologos a conta única
+  duplicava itens, por isso faturavam um exame por linha). Dentro da conta, os itens vão em guias que a funcionária
+  junta ou separa conforme a autorização do portal do convênio (ex.: PAM + micro + topo juntos; capsulotomia sozinha).
+  Procedim. e Fatura: todos os funcionários menos médicos (hoje recepção, faturamento e admin). Conferir TISS (verde) =
+  faturado; des-conferir para corrigir. Contas antigas da migração continuam como estão.
+- **Migração 0230 `agenda_procedim_guias`** (+ 0230b/0230c, ajustes): `procedimentos_com_preco(convênio, plano, data)`;
+  `agenda_procedimentos(agendamento, itens, abreviar)` grava a lista FINAL (sem duplicar; consulta → guia de consulta,
+  exames → guia SP/SADT, particular → uma guia; guia conferida não muda; guia vazia é cancelada) e põe as abreviaturas
+  "{Consulta 1, Mapeamento de Retina 2}" no começo das notas; `conta_mover_item(item, guia|null)` junta/separa.
+  Cada guia = uma linha de `contas` do mesmo `agendamento_id` (lote, impressão e XML sem mudança).
+  Testado no banco como faturamento (com rollback): Bradesco Empresa, consulta R$ 135,44 (igual à Micrologos),
+  gravar duas vezes não duplica, separar cria a 2ª guia SP/SADT.
+- Tela (`components/ContaAgenda.tsx`): botões **📋 Procedim.** e **🧾 Fatura** na barra da agenda; Conta do paciente com as
+  guias (Mover para… / Separar em guia nova, TISS, ✅ Conferir TISS, ↩ Des-conferir, 🖨️ Guia); TISS em 3 abas (Bloco
+  Padrão, Executante, Atendimento). Paciente faturado fica **sublinhado** na agenda (grade e lista).
+- Falta (próximas etapas combinadas): particular conferido vai sozinho para o caixa da recepção (forma de pagamento
+  escolhida ao conferir, vinda da chegada) + coluna $ ✓/×; colunas 1ª, Rev, Nº At, Ações, Status Autorização, Motivo;
+  Marcado completo; Mapa; Ag. Inteligente; Ordem de chegada; regras por convênio para sugerir guias separadas;
+  campos TISS ainda sem coluna (tipo de saída, regime, indicação de acidente, tipo/tempo de doença).
