@@ -8,6 +8,15 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_fiscal_sistema", // 29/11/2026, pedido da dona/Dr. Gelson: notas pelo sistema a partir de 30/11
+    para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: a nota fiscal agora sai pelo sistema!</b> No <b>💵 Caixa</b> (atendimento pago) ou nas <b>Vendas da orientação</b>,
+      clique em <b>🧾 Nota</b>, confira nome, CPF e valor e clique em <b>Emitir nota</b>. Não emita mais pelo portal da prefeitura nem pelo Invistto
+      (senão sai nota repetida). Nota para <b>empresa (CNPJ)</b>: fale com a <b>Soraline</b> ou com o <b>Luciano</b>.
+    </>,
+  },
+  {
     id: "novidade_menu_enxuto", // 29/11/2026, pedido da dona: cada um vê só o que usa
     para: (eu) => !!eu && eu.funcao !== "admin",
     texto: (nome) => <>

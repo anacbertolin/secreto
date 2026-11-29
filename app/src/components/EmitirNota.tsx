@@ -76,6 +76,8 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const nfe = props.tipo === "nfe";
   const [lente, setLente] = useState({ descricao: "", codigo: "", serie: "", lote: "", validade: "", fabricacao: "", anvisa: "" });
   const [impostos, setImpostos] = useState<{ icms_aliquota?: number; fcp_percentual?: number } | null>(null);
+  // liberação por etapas (0240): lente bloqueada até liberar; CNPJ só Soraline/Luciano/administração
+  const [libera, setLibera] = useState<{ nfe: boolean; cnpj: boolean } | null>(null);
   const [faltavaNoCadastro, setFaltavaNoCadastro] = useState(false);
 
   // CEP → rua, bairro, cidade e o código IBGE da cidade (a nota nacional exige o código)
@@ -109,8 +111,9 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
 
   useEffect(() => {
     void supabase.rpc("notas_situacao").then(({ data }) => {
-      const d = data as { ambiente?: string; nfe_impostos?: { icms_aliquota?: number; fcp_percentual?: number } } | null;
+      const d = data as { ambiente?: string; nfe_impostos?: { icms_aliquota?: number; fcp_percentual?: number }; libera_nfe?: boolean; pode_cnpj?: boolean } | null;
       setAmb(d?.ambiente ?? ""); setImpostos(d?.nfe_impostos ?? null);
+      setLibera({ nfe: !!d?.libera_nfe, cnpj: !!d?.pode_cnpj });
     });
     if (nfe && props.lenteId) {
       void supabase.rpc("orientacao_lentes").then(({ data }) => {
@@ -132,12 +135,16 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const doc = soNumeros(f.doc);
   const valor = Number(soNumeros(f.valor)) / 100;
   const ehEmpresa = doc.length === 14;
+  const bloqueioLente = nfe && libera !== null && !libera.nfe;
+  const bloqueioCnpj = ehEmpresa && libera !== null && !libera.cnpj;
 
   async function emitir() {
     setErro("");
     if (!f.nome.trim()) return setErro("Informe o nome de quem recebe a nota.");
     if (doc.length !== 11 && doc.length !== 14) return setErro("Informe o CPF (11 números) ou o CNPJ (14 números).");
     if (doc.length === 11 && !cpfValido(doc)) return setErro("Este CPF não é válido. Confira os números.");
+    if (bloqueioLente) return setErro("A nota da lente ainda não foi liberada no sistema — em breve.");
+    if (bloqueioCnpj) return setErro("Nota para empresa (CNPJ): fale com a Soraline ou com o Luciano.");
     if (!(valor > 0)) return setErro("Informe o valor.");
     if (!nfe && !f.descricao.trim()) return setErro("Escreva o que foi feito (ex.: Consulta oftalmológica).");
     if (nfe) {
@@ -184,10 +191,13 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
       rodape={resultado || existente ? <button onClick={props.aoFechar}>Fechar</button> : <>
         <button onClick={props.aoFechar}>Cancelar</button>
-        <button className="primario" disabled={enviando} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
+        <button className="primario" disabled={enviando || bloqueioLente || bloqueioCnpj} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
       </>}>
       {amb === "homologacao" && <Aviso tipo="alerta">🧪 MODO DE TESTE: esta nota NÃO vale de verdade (ambiente de homologação). Serve para conferir.</Aviso>}
       <Aviso>{erro}</Aviso>
+      {bloqueioLente && !existente && <Aviso tipo="alerta">🔒 <b>A nota da lente ainda não foi liberada no sistema — em breve.</b> Por enquanto não emita a nota da lente por aqui.</Aviso>}
+      {bloqueioCnpj && !existente && !resultado && <Aviso tipo="alerta">⚠️ <b>Nota para empresa (CNPJ):</b> fale com a <b>Soraline</b> ou com o <b>Luciano</b> —
+        eles sabem se a empresa retém impostos e emitem a nota. Para pessoa física, use o <b>CPF</b>.</Aviso>}
       {existente && !resultado && (
         <div>
           <Aviso tipo="info">Este pagamento já tem nota fiscal.</Aviso>
@@ -245,7 +255,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
             {!nfe && soNumeros(end.cep).length === 8 && !end.ibge && <p className="pequeno muted">Conferindo o CEP… se não achar, a nota sai sem endereço (não impede de emitir).</p>}
             {pac && faltavaNoCadastro && !props.documento && <label className="check pequeno"><input type="checkbox" checked={salvarCadastro} onChange={(e) => setSalvarCadastro(e.target.checked)} /> Guardar no cadastro do paciente o que estava faltando</label>}
           </details>
-          {!nfe && ehEmpresa && (
+          {!nfe && ehEmpresa && !bloqueioCnpj && (
             <label className="check"><input type="checkbox" checked={f.retem} onChange={(e) => setF({ ...f, retem: e.target.checked })} />
               Empresa/convênio que <b>retém impostos</b> (IR 1,5% + PIS/COFINS/CSLL 4,65%)</label>
           )}
