@@ -2162,3 +2162,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   recepção (NUNCA admin); `caixa_papel` (lançar/ver) e `nota_pode_emitir` idem. Dr. Gelson marcado (+ `altera_notas`).
   Telas: `pode()` em `lib/auth.tsx`, menu, caixa e vendas reconhecem o sócio. Administração do sistema continua só com a
   Ana Carolina. Teste no banco: Gelson faturamento/admin = sim, só admin = não, médico = sim, caixa ver = sim.
+- (29/11) **E-mail do site → responder pelo WhatsApp** (pedido da dona). Na tela de E-mail, mensagens "Nova mensagem pelo site"
+  mostram "Prefere resposta por: …", **💬 Responder pelo WhatsApp** (destacado quando a preferência é WhatsApp) e 📞 Ligar
+  (quando o ramal está ligado). O botão abre a Central (`/central?whats=55…&nome=…`): se já houver conversa com o número,
+  abre a conversa; se não, abre "✏️ Nova conversa" já com nome e celular (1ª mensagem = modelo aprovado pela Meta).
+  `dadosDoSite()` em `pages/Email.tsx`; `NovaConversa` ganhou `telefoneInicial`/`nomeInicial`.
