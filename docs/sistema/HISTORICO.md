@@ -2193,3 +2193,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   não deixa responder pela caixa Triagem; ação "avisos" (cron `email-avisos`, 10 em 10 min, só se ligado).
 - Separação: tarefa agendada de hora em hora (7h–20h) numa sessão própria do Claude ("Triagem dos e-mails antigos"),
   texto em `docs/sistema/email-triagem-tarefa-agendada.md`. Usa só `email_triagem_preparar` / `email_triagem_decidir`.
+- (noite) Histórico do Gmail antigo (pedido do Dr. Gelson): importado para a conta clinica@ pela ferramenta do próprio Gmail
+  ("Importar e-mails e contatos"). Migração 0248 + função `email` v9: e-mail com o endereço antigo como destinatário/remetente
+  conta como "veio do e-mail antigo"; conversa com mais de 30 dias vai para o setor já arquivada e lida; aviso do endereço novo
+  só para quem escreveu nos últimos 60 dias; separação em lote por remetente (`email_triagem_remetentes` +
+  `email_triagem_aplicar_regras`, que também roda a cada sincronização). A tarefa de hora em hora passou a rodar na própria
+  sessão principal do e-mail (a sessão separada pedia autorização de ferramenta).

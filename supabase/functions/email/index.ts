@@ -207,7 +207,8 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
       }).eq("id", conversaId);
       // Separado pela regra: já agenda o aviso do endereço novo (uma vez por remetente)
       const cx = caixas.find((c) => c.id === caixaId);
-      if (triagem === "regra" && humano && cx?.tipo === "setor" && remetenteEmail && !remetenteEmail.endsWith("@cmdolhos.com.br")) {
+      const recente = Date.now() - new Date(quando).getTime() < 60 * 86_400_000; // histórico antigo não gera aviso
+      if (triagem === "regra" && humano && recente && cx?.tipo === "setor" && remetenteEmail && !remetenteEmail.endsWith("@cmdolhos.com.br")) {
         await db.from("email_avisos").upsert({ email: remetenteEmail, caixa_id: caixaId, conversa_id: conversaId },
           { onConflict: "email", ignoreDuplicates: true });
       }
@@ -216,12 +217,14 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
   return alvo.size;
 }
 
-/** Veio encaminhado de um e-mail antigo da clínica? (clinica+hotmail@ / clinica+gmail@, 0246) */
+const ANTIGO_HOTMAIL = "consumedclinicadeolhos@hotmail.com", ANTIGO_GMAIL = "consumedclinicadeolhos@gmail.com";
+/** Veio de um e-mail antigo da clínica? Encaminhado (clinica+hotmail@ / clinica+gmail@, 0246) ou importado do
+ *  histórico (endereço antigo como destinatário ou remetente, 0248). */
 function origemAntiga(m: Json): "hotmail" | "gmail" | null {
-  const destinos = [...cabTodos(m, "Delivered-To"), cab(m, "To") ?? "", cab(m, "X-Original-To") ?? "", cab(m, "X-Forwarded-To") ?? ""]
-    .join(" ").toLowerCase();
-  if (destinos.includes("clinica+hotmail@cmdolhos.com.br")) return "hotmail";
-  if (destinos.includes("clinica+gmail@cmdolhos.com.br")) return "gmail";
+  const destinos = [...cabTodos(m, "Delivered-To"), cab(m, "To") ?? "", cab(m, "Cc") ?? "", cab(m, "From") ?? "",
+    cab(m, "X-Original-To") ?? "", cab(m, "X-Forwarded-To") ?? ""].join(" ").toLowerCase();
+  if (destinos.includes("clinica+hotmail@cmdolhos.com.br") || destinos.includes(ANTIGO_HOTMAIL)) return "hotmail";
+  if (destinos.includes("clinica+gmail@cmdolhos.com.br") || destinos.includes(ANTIGO_GMAIL)) return "gmail";
   return null;
 }
 
@@ -238,6 +241,7 @@ async function caixaDaRegra(db: SupabaseClient, email: string, caixas: Caixa[]):
 
 /** Parece uma pessoa/empresa de verdade (e não propaganda, "não responda" ou aviso automático)? */
 function remetenteHumano(m: Json, email: string): boolean {
+  if (email === ANTIGO_HOTMAIL || email === ANTIGO_GMAIL) return false; // e-mail que a própria clínica mandou (histórico)
   if (cab(m, "List-Unsubscribe") || cab(m, "List-Id")) return false;
   if (/^(bulk|list|junk)$/i.test((cab(m, "Precedence") ?? "").trim())) return false;
   if (/^auto-(generated|replied)/i.test((cab(m, "Auto-Submitted") ?? "").trim())) return false;
@@ -358,6 +362,11 @@ async function sincronizar(db: SupabaseClient): Promise<{ novas: number }> {
   const gravar: Record<string, unknown> = { ultima_sinc: new Date().toISOString(), ultimo_erro: null };
   if (parouNo < 0 && novoHistorico) gravar.historico_id = novoHistorico;
   await gravarGoogle(db, gravar);
+  // E-mails antigos que chegaram antes de existir regra para o remetente: aplica as regras aprendidas (0248)
+  if (novas) {
+    const { error } = await db.rpc("email_triagem_aplicar_regras", { p_limite: 1000 });
+    if (error) console.error("aplicar_regras", error.message);
+  }
   return { novas };
 }
 
