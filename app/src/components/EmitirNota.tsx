@@ -69,6 +69,33 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     descricao: props.descricao ?? "", valor: props.valor ? mascaraValor(String(Math.round(props.valor * 100))) : "", retem: false,
   });
   const [pac, setPac] = useState<string | null>(props.pacienteId ?? null);
+  const [end, setEnd] = useState({ tel: "", cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", ibge: "" });
+  const [salvarCadastro, setSalvarCadastro] = useState(true);
+  const [faltavaNoCadastro, setFaltavaNoCadastro] = useState(false);
+
+  // CEP → rua, bairro, cidade e o código IBGE da cidade (a nota nacional exige o código)
+  async function buscarCEP(cepTexto: string, sobrescrever: boolean) {
+    const c = soNumeros(cepTexto);
+    if (c.length !== 8) return;
+    try {
+      const j = await (await fetch(`https://viacep.com.br/ws/${c}/json/`)).json();
+      if (j.erro) return;
+      setEnd((x) => ({ ...x, ibge: j.ibge || x.ibge,
+        logradouro: sobrescrever || !x.logradouro ? j.logradouro || x.logradouro : x.logradouro,
+        bairro: sobrescrever || !x.bairro ? j.bairro || x.bairro : x.bairro,
+        cidade: j.localidade || x.cidade, uf: j.uf || x.uf }));
+    } catch { /* sem internet: preenche à mão */ }
+  }
+  // endereço/telefone do cadastro do paciente
+  async function carregarPaciente(id: string, comDocumento: boolean) {
+    const { data } = await supabase.from("pacientes").select("nome, cpf, email, telefone, cep, logradouro, numero, complemento, bairro, cidade, uf").eq("id", id).maybeSingle();
+    if (!data) return;
+    if (comDocumento) setF((x) => ({ ...x, nome: x.nome || data.nome, doc: x.doc || (data.cpf ? fmtDocumento(data.cpf) : ""), email: x.email || data.email || "" }));
+    setEnd({ tel: data.telefone ?? "", cep: data.cep ?? "", logradouro: data.logradouro ?? "", numero: data.numero ?? "", complemento: data.complemento ?? "",
+      bairro: data.bairro ?? "", cidade: data.cidade ?? "", uf: data.uf ?? "", ibge: "" });
+    setFaltavaNoCadastro(!data.cep || !data.logradouro || !data.telefone);
+    if (data.cep) void buscarCEP(data.cep, false);
+  }
   const [existente, setExistente] = useState<NotaFiscal | null>(null);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -83,12 +110,9 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
         .then(({ data }) => setExistente((data?.[0] as NotaFiscal) ?? null));
     }
     // dados do paciente (CPF, e-mail) quando a nota é no nome dele
-    if (props.pacienteId && !props.documento) {
-      void supabase.from("pacientes").select("nome, cpf, email").eq("id", props.pacienteId).maybeSingle().then(({ data }) => {
-        if (!data) return;
-        setF((x) => ({ ...x, nome: x.nome || data.nome, doc: x.doc || (data.cpf ? fmtDocumento(data.cpf) : ""), email: x.email || data.email || "" }));
-      });
-    }
+    // nota no nome do paciente: CPF, e-mail, endereço e telefone vêm do cadastro
+    if (props.pacienteId && !props.documento) void carregarPaciente(props.pacienteId, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.origem, props.origemId, props.pacienteId, props.documento]);
 
   const doc = soNumeros(f.doc);
@@ -106,8 +130,22 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
       origem: props.origem, origem_id: props.origemId ?? null, paciente_id: pac, tomador_documento: doc, tomador_nome: f.nome.trim(),
       tomador_email: f.email.trim() || null, descricao: f.descricao.trim(), valor, retem_federais: ehEmpresa && f.retem,
+      tomador_telefone: soNumeros(end.tel) || null,
+      tomador_endereco: soNumeros(end.cep).length === 8 ? { cep: soNumeros(end.cep), logradouro: end.logradouro.trim(), numero: end.numero.trim(),
+        complemento: end.complemento.trim(), bairro: end.bairro.trim(), cidade: end.cidade.trim(), uf: end.uf.trim(), ibge: end.ibge } : null,
     } });
     if (error) { setEnviando(false); return setErro(msgErro(error)); }
+    // guarda no cadastro do paciente o que faltava (só preenche o que estava vazio)
+    if (pac && salvarCadastro && faltavaNoCadastro && !props.documento) {
+      const { data: atual } = await supabase.from("pacientes").select("telefone, cep, logradouro, numero, complemento, bairro, cidade, uf").eq("id", pac).maybeSingle();
+      if (atual) {
+        const novo: Record<string, string> = {};
+        const par: [keyof typeof atual, string][] = [["telefone", end.tel], ["cep", end.cep], ["logradouro", end.logradouro], ["numero", end.numero],
+          ["complemento", end.complemento], ["bairro", end.bairro], ["cidade", end.cidade], ["uf", end.uf]];
+        for (const [k, v] of par) if (!atual[k] && v.trim()) novo[k] = v.trim();
+        if (Object.keys(novo).length) await supabase.from("pacientes").update(novo).eq("id", pac);
+      }
+    }
     await emitirEAcompanhar(String(id), async (status, msg) => {
       const { data } = await supabase.from("notas_fiscais").select("*").eq("id", String(id)).maybeSingle();
       setResultado({ status, msg, nota: (data as NotaFiscal) ?? undefined });
@@ -144,8 +182,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
         <fieldset disabled={enviando} style={{ border: 0, padding: 0, margin: 0 }}>
           {props.origem === "avulsa" && !pac && (
             <div className="campo">Paciente (opcional — preenche nome e CPF)
-              <BuscaPaciente aoEscolher={(p) => { setPac(p.id); setF((x) => ({ ...x, nome: p.nome })); void supabase.from("pacientes").select("cpf, email").eq("id", p.id).maybeSingle()
-                .then(({ data }) => data && setF((x) => ({ ...x, doc: data.cpf ? fmtDocumento(data.cpf) : x.doc, email: data.email ?? x.email }))); }} />
+              <BuscaPaciente aoEscolher={(p) => { setPac(p.id); setF((x) => ({ ...x, nome: p.nome })); void carregarPaciente(p.id, true); }} />
             </div>
           )}
           <div className="grade g3">
@@ -155,6 +192,21 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
             <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} placeholder="0,00" onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
             <Campo rotulo="E-mail para receber a nota (opcional)" className="span2"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
           </div>
+          <details open={faltavaNoCadastro || !pac} style={{ margin: "6px 0" }}>
+            <summary className="pequeno">📍 Endereço e telefone {pac && !faltavaNoCadastro ? "(do cadastro do paciente)" : "(opcional)"}</summary>
+            <div className="grade g3" style={{ marginTop: 6 }}>
+              <Campo rotulo="Telefone"><input inputMode="tel" value={end.tel} onChange={(e) => setEnd({ ...end, tel: e.target.value })} /></Campo>
+              <Campo rotulo="CEP (preenche a rua sozinho)"><input inputMode="numeric" value={end.cep}
+                onChange={(e) => { setEnd({ ...end, cep: e.target.value, ibge: "" }); if (soNumeros(e.target.value).length === 8) void buscarCEP(e.target.value, true); }} /></Campo>
+              <Campo rotulo="Cidade / UF"><input value={end.cidade ? `${end.cidade}${end.uf ? " / " + end.uf : ""}` : ""} disabled placeholder="vem do CEP" /></Campo>
+              <Campo rotulo="Rua" className="span2"><input value={end.logradouro} onChange={(e) => setEnd({ ...end, logradouro: e.target.value })} /></Campo>
+              <Campo rotulo="Número"><input value={end.numero} onChange={(e) => setEnd({ ...end, numero: e.target.value })} /></Campo>
+              <Campo rotulo="Complemento"><input value={end.complemento} onChange={(e) => setEnd({ ...end, complemento: e.target.value })} /></Campo>
+              <Campo rotulo="Bairro" className="span2"><input value={end.bairro} onChange={(e) => setEnd({ ...end, bairro: e.target.value })} /></Campo>
+            </div>
+            {soNumeros(end.cep).length === 8 && !end.ibge && <p className="pequeno muted">Conferindo o CEP… se não achar, a nota sai sem endereço (não impede de emitir).</p>}
+            {pac && faltavaNoCadastro && !props.documento && <label className="check pequeno"><input type="checkbox" checked={salvarCadastro} onChange={(e) => setSalvarCadastro(e.target.checked)} /> Guardar no cadastro do paciente o que estava faltando</label>}
+          </details>
           {ehEmpresa && (
             <label className="check"><input type="checkbox" checked={f.retem} onChange={(e) => setF({ ...f, retem: e.target.checked })} />
               Empresa/convênio que <b>retém impostos</b> (IR 1,5% + PIS/COFINS/CSLL 4,65%)</label>
