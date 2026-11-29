@@ -138,11 +138,22 @@ async function aplicarConsulta(db: SupabaseClient, id: string, j: Json) {
   return "processando";
 }
 
+// Recusa só por causa do endereço do paciente (E0245: cidade diferente do cadastro do CPF na Receita): reenvia sem endereço
+async function talvezReenviarSemEndereco(db: SupabaseClient, cfg: Config, id: string, status: string, mensagem?: string | null) {
+  if (status !== "erro" || !/E0245/.test(mensagem ?? "")) return status;
+  const { data: nova } = await db.rpc("nota_reenviar_sem_endereco", { p_id: id });
+  if (!nova) return status;
+  return (await emitir(db, cfg, nova)).status;
+}
+
 async function emitir(db: SupabaseClient, cfg: Config, n: Json) {
   if (n.status !== "processando" || n.numero_nfse) return { status: n.status };
   const r = await focus(cfg, n.ambiente, `/nfsen?ref=${n.ref}`, { method: "POST", body: JSON.stringify(montarDps(n, cfg.dps_extra)) });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 202 || r.ok) return { status: await aplicarConsulta(db, n.id, j) };
+  if (r.status === 202 || r.ok) {
+    const st = await aplicarConsulta(db, n.id, j);
+    return { status: await talvezReenviarSemEndereco(db, cfg, n.id, st, errosTexto(j)) };
+  }
   if (r.status === 422 && /refer[eê]ncia/i.test(j?.mensagem ?? "")) {
     // já enviada antes (ex.: clique duplo): só consulta
     return { status: await consultar(db, cfg, n) };
@@ -155,7 +166,8 @@ async function consultar(db: SupabaseClient, cfg: Config, n: Json) {
   const r = await focus(cfg, n.ambiente, `/nfsen/${n.ref}`);
   if (r.status === 404) return n.status;
   const j = await r.json().catch(() => ({}));
-  return await aplicarConsulta(db, n.id, j);
+  const st = await aplicarConsulta(db, n.id, j);
+  return await talvezReenviarSemEndereco(db, cfg, n.id, st, errosTexto(j));
 }
 
 Deno.serve(async (req) => {
@@ -200,7 +212,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === "consultar") return resposta({ status: n.status === "processando" ? await consultar(db, cfg, n) : n.status });
     if (corpo.acao === "cancelar") {
       const { data: quem } = await db.rpc("nota_pode_alterar", { p_email: email });
-      if (!quem) return resposta({ erro: "Só o Luciano e a Soraline podem cancelar nota fiscal." }, 403);
+      if (!quem) return resposta({ erro: "Só o Luciano, a Soraline e o Dr. Gelson podem cancelar nota fiscal." }, 403);
       const motivo = String(corpo.motivo ?? "").trim();
       if (motivo.length < 15) return resposta({ erro: "Escreva o motivo do cancelamento (pelo menos 15 letras)." }, 400);
       if (n.status !== "autorizada") return resposta({ erro: "Só nota autorizada pode ser cancelada." }, 400);
