@@ -2018,3 +2018,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (28/11) Dr. Gelson: Andrea também emite nota das lentes e cirurgias particulares (igual à Alessandra).
 - (29/11) Regime da clínica confirmado na Receita: LUCRO PRESUMIDO (não Simples); detalhes em notas-fiscais.md.
 - (29/11) CORREÇÃO: lente intraocular NÃO está no Convênio ICMS 01/99 (não há isenção de ICMS no RJ); caminho possível = lente dentro da NFS-e da cirurgia (ISS). Ver notas-fiscais.md.
+- (29/11) **E-mail LIGADO** ao sistema com a conta clinica@ (projeto Google Cloud "Sistema da clinica", organização
+  cmdolhos.com.br, app OAuth Interno, Gmail API). Sincronização funcionando. Correção: o Supabase entrega HTML como texto
+  (acentos quebravam na página "E-mail conectado"); a volta do Google agora redireciona para `/cadastros/email?google=ok|erro&msg=…`
+  e a tela mostra o aviso. Falta: "Enviar e-mail como" com os 15 endereços (manual) e duas etapas.
