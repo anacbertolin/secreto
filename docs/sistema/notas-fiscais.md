@@ -131,3 +131,14 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 - Começa em **HOMOLOGAÇÃO** (teste). Falta: admin colar o token de homologação, testar, depois "Passar a emitir VALENDO".
 - NF-e de lente: FEITA em 29/11 (migração 0237; ver HISTORICO 29/11). Particular = pacote na NFS-e; convênio = NF-e com ICMS.
 - Ainda NÃO feito: nota automática do lote do convênio, envio por WhatsApp.
+
+## Pontos de atenção fiscal (lista viva — Claude atualiza; pedido de 29/11/2026)
+| # | Ponto | Risco | O que fazer | Situação |
+|---|---|---|---|---|
+| 1 | Notas de lente antigas do Invistto saíam como "Simples Nacional", sem ICMS; a clínica é Lucro Presumido / regime normal | ICMS não recolhido + multa | Contador conferir se o ICMS dessas vendas foi pago; se não, regularizar por denúncia espontânea (multa menor) | aberto |
+| 2 | Lente de paciente de CONVÊNIO cobrada do paciente (ex.: Rayner monofocal R$ 2.900) | ANS/Procon: o plano que cobre a catarata tem que cobrir uma lente (monofocal); cobrar do paciente pode ser "cobrança indevida" | Ler contratos dos convênios: lente comum → cobrar do convênio como material (OPME) na guia; paciente paga só lente premium escolhida | aberto |
+| 3 | Lente vendida separada = produto → ICMS 20% + FECP 2% | correto como está (NF-e) | Opcional: consulta formal à SEFAZ-RJ se quiserem tratar como serviço | ok (NF-e) |
+| 4 | Cirurgia particular com lente no pacote → NFS-e (ISS) | baixo, se a nota descrever UM serviço sem preço da lente separado | manter descrição única | ok |
+| 5 | PIS/COFINS da lente (0,65% + 3%) — possível alíquota zero (Lei 10.865) não confirmada | pagar a mais (sem multa) | contador confirmar; se zero, trocar em focus_config.nfe_impostos (CST 06) | aberto |
+| 6 | Simples Nacional × Lucro Presumido | pode haver economia legal | Claude simula com faturamento e folha de 12 meses; troca só em janeiro | aberto |
+| 7 | Série da NF-e: Invistto usou série 1 | número repetido = nota recusada | painel do Focus: NF-e produção série 2 a partir do nº 1 | aberto (Ana Carolina) |
