@@ -6,6 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../components/ui";
 import { fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
 import { ResumoFiscal } from "../components/ResumoFiscal";
+import { NovidadesFiscais } from "../components/NovidadesFiscais";
 import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, fmtDocumento, type NotaFiscal } from "../components/EmitirNota";
 
 interface Situacao { ambiente: string; token_producao: boolean; token_homologacao: boolean; altera: boolean; processando: number }
@@ -46,6 +47,7 @@ export default function NotasFiscais() {
       {s?.ambiente === "homologacao" && <Aviso tipo="alerta">🧪 <b>MODO DE TESTE (homologação):</b> as notas emitidas aqui NÃO valem de verdade. Quando os testes
         estiverem certos, a administração muda para "valendo" em ⚙️ Configuração.</Aviso>}
       {s && !(s.ambiente === "producao" ? s.token_producao : s.token_homologacao) && <Aviso>Falta o token do Focus NFe para {s.ambiente === "producao" ? "produção" : "teste"}. {admin ? "Cole em ⚙️ Configuração." : "Avise a administração."}</Aviso>}
+      {(admin || pode("faturamento") || sit.dados?.altera) && <NovidadesFiscais />}
       <div className="cartoes">
         <div className="cartao"><div className="num">{autorizadas.length}</div><div className="rot">Notas autorizadas no período</div></div>
         <div className="cartao"><div className="num">{fmtMoeda(total)}</div><div className="rot">Valor das autorizadas</div></div>
