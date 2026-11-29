@@ -2156,3 +2156,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Relatórios, Convênios, Procedimentos e preços. Saíram: Central, WhatsApp/Ligações (consulta), Recepção.
 - Marcação "Orientação cirúrgica" (Alessandra, Andrea): + Central, Vendas da orientação, Notas fiscais, Cirurgias do dia.
 - Administração (Ana Carolina): tudo. Aviso de novidade "menu ficou mais simples" para todos menos admin.
+- (29/11) Ajustes do menu (dona): **Recepção volta a ver "Notas fiscais"** (o banco já deixava emitir). Médicos: ok como ficou.
+- **Sócio com acesso de gestão** (migração `0245_acesso_gestao_socio`): `profissionais.acesso_gestao` (marcação "Sócio (acesso de
+  gestão)" na tela Equipe, só para médico). `interno.tem_funcao` passa a tratar o sócio como tendo também faturamento e
+  recepção (NUNCA admin); `caixa_papel` (lançar/ver) e `nota_pode_emitir` idem. Dr. Gelson marcado (+ `altera_notas`).
+  Telas: `pode()` em `lib/auth.tsx`, menu, caixa e vendas reconhecem o sócio. Administração do sistema continua só com a
+  Ana Carolina. Teste no banco: Gelson faturamento/admin = sim, só admin = não, médico = sim, caixa ver = sim.

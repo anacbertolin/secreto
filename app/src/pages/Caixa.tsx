@@ -136,7 +136,7 @@ const saldoDe = (a: Atendimento) => (a.cancelado || a.cortesia ? 0 : n2(Number(a
 /** Quem pode o quê (o banco confere de novo — migrações 0066 e 0098).
  *  Sem setor: junta os dois (serve para o menu). Recepção e Orientação Cirúrgica são caixas separados. */
 export function papelCaixa(eu: Profissional | null, setor?: Setor) {
-  const f = eu?.funcao;
+  const f = eu?.acesso_gestao && eu.funcao !== "admin" ? "faturamento" : eu?.funcao; // sócio (0245) = faturamento no caixa
   const rec = papelRecepcao(eu);
   const ori = {
     lancar: !!eu?.orientacao_cirurgica || f === "admin" || f === "faturamento",
@@ -154,7 +154,7 @@ export function setoresCaixa(eu: Profissional | null): Setor[] {
   return (["recepcao", "orientacao"] as Setor[]).filter((s) => papelCaixa(eu, s).ver);
 }
 function papelRecepcao(eu: Profissional | null) {
-  const f = eu?.funcao;
+  const f = eu?.acesso_gestao && eu.funcao !== "admin" ? "faturamento" : eu?.funcao; // sócio (0245) = faturamento no caixa
   // recepção que atende a Orientação Cirúrgica fica só com o caixa da orientação (migração 0099)
   const rec = f === "recepcao" && !eu?.orientacao_cirurgica;
   return {
