@@ -114,6 +114,28 @@ Deno.serve(async (req) => {
     if (!p?.ativo || !["faturamento", "admin"].includes(p.funcao)) return resposta({ erro: "Só o faturamento e a administração buscam as notas." }, 403);
   }
 
+  let corpo: Json = {};
+  try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo?.acao === "diagnostico") {
+    // Só para conferir a ligação: devolve códigos e contagens, NUNCA o token
+    const { data: cfg } = await db.rpc("focus_config_ler");
+    const token: string | null = cfg?.token ?? null;
+    if (!token) return resposta({ token: false });
+    const out: Json = { token: true, tamanho_token: token.length, ultima_versao: cfg.ultima_versao };
+    for (const [nome, base] of [["producao", BASE], ["homologacao", "https://homologacao.focusnfe.com.br"]]) {
+      try {
+        const r = await fetch(`${base}/v2/nfes_recebidas?cnpj=${CNPJ_CLINICA}&versao=0`, { headers: { Authorization: "Basic " + btoa(token + ":") } });
+        const t = await r.text();
+        let qtd: number | null = null; let campos: string[] = []; let amostra: Json = null;
+        try { const j = JSON.parse(t); if (Array.isArray(j)) { qtd = j.length; campos = j[0] ? Object.keys(j[0]) : [];
+          amostra = j[0] ? { situacao: j[0].situacao, versao: j[0].versao, manifestacao: j[0].manifestacao_destinatario, nfe_completa: j[0].nfe_completa, data_emissao: j[0].data_emissao } : null; } } catch { /* não é json */ }
+        out[nome] = { status: r.status, total: r.headers.get("X-Total-Count"), max_versao: r.headers.get("X-Max-Version"),
+                      qtd, campos, amostra, corpo: qtd === null ? t.slice(0, 300) : undefined };
+      } catch (e) { out[nome] = { falha: (e as Error).message }; }
+    }
+    return resposta(out);
+  }
+
   try {
     return resposta(await sincronizar(db));
   } catch (e) {
