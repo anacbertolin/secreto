@@ -126,9 +126,10 @@ export default function Email() {
         <Aviso tipo="alerta">Última busca deu erro: {situacao.ultimo_erro}</Aviso>
       )}
 
-      <div className="email-grade" style={{ display: "grid", gridTemplateColumns: "minmax(170px, 220px) minmax(240px, 360px) 1fr", gap: 12, alignItems: "start" }}>
+      {/* Lista: caixas + e-mails. Ao abrir um e-mail, ele ocupa a tela toda (pedido da dona, 29/11), com "← Voltar". */}
+      <div className="email-grade" style={{ display: "grid", gridTemplateColumns: aberta ? "1fr" : "minmax(170px, 240px) 1fr", gap: 12, alignItems: "start" }}>
         {/* Caixas */}
-        <div className="painel" style={{ padding: 8 }}>
+        {!aberta && <div className="painel" style={{ padding: 8 }}>
           {caixas.map((c) => {
             const ct = contagem[c.id];
             return (
@@ -140,10 +141,10 @@ export default function Email() {
               </button>
             );
           })}
-        </div>
+        </div>}
 
         {/* Lista de conversas */}
-        <div className="painel" style={{ padding: 8 }}>
+        {!aberta && <div className="painel" style={{ padding: 8 }}>
           {caixa && <div className="muted pequeno" style={{ marginBottom: 6 }}>{caixa.endereco}{caixa.descricao ? ` · ${caixa.descricao}` : ""}</div>}
           <div className="linha" style={{ gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
             {(["entrada", "enviados", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
@@ -158,8 +159,7 @@ export default function Email() {
             <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
               {conversas.map((c) => (
                 <div key={c.id} onClick={() => setAberta(c)}
-                  style={{ padding: "8px 6px", borderBottom: "1px solid var(--borda, #ddd)", cursor: "pointer",
-                    background: aberta?.id === c.id ? "var(--selecionado, rgba(0,120,200,.08))" : undefined }}>
+                  style={{ padding: "8px 6px", borderBottom: "1px solid var(--borda, #ddd)", cursor: "pointer" }}>
                   <div className="linha entre">
                     <span style={{ fontWeight: c.nao_lida ? 700 : 400, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {c.nao_lida && "● "}{nomeContato(c.contato)}
@@ -181,17 +181,18 @@ export default function Email() {
             </div>
           )}
           </>}
-        </div>
+        </div>}
 
-        {/* Conversa aberta */}
-        <div className="painel">
-          {!aberta ? <p className="muted">Escolha um e-mail na lista.</p> : (
+        {/* Conversa aberta (tela inteira) */}
+        {aberta && <div className="painel" style={{ padding: "14px 20px" }}>
+          <button className="mini" style={{ marginBottom: 10 }} onClick={() => setAberta(null)}>← Voltar para {caixa?.nome ?? "a lista"}</button>
+          {(
             <Conversa key={aberta.id} conversa={aberta} caixa={caixa} caixas={caixas} pessoas={pessoas} euId={eu?.id ?? null}
               conectado={!!situacao?.conectado}
               aoMudar={() => { lerConversas(); lerCaixas(); }}
               aoEscrever={setEscrever} />
           )}
-        </div>
+        </div>}
       </div>
 
       {escrever && (
@@ -334,7 +335,7 @@ function Mensagem(props: {
           ) : (
             <>
               {m.html && <button className="mini" style={{ margin: "6px 0" }} onClick={() => setVerTexto(false)}>Ver formatado</button>}
-              <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: 8 }}>{m.texto}</div>
+              <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: 8, fontSize: 16, lineHeight: 1.55, maxWidth: 900 }}>{m.texto}</div>
             </>
           )}
           {m.anexos.length > 0 && (
@@ -366,7 +367,7 @@ function CorpoHtml({ html, imagens }: { html: string; imagens: boolean }) {
   const doc = useMemo(() => {
     const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src data: ${imagens ? "https: http:" : ""}; font-src data:`;
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">
-<base target="_blank"><style>body{font-family:system-ui,sans-serif;font-size:14px;margin:0;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>${html}</body></html>`;
+<base target="_blank"><style>body{font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;margin:0;word-break:break-word}img{max-width:100%;height:auto}</style></head><body>${html}</body></html>`;
   }, [html, imagens]);
   return (
     <iframe ref={ref} title="Conteúdo do e-mail" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin" srcDoc={doc}
