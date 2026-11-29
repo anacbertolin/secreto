@@ -2137,3 +2137,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Pendente: no painel do Focus, NF-e PRODUÇÃO na série 2 (a série 1 foi do Invistto) antes da 1ª nota real; contador
   conferir se o ICMS das notas antigas do Invistto ("Simples", sem ICMS) foi recolhido; PIS/COFINS alíquota zero para
   9021.39.20 não confirmado (ficou 0,65/3, o lado seguro).
+- (29/11) **📊 Resumo fiscal do mês** (pedido do Dr. Gelson/dona: depender o mínimo do contador). Migração 0238/0238b:
+  `interno.fiscal_parametros` (alíquotas/presunções; Claude ajusta quando a lei muda) + `fiscal_resumo(mês)`. Tela: botão
+  em Notas fiscais (admin, faturamento, quem altera notas). Calcula ISS, PIS, COFINS (mês, menos retenções dos convênios),
+  ICMS + FECP da lente, IRPJ/CSLL do trimestre (presunção 32% serviço — sociedade simples não tem a de 8%/12% —, 8%/12%
+  lente; LC 224/2025 +10% acima de R$ 1,25 mi/trimestre, com aviso de que há decisões judiciais suspendendo).
+  Só conta notas emitidas pelo sistema. Vencimentos de ISS (Nova Iguaçu) e ICMS (RJ): "conferir na guia" (não confirmados).
