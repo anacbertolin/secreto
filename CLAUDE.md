@@ -155,6 +155,10 @@
   Registro.br, sem Hostinger). Contas pagas `diretoria@` (dona) e `clinica@`; o resto são apelidos grátis (5 setores: faturamento, financeiro, cirurgia, contato, recepcao; os médicos ficaram
   sem e-mail por enquanto, 29/11; quem acessa cada caixa no HISTORICO). Cada setor/médico vê só a sua caixa; admin vê todas. NÃO usar `consumedolhos.com.br` para e-mail.
   Decisões e estado: `docs/sistema/HISTORICO.md` (25–26/11, E-mail).
+  **Decisão da dona (29/11): a clínica passa a depender SÓ do e-mail novo `@cmdolhos.com.br`, tudo pelo sistema.** O Hotmail e
+  o Gmail antigos (consumedclinicadeolhos@hotmail.com / @gmail.com) serão esquecidos: só encaminham para o sistema (o Claude
+  separa por setor) e o histórico é importado. Nada novo deve depender deles (ex.: a rotina de boletos que lê o Hotmail deve
+  passar a ler a caixa Financeiro do sistema).
 - **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
   automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
   e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Ana Carolina, Soraline, Luciano e Dr. Gelson** (Dr. Gelson, 28–29/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
