@@ -2087,6 +2087,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   desfazer ok. Tela: na Conta do paciente, guia particular → "💵 Faturar e mandar ao caixa" (forma sugerida pela consulta
   escolhida na chegada; parcelas; quem pagou o PIX) e "↩ Desfazer". Agenda: ✓$ (pago no caixa) / ✗$ (ainda não faturado)
   ao lado do nome do particular que já chegou. Pagamento dividido em duas formas: ainda não (faturar numa forma e ajustar).
+- (29/11) ✅ HOMOLOGAÇÃO OK: NFS-e de teste nº 1 (paciente CPF, R$ 150) e nº 2 (convênio CNPJ com retenção, R$ 15.254,50 → retenções R$ 938,15, líquido R$ 14.316,35, igual à nota real 2328) AUTORIZADAS. IBS/CBS calculados pelo sistema nacional (CST 200/200029, redução 60%). Atenção: para testar de novo, criar nota NOVA (a mesma ref só relê o erro antigo). Falta: teste pela tela (pessoa da equipe), teste de cancelamento (Luciano/Soraline), depois "Passar a emitir VALENDO". E-mail do prestador na nota vem do cadastro do Focus (mourabrasil@icloud.com) — trocar lá pelo e-mail da clínica, se quiserem.
 - (29/11) **Migração 0232 + função `email`:** e-mail enviado com assinatura vai também em **HTML** (multipart/alternative)
   com o **logo da Consumed** embutido (`app/public/logo-escuro.png`, buscado no sistema publicado e anexado como imagem
   interna `cid:logo-consumed`). Assinatura igual ao cartão: endereço, (21) 2667-0532, (21) 97294-4307 (WhatsApp),
