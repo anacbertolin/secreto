@@ -2162,3 +2162,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   recepção (NUNCA admin); `caixa_papel` (lançar/ver) e `nota_pode_emitir` idem. Dr. Gelson marcado (+ `altera_notas`).
   Telas: `pode()` em `lib/auth.tsx`, menu, caixa e vendas reconhecem o sócio. Administração do sistema continua só com a
   Ana Carolina. Teste no banco: Gelson faturamento/admin = sim, só admin = não, médico = sim, caixa ver = sim.
+- (29/11) **Alerta falso no formulário do site corrigido:** o formulário manda de `site@cmdolhos.com.br` com o paciente no
+  "Responder" (Reply-To), e a regra "resposta vai para outro endereço" disparava. Agora e-mail de remetente
+  `@cmdolhos.com.br` só passa pela checagem de origem (SPF/DKIM/DMARC); as outras regras não se aplicam
+  (`supabase/functions/email/golpe.ts`). Alerta antigo do teste "[Site] Cirurgia – gelson" apagado.

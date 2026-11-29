@@ -45,6 +45,10 @@ export function analisarGolpe(d: {
     add("alto", `O Google não conseguiu confirmar que este e-mail veio mesmo de ${dom || "quem diz ser"}. Pode ser falso.`);
   }
 
+  // E-mail da própria clínica (ex.: formulário do site, que põe o paciente no "Responder"): só vale a checagem de
+  // origem acima — quem tentar se passar pela clínica cai nela (29/11, alerta falso no formulário do site).
+  if (dom === "cmdolhos.com.br") return alertas;
+
   // 2. Empresa conhecida usando e-mail gratuito (ex.: "Unimed" <unimed.pagamentos@gmail.com>)
   const nome = nomeExibido(d.de ?? "");
   const marca = (nome.match(MARCAS) ?? [])[0];
