@@ -3,7 +3,8 @@
 --        Pedido do Dr. Gelson (29/11/2026): "a nota da lente existe no sistema a partir de hoje; não quero mais o Invistto".
 -- =====================================================================
 -- * Mesma tabela das notas de serviço (public.notas_fiscais), com tipo = 'nfe'.
--- * Série própria do sistema (padrão 2) — a série 1 foi usada pelo Invistto; o número é dado pelo Focus (sem buracos).
+-- * Série e número: o Focus numera sozinho pela série configurada NO PAINEL DO FOCUS (o campo serie_nfe abaixo é só referência;
+--   o teste de 29/11 mostrou que o Focus ignora a série enviada). A série 1 foi usada pelo Invistto: no painel, usar série 2.
 -- * Dados da lente na nota (campo itens): código, descrição, lote/série, validade, fabricação, registro ANVISA.
 -- * Impostos da NF-e em interno.focus_config.nfe_impostos (ajustáveis sem mexer no programa):
 --   ICMS RJ 20% + FECP 2% (CST 00 — sem isenção para 9021.39.20, ver docs/sistema/notas-fiscais.md),

@@ -129,4 +129,5 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 - Telas: menu **🧾 Notas fiscais** (lista do dia/7/90 dias, nota avulsa/convênio, cancelar, ⚙️ Configuração da admin:
   token de homologação + trocar para "valendo"); botão **🧾 Nota** no Caixa (atendimento quitado) e nas Vendas da Orientação.
 - Começa em **HOMOLOGAÇÃO** (teste). Falta: admin colar o token de homologação, testar, depois "Passar a emitir VALENDO".
-- Ainda NÃO feito: NF-e de lente (depende da decisão do ICMS × ISS), nota automática do lote do convênio, envio por WhatsApp.
+- NF-e de lente: FEITA em 29/11 (migração 0237; ver HISTORICO 29/11). Particular = pacote na NFS-e; convênio = NF-e com ICMS.
+- Ainda NÃO feito: nota automática do lote do convênio, envio por WhatsApp.

@@ -155,6 +155,21 @@ function montarNfe(n: Json, cfg: Config, venda: Json | null): Json {
   if (imp.ibs_cbs_situacao_tributaria) {
     item.ibs_cbs_situacao_tributaria = String(imp.ibs_cbs_situacao_tributaria);
     item.ibs_cbs_classificacao_tributaria = String(imp.ibs_cbs_classificacao_tributaria);
+    // 2026 = ano de teste: CBS 0,9% e IBS 0,1% (UF) + 0% (município), compensados; CST 200 = redução de 60%
+    const red = Number(imp.ibs_cbs_reducao ?? (item.ibs_cbs_situacao_tributaria === "200" ? 60 : 0));
+    const pUf = Number(imp.ibs_uf_aliquota ?? 0.1), pMun = Number(imp.ibs_mun_aliquota ?? 0), pCbs = Number(imp.cbs_aliquota ?? 0.9);
+    const ef = (p: number) => Math.round(p * (100 - red)) / 100;
+    const vUf = r2(v * ef(pUf) / 100), vMun = r2(v * ef(pMun) / 100), vCbs = r2(v * ef(pCbs) / 100);
+    Object.assign(item, {
+      ibs_cbs_base_calculo: v,
+      ibs_uf_aliquota: pUf, ibs_uf_valor: vUf, ibs_mun_aliquota: pMun, ibs_mun_valor: vMun, ibs_valor_total: r2(vUf + vMun),
+      cbs_aliquota: pCbs, cbs_valor: vCbs,
+    });
+    if (red > 0) Object.assign(item, {
+      ibs_uf_percentual_reducao_aliquota: red, ibs_uf_aliquota_efetiva: ef(pUf),
+      ibs_mun_percentual_reducao_aliquota: red, ibs_mun_aliquota_efetiva: ef(pMun),
+      cbs_percentual_reducao_aliquota: red, cbs_aliquota_efetiva: ef(pCbs),
+    });
   }
   // série/lote/validade da lente no campo próprio (rastro) — o XML exige a data de fabricação; sem ela vai só no texto
   if ((it.lote || it.serie) && it.validade && it.fabricacao) {
@@ -176,7 +191,7 @@ function montarNfe(n: Json, cfg: Config, venda: Json | null): Json {
 
   const nfe: Json = {
     natureza_operacao: "Venda de mercadoria",
-    serie: cfg.serie_nfe ?? 2,
+    // série e número: o Focus numera sozinho (sem buracos) pela série configurada no painel dele
     data_emissao: agoraSP(),
     data_entrada_saida: agoraSP(),
     tipo_documento: 1, local_destino: e.uf && String(e.uf).toUpperCase() !== "RJ" ? 2 : 1, finalidade_emissao: 1,
