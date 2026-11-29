@@ -27,6 +27,13 @@ export function fmtDocumento(t: string): string {
   return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{0,2})$/, "$1.$2.$3/$4-$5");
 }
 
+/** Valor em reais enquanto digita: os números entram pela direita e a vírgula aparece sozinha (1000 → 10,00). */
+export function mascaraValor(t: string): string {
+  const d = soNumeros(t).replace(/^0+/, "").slice(0, 11);
+  if (!d) return "";
+  return (Number(d) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 export async function chamarNotas(corpo: Record<string, unknown>): Promise<{ status?: string; erro?: string; mensagem?: string }> {
   const { data, error } = await supabase.functions.invoke("notas-emitir", { body: corpo });
   if (error) {
@@ -59,7 +66,7 @@ interface Dados {
 export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () => void }) {
   const [f, setF] = useState({
     nome: props.nome ?? "", doc: props.documento ? fmtDocumento(props.documento) : "", email: props.email ?? "",
-    descricao: props.descricao ?? "", valor: props.valor ? String(props.valor).replace(".", ",") : "", retem: false,
+    descricao: props.descricao ?? "", valor: props.valor ? mascaraValor(String(Math.round(props.valor * 100))) : "", retem: false,
   });
   const [pac, setPac] = useState<string | null>(props.pacienteId ?? null);
   const [existente, setExistente] = useState<NotaFiscal | null>(null);
@@ -85,7 +92,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   }, [props.origem, props.origemId, props.pacienteId, props.documento]);
 
   const doc = soNumeros(f.doc);
-  const valor = Number(f.valor.replace(/\./g, "").replace(",", "."));
+  const valor = Number(soNumeros(f.valor)) / 100;
   const ehEmpresa = doc.length === 14;
 
   async function emitir() {
@@ -145,7 +152,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
             <Campo rotulo="Nome de quem recebe a nota" className="span2"><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
             <Campo rotulo="CPF ou CNPJ"><input inputMode="numeric" value={f.doc} onChange={(e) => setF({ ...f, doc: fmtDocumento(e.target.value) })} /></Campo>
             <Campo rotulo="O que foi feito (aparece na nota)" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
-            <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} /></Campo>
+            <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} placeholder="0,00" onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
             <Campo rotulo="E-mail para receber a nota (opcional)" className="span2"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
           </div>
           {ehEmpresa && (
