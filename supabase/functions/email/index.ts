@@ -319,8 +319,14 @@ const semQuebra = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 function montarMime(d: {
   de: string; para: string; cc: string; assunto: string; texto: string; inReplyTo?: string | null; referencias?: string | null;
   arquivos: { nome: string; tipo: string; bytes: Uint8Array }[];
+  html?: string | null; imagens?: { cid: string; tipo: string; bytes: Uint8Array }[];
 }): Uint8Array {
-  const fronteira = "cmd_" + crypto.randomUUID().replace(/-/g, "");
+  const id = () => crypto.randomUUID().replace(/-/g, "");
+  const misto = "cmd_" + id(), relacionado = "rel_" + id(), alternativo = "alt_" + id();
+  const parteTexto = (tipo: string, conteudo: string) => [
+    `Content-Type: ${tipo}; charset=UTF-8`, "Content-Transfer-Encoding: base64", "",
+    quebrar(b64(new TextEncoder().encode(conteudo))),
+  ];
   const linhas: string[] = [
     `From: ${d.de}`,
     `To: ${semQuebra(d.para)}`,
@@ -329,18 +335,29 @@ function montarMime(d: {
     "MIME-Version: 1.0",
     ...(d.inReplyTo ? [`In-Reply-To: ${d.inReplyTo}`] : []),
     ...(d.referencias ? [`References: ${semQuebra(d.referencias)}`] : []),
-    `Content-Type: multipart/mixed; boundary="${fronteira}"`,
+    `Content-Type: multipart/mixed; boundary="${misto}"`,
     "",
-    `--${fronteira}`,
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
-    "",
-    quebrar(b64(new TextEncoder().encode(d.texto))),
+    `--${misto}`,
   ];
+  if (d.html) {
+    // texto simples + HTML (com o logo embutido na assinatura, 0232)
+    linhas.push(`Content-Type: multipart/related; boundary="${relacionado}"`, "", `--${relacionado}`,
+      `Content-Type: multipart/alternative; boundary="${alternativo}"`, "",
+      `--${alternativo}`, ...parteTexto("text/plain", d.texto),
+      `--${alternativo}`, ...parteTexto("text/html", d.html),
+      `--${alternativo}--`);
+    for (const im of d.imagens ?? []) {
+      linhas.push(`--${relacionado}`, `Content-Type: ${im.tipo}`, "Content-Transfer-Encoding: base64",
+        `Content-ID: <${im.cid}>`, `Content-Disposition: inline; filename="${im.cid}.png"`, "", quebrar(b64(im.bytes)));
+    }
+    linhas.push(`--${relacionado}--`);
+  } else {
+    linhas.push(...parteTexto("text/plain", d.texto));
+  }
   for (const a of d.arquivos) {
     const nome = cabUtf8(a.nome.replace(/["\r\n]/g, ""));
     linhas.push(
-      `--${fronteira}`,
+      `--${misto}`,
       `Content-Type: ${a.tipo || "application/octet-stream"}; name="${nome}"`,
       `Content-Disposition: attachment; filename="${nome}"`,
       "Content-Transfer-Encoding: base64",
@@ -348,8 +365,33 @@ function montarMime(d: {
       quebrar(b64(a.bytes)),
     );
   }
-  linhas.push(`--${fronteira}--`, "");
+  linhas.push(`--${misto}--`, "");
   return new TextEncoder().encode(linhas.join("\r\n"));
+}
+
+// ---------- Assinatura com logo (0232) ----------
+// O logo é o mesmo do sistema (app/public/logo-escuro.png), buscado uma vez e guardado na memória.
+let logoCache: Uint8Array | null | undefined;
+async function logoClinica(): Promise<Uint8Array | null> {
+  if (logoCache !== undefined) return logoCache;
+  try {
+    const r = await fetch(`${SISTEMA()}/logo-escuro.png`);
+    logoCache = r.ok && (r.headers.get("content-type") ?? "").startsWith("image/") ? new Uint8Array(await r.arrayBuffer()) : null;
+  } catch { logoCache = null; }
+  return logoCache;
+}
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const linkar = (s: string) => s.replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, (u) => `<a href="${u.startsWith("http") ? u : "https://" + u}">${u}</a>`);
+
+/** Corpo em HTML: o texto como foi escrito (citação do e-mail anterior em cinza) + assinatura com o logo. */
+function montarHtml(texto: string, assinatura: string, comLogo: boolean): string {
+  const corpo = texto.split("\n").map((l) => l.startsWith(">")
+    ? `<span style="color:#777">${escHtml(l)}</span>` : linkar(escHtml(l))).join("<br>");
+  const ass = assinatura.split("\n").map((l, i) => i === 0 ? `<b>${escHtml(l)}</b>` : linkar(escHtml(l))).join("<br>");
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}` +
+    `<br><br><table cellpadding="0" cellspacing="0" style="border-top:1px solid #ddd;padding-top:10px;margin-top:6px"><tr><td style="padding-top:10px">` +
+    (comLogo ? `<img src="cid:logo-consumed" alt="Consumed Clínica de Olhos" width="200" style="display:block;width:200px;height:auto;margin-bottom:8px">` : "") +
+    `<div style="font-size:13px;color:#444;line-height:1.5">${ass}</div></td></tr></table></div>`;
 }
 
 async function enviarGmail(token: string, mime: Uint8Array, fio: string | null): Promise<{ id: string; threadId: string }> {
@@ -610,12 +652,16 @@ Deno.serve(async (req) => {
       if (total * 1.37 > LIMITE_ENVIO) return resposta({ erro: "Os anexos passam do limite do Gmail (25 MB por e-mail). Mande em mais de um e-mail." }, 413);
 
       const corpoFinal = caixa.assinatura ? `${texto.trimEnd()}\n\n--\n${caixa.assinatura}` : texto;
+      // Com assinatura: vai também em HTML, com o logo da clínica embutido (0232)
+      const logo = caixa.assinatura ? await logoClinica() : null;
+      const html = caixa.assinatura ? montarHtml(texto.trimEnd(), caixa.assinatura, !!logo) : null;
       // Nome que quem recebe vê (0231): "Consumed Clínica de Olhos – Financeiro"
       const nomeRemetente = (caixa.remetente || caixa.nome).replace(/[<>"]/g, "");
       const de = `${cabUtf8(nomeRemetente)} <${caixa.endereco}>`;
       const responde = modo === "responder" && original;
       const mime = montarMime({
-        de, para, cc, assunto, texto: corpoFinal, arquivos,
+        de, para, cc, assunto, texto: corpoFinal, arquivos, html,
+        imagens: logo ? [{ cid: "logo-consumed", tipo: "image/png", bytes: logo }] : [],
         inReplyTo: responde ? original.message_id : null,
         referencias: responde ? [original.referencias, original.message_id].filter(Boolean).join(" ") : null,
       });
