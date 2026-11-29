@@ -2199,3 +2199,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   só para quem escreveu nos últimos 60 dias; separação em lote por remetente (`email_triagem_remetentes` +
   `email_triagem_aplicar_regras`, que também roda a cada sincronização). A tarefa de hora em hora passou a rodar na própria
   sessão principal do e-mail (a sessão separada pedia autorização de ferramenta).
+- (29/11) **Liberação por etapas das notas** (pedido da dona/Dr. Gelson, para começar 30/11). Migração 0240:
+  `interno.focus_config.liberacao` {nfe, cnpj_todos}. Liberado: nota de serviço para CPF (Caixa, Vendas da orientação, avulsa).
+  Bloqueado: nota da lente (NF-e) com aviso "em breve"; nota para CNPJ só Soraline/Luciano/Ana/Dr. Gelson e admin — os
+  outros veem "fale com a Soraline ou com o Luciano". Testado no banco com login da recepção (CNPJ e lente barrados, CPF passa).
+  Ligar lente: `update interno.focus_config set liberacao = liberacao || '{"nfe": true}' where id = 1;`
+  Aviso de novidade para recepção e Orientação (notas pelo sistema; não usar mais portal/Invistto).
