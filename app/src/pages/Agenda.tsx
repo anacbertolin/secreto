@@ -67,6 +67,13 @@ export default function Agenda() {
   // Procedim. e Fatura: funcionários que faturam (médicos não) — migração 0230
   const podeFaturar = pode("recepcao", "faturamento", "admin");
   const [janelaConta, setJanelaConta] = useState<"" | "procedim" | "conta">("");
+  // coluna $ da Micrologos: particular que já chegou → ✓ pago no caixa / ✗ ainda não faturado (migração 0231)
+  const marcaPagamento = (a: Agendamento) => {
+    if (!podeFaturar || a.convenio_id || a.tipo === "orientacao" || !["chegou", "em_atendimento", "atendido"].includes(a.status)) return null;
+    return doDia.dados?.pagos.has(a.id)
+      ? <span title="Particular faturado e pago no caixa" style={{ color: "#2e7d32", fontWeight: 700 }}> ✓$</span>
+      : <span title="Particular ainda não faturado no caixa" style={{ color: "#c62828", fontWeight: 700 }}> ✗$</span>;
+  };
   const [selecionado, setSelecionado] = useState<Agendamento | null>(null);
   const [versao, setVersao] = useState(0); // força o calendário de 3 meses a recontar a ocupação
   const [editObs, setEditObs] = useState<{ profissional_id: string; nome: string; texto: string } | null>(null);
@@ -93,14 +100,18 @@ export default function Agenda() {
     const lista = ok(ags) as Agendamento[];
     // faturado = alguma guia da conta conferida (TISS verde) → nome sublinhado na agenda, como na Micrologos
     const faturados = new Set<string>();
+    const pagos = new Set<string>(); // particular já faturado no caixa (coluna $ ✓)
     if (podeFaturar && lista.length) {
       const ids = lista.map((a) => a.id);
       for (let i = 0; i < ids.length; i += 150) {
-        const r = await supabase.from("contas").select("agendamento_id, status").in("agendamento_id", ids.slice(i, i + 150)).in("status", ["pronta", "faturada", "paga", "glosada"]);
-        for (const c of (r.data ?? []) as { agendamento_id: string }[]) faturados.add(c.agendamento_id);
+        const r = await supabase.from("contas").select("agendamento_id, status, convenio_id").in("agendamento_id", ids.slice(i, i + 150)).in("status", ["pronta", "faturada", "paga", "glosada"]);
+        for (const c of (r.data ?? []) as { agendamento_id: string; status: string; convenio_id: string | null }[]) {
+          faturados.add(c.agendamento_id);
+          if (c.status === "paga" && !c.convenio_id) pagos.add(c.agendamento_id);
+        }
       }
     }
-    return { ags: lista, horarios, bloqueios: ok(blqs) as Bloqueio[], obsDia, faturados };
+    return { ags: lista, horarios, bloqueios: ok(blqs) as Bloqueio[], obsDia, faturados, pagos };
   }, [dia.getTime()]);
 
   const medicos = base.dados?.medicos ?? [];
@@ -408,7 +419,7 @@ export default function Agenda() {
                       <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
                         <td><b>{fmtHora(a.inicio)}</b></td>
                         <td>
-                          <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>
+                          <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>{marcaPagamento(a)}
                           <div className="pequeno muted">
                             {a.tipo === "orientacao" ? "Orientação" : TIPOS_AGENDA[a.tipo]}{a.primeira_vez && " · 1ª vez"}{a.encaixe && " · encaixe"} · Pront. {a.pacientes!.numero_prontuario}
                           </div>
@@ -467,7 +478,7 @@ export default function Agenda() {
                           return (
                             <button key={a.id} className={"ag-item " + st.cor + (sel?.id === a.id ? " sel" : "")}
                               onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
-                              <b>{fmtHora(a.inicio)}</b> <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""}>{nomeExibicao(a.pacientes!)}</span>
+                              <b>{fmtHora(a.inicio)}</b> <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""}>{nomeExibicao(a.pacientes!)}</span>{marcaPagamento(a)}
                               {a.cirurgiao_id && <div className="ag-cirurgiao">🩺 {nomeDe(a.cirurgiao_id)}</div>}
                               <div className="pequeno muted">
                                 {a.tipo === "orientacao"
