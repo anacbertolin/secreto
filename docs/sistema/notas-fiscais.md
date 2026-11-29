@@ -142,3 +142,6 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | 5 | PIS/COFINS da lente (0,65% + 3%) — possível alíquota zero (Lei 10.865) não confirmada | pagar a mais (sem multa) | contador confirmar; se zero, trocar em focus_config.nfe_impostos (CST 06) | aberto |
 | 6 | Simples Nacional × Lucro Presumido | pode haver economia legal | Claude simula com faturamento e folha de 12 meses; troca só em janeiro | aberto |
 | 7 | Série da NF-e: Invistto usou série 1 | número repetido = nota recusada | painel do Focus: NF-e produção série 2 a partir do nº 1 | aberto (Ana Carolina) |
+| 8 | IRPJ/CSLL com presunção de 32% sobre serviços (a clínica é Sociedade SIMPLES) | pagar a mais (oportunidade legal) | Virar sociedade EMPRESÁRIA + cumprir normas da ANVISA dá direito a 8% (IRPJ) / 12% (CSLL) sobre a receita de cirurgias e exames ("serviços hospitalares", Lei 9.249 art. 15 §1º III "a"; consulta simples não entra). Estudar com contador/advogado | aberto |
+| 9 | Com venda de lente com ICMS, a clínica precisa entregar todo mês o SPED Fiscal (EFD ICMS/IPI) no RJ | multa mensal por falta de entrega | perguntar ao contador se já entrega | aberto |
+| 10 | LC 224/2025 (+10% na presunção acima de R$ 5 mi/ano) — há decisões do TRF-3 suspendendo | pagar a mais ou a menos | saber o faturamento anual e se a clínica tem ação judicial | aberto |
