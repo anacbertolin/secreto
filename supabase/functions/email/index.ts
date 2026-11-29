@@ -160,7 +160,20 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
   if (rotulos.some((r) => ["SPAM", "TRASH", "DRAFT"].includes(r))) return 0;
   const enviada = rotulos.includes("SENT");
   const de = cab(m, "From"), para = cab(m, "To"), cc = cab(m, "Cc");
-  const alvo = caixasAlvo(m, caixas, enviada);
+  // E-mail antigo encaminhado (Hotmail/Gmail → clinica+hotmail@ / clinica+gmail@, 0246): vai pela regra aprendida
+  // ou para a Triagem, onde o Claude separa.
+  const origem = enviada ? null : origemAntiga(m);
+  const remetenteEmail = enderecos(de)[0] ?? "";
+  let alvo: Set<string>;
+  let triagem: "regra" | "pendente" | null = null;
+  if (origem) {
+    const regra = await caixaDaRegra(db, remetenteEmail, caixas);
+    const caixaTriagem = caixas.find((c) => c.tipo === "triagem");
+    alvo = new Set([regra ?? caixaTriagem?.id].filter(Boolean) as string[]);
+    triagem = regra ? "regra" : "pendente";
+  } else {
+    alvo = caixasAlvo(m, caixas, enviada);
+  }
   if (!alvo.size) return 0;
   const { texto, html, anexos } = lerCorpo(m.payload);
   const quando = new Date(Number(m.internalDate) || Date.now()).toISOString();
@@ -171,7 +184,8 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
     const remetente = enderecos(de)[0] ?? "";
     alerta = analisarGolpe({
       de, remetente, responderPara: cab(m, "Reply-To"), assunto, texto, anexos,
-      autenticacao: cabTodos(m, "Authentication-Results").join(" ") || cab(m, "ARC-Authentication-Results"),
+      // encaminhado pelo Hotmail/Gmail antigo: a checagem de origem do Google não vale (o encaminhamento quebra o SPF)
+      autenticacao: origem ? null : (cabTodos(m, "Authentication-Results").join(" ") || cab(m, "ARC-Authentication-Results")),
       remetenteConhecido: await remetenteConhecido(db, remetente, caixas),
     });
   }
@@ -185,8 +199,49 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
     });
     if (error && !/duplicate key/.test(error.message)) throw new Error(error.message);
     if (!error) await atualizarConversa(db, conversaId, { enviada, quando, de, para, previa: m.snippet ?? texto ?? "", anexo: anexos.length > 0, alerta: nivelMaior(alerta) });
+    if (!error && origem) {
+      const humano = remetenteHumano(m, remetenteEmail);
+      await db.from("email_conversas").update({
+        origem, triagem, remetente_humano: humano,
+        triagem_motivo: triagem === "regra" ? "Separado pela regra aprendida para este remetente" : null,
+      }).eq("id", conversaId);
+      // Separado pela regra: já agenda o aviso do endereço novo (uma vez por remetente)
+      const cx = caixas.find((c) => c.id === caixaId);
+      if (triagem === "regra" && humano && cx?.tipo === "setor" && remetenteEmail && !remetenteEmail.endsWith("@cmdolhos.com.br")) {
+        await db.from("email_avisos").upsert({ email: remetenteEmail, caixa_id: caixaId, conversa_id: conversaId },
+          { onConflict: "email", ignoreDuplicates: true });
+      }
+    }
   }
   return alvo.size;
+}
+
+/** Veio encaminhado de um e-mail antigo da clínica? (clinica+hotmail@ / clinica+gmail@, 0246) */
+function origemAntiga(m: Json): "hotmail" | "gmail" | null {
+  const destinos = [...cabTodos(m, "Delivered-To"), cab(m, "To") ?? "", cab(m, "X-Original-To") ?? "", cab(m, "X-Forwarded-To") ?? ""]
+    .join(" ").toLowerCase();
+  if (destinos.includes("clinica+hotmail@cmdolhos.com.br")) return "hotmail";
+  if (destinos.includes("clinica+gmail@cmdolhos.com.br")) return "gmail";
+  return null;
+}
+
+/** Regra aprendida para o remetente (exato) ou para o domínio dele → caixa (só caixas ativas). */
+async function caixaDaRegra(db: SupabaseClient, email: string, caixas: Caixa[]): Promise<string | null> {
+  if (!email) return null;
+  const { data } = await db.from("email_regras").select("tipo, caixa_id")
+    .or(`and(tipo.eq.remetente,valor.eq.${email}),and(tipo.eq.dominio,valor.eq.${email.split("@")[1] ?? ""})`);
+  const ativas = new Set(caixas.map((c) => c.id));
+  const r = (data ?? []).sort((a, b) => (a.tipo === "remetente" ? -1 : 1) - (b.tipo === "remetente" ? -1 : 1))
+    .find((x) => ativas.has(x.caixa_id));
+  return r?.caixa_id ?? null;
+}
+
+/** Parece uma pessoa/empresa de verdade (e não propaganda, "não responda" ou aviso automático)? */
+function remetenteHumano(m: Json, email: string): boolean {
+  if (cab(m, "List-Unsubscribe") || cab(m, "List-Id")) return false;
+  if (/^(bulk|list|junk)$/i.test((cab(m, "Precedence") ?? "").trim())) return false;
+  if (/^auto-(generated|replied)/i.test((cab(m, "Auto-Submitted") ?? "").trim())) return false;
+  return !/(no-?reply|nao-?responda|naoresponda|nao_responda|mailer-daemon|postmaster|bounce|notifica|newsletter|news@|marketing@|alerta@|alertas@)/i.test(email);
 }
 
 /** Em quais caixas este e-mail deve aparecer (recebido: pelos destinatários; enviado: pelo remetente). */
@@ -419,6 +474,40 @@ async function baixarAnexoGmail(token: string, gmailId: string, parte: string): 
   return b64urlParaBytes(j.data);
 }
 
+// ---------- Aviso "a clínica mudou de e-mail" (0246): um por remetente, só com o aviso ligado na tela ----------
+async function enviarAvisos(db: SupabaseClient): Promise<{ enviados: number; falhas: number }> {
+  const { data: cfg } = await db.from("email_config").select("avisos_ligados, texto_aviso").eq("id", 1).single();
+  if (!cfg?.avisos_ligados) return { enviados: 0, falhas: 0 };
+  const { data: lista } = await db.from("email_avisos").select("email, caixa_id").eq("situacao", "pendente").limit(20);
+  if (!lista?.length) return { enviados: 0, falhas: 0 };
+  const token = await tokenAcesso(await lerGoogle(db));
+  const logo = await logoClinica();
+  let enviados = 0, falhas = 0;
+  for (const a of lista) {
+    const { data: caixa } = await db.from("email_caixas").select("endereco, nome, remetente, assinatura").eq("id", a.caixa_id).single();
+    if (!caixa) continue;
+    try {
+      const texto = String(cfg.texto_aviso).replaceAll("{setor}", caixa.nome.toLowerCase()).replaceAll("{email}", caixa.endereco);
+      const assinatura = caixa.assinatura ?? "";
+      const nomeRemetente = (caixa.remetente || caixa.nome).replace(/[<>"]/g, "");
+      const mime = montarMime({
+        de: `${cabUtf8(nomeRemetente)} <${caixa.endereco}>`, para: a.email, cc: "",
+        assunto: "A Consumed Clínica de Olhos tem um e-mail novo", arquivos: [],
+        texto: assinatura ? `${texto}\n\n--\n${assinatura}` : texto,
+        html: assinatura ? montarHtml(texto, assinatura, !!logo) : null,
+        imagens: logo && assinatura ? [{ cid: "logo-consumed", tipo: "image/png", bytes: logo }] : [],
+      });
+      await enviarGmail(token, mime, null);
+      await db.from("email_avisos").update({ situacao: "enviado", enviado_em: new Date().toISOString(), erro: null }).eq("email", a.email);
+      enviados++;
+    } catch (e) {
+      await db.from("email_avisos").update({ situacao: "falhou", erro: (e as Error).message.slice(0, 300) }).eq("email", a.email);
+      falhas++;
+    }
+  }
+  return { enviados, falhas };
+}
+
 // ---------- Servidor ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -461,7 +550,9 @@ Deno.serve(async (req) => {
   if (chave) {
     const { data: ok } = await db.rpc("whatsapp_extrator_chave_ok", { p_chave: chave });
     if (!ok) return resposta({ erro: "Chave inválida" }, 401);
+    const pedido = await req.json().catch(() => ({}));
     try {
+      if (pedido?.acao === "avisos") return resposta(await enviarAvisos(db));
       return resposta(await sincronizar(db));
     } catch (e) {
       await gravarGoogle(db, { ultimo_erro: (e as Error).message });
@@ -610,6 +701,7 @@ Deno.serve(async (req) => {
       const caixaId = String(form.get("caixa_id") ?? "");
       const { data: caixa } = await comoEu.from("email_caixas").select("id, endereco, nome, remetente, tipo, assinatura").eq("id", caixaId).maybeSingle();
       if (!caixa) return resposta({ erro: "Você não tem acesso a esta caixa de e-mail." }, 403);
+      if (caixa.tipo === "triagem") return resposta({ erro: "Mova este e-mail para o setor certo antes de responder (botão “Mover para…”)." }, 400);
       const para = String(form.get("para") ?? "").trim(), cc = String(form.get("cc") ?? "").trim();
       const assunto = String(form.get("assunto") ?? "").trim(), texto = String(form.get("texto") ?? "");
       if (!enderecos(para).length) return resposta({ erro: "Coloque pelo menos um e-mail válido no campo “Para”." }, 400);

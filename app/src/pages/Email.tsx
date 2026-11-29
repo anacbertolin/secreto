@@ -138,7 +138,7 @@ export default function Email() {
               <button key={c.id} className={c.id === caixaId ? "primario" : "sutil"}
                 style={{ display: "flex", width: "100%", justifyContent: "space-between", marginBottom: 4, textAlign: "left" }}
                 onClick={() => { setCaixaId(c.id); setAberta(null); }} title={c.endereco}>
-                <span>{c.tipo === "medico" ? "🩺 " : c.tipo === "geral" ? "📁 " : "📥 "}{c.nome}</span>
+                <span>{c.tipo === "medico" ? "🩺 " : c.tipo === "geral" ? "📁 " : c.tipo === "triagem" ? "🧺 " : "📥 "}{c.nome}</span>
                 {!!ct?.nao_lidas && <b>{ct.nao_lidas}</b>}
               </button>
             );
@@ -192,6 +192,7 @@ export default function Email() {
             <Conversa key={aberta.id} conversa={aberta} caixa={caixa} caixas={caixas} pessoas={pessoas} euId={eu?.id ?? null}
               conectado={!!situacao?.conectado}
               aoMudar={() => { lerConversas(); lerCaixas(); }}
+              aoFechar={() => setAberta(null)}
               aoEscrever={setEscrever} />
           )}
         </div>}
@@ -211,9 +212,24 @@ export default function Email() {
 // ---------- Uma conversa ----------
 function Conversa(props: {
   conversa: ConversaEmail; caixa: CaixaEmail | null; caixas: CaixaEmail[]; pessoas: Pessoa[]; euId: string | null; conectado: boolean;
-  aoMudar: () => void; aoEscrever: (r: Rascunho) => void;
+  aoMudar: () => void; aoEscrever: (r: Rascunho) => void; aoFechar?: () => void;
 }) {
   const { conversa: c, caixa, pessoas, euId } = props;
+  // "Mover para…" (0246): todas as caixas de setor, mesmo as que a pessoa não vê; vira regra para os e-mails antigos
+  const [destinos, setDestinos] = useState<{ id: string; nome: string }[]>([]);
+  useEffect(() => {
+    supabase.rpc("email_caixas_destino").then(({ data }) => setDestinos((data ?? []) as { id: string; nome: string }[]));
+  }, []);
+  async function mover(destino: string) {
+    if (!destino) return;
+    const alvo = destinos.find((d) => d.id === destino)?.nome ?? "outra caixa";
+    if (!confirm(`Mover este e-mail para ${alvo}? Os próximos e-mails antigos deste remetente também irão para lá.`)) return;
+    setErro("");
+    const { error } = await supabase.rpc("email_mover", { p_conversa: c.id, p_caixa: destino });
+    if (error) return setErro(msgErro(error));
+    props.aoMudar();
+    props.aoFechar?.();
+  }
   const [msgs, setMsgs] = useState<MensagemEmail[] | null>(null);
   const [leituras, setLeituras] = useState<{ profissional_id: string; lida_em: string }[]>([]);
   const [erro, setErro] = useState("");
@@ -281,8 +297,21 @@ function Conversa(props: {
             setErro("");
             try { await email("marcar_spam", { conversa_id: c.id }); props.aoMudar(); } catch (e) { setErro((e as Error).message); }
           }}>🚫 É spam</button>}
+          {destinos.length > 0 && (
+            <select className="mini" value="" onChange={(e) => mover(e.target.value)} title="Caixa errada? Mova para a certa">
+              <option value="">↪ Mover para…</option>
+              {destinos.filter((d) => d.id !== c.caixa_id).map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
+            </select>
+          )}
         </div>
       </div>
+      {c.origem && (
+        <div className="muted pequeno" style={{ marginTop: 4 }}>
+          📨 Veio do e-mail antigo ({c.origem === "hotmail" ? "Hotmail" : "Gmail"})
+          {c.triagem === "claude" ? " · separado pelo Claude" : c.triagem === "regra" ? " · separado pela regra aprendida" : c.triagem === "manual" ? " · movido por alguém da equipe" : " · aguardando separação"}
+          {c.triagem_motivo ? ` — ${c.triagem_motivo}` : ""}
+        </div>
+      )}
       <div className="muted pequeno" style={{ margin: "4px 0 10px" }}>
         {c.responsavel_id && <>Quem está cuidando: <b>{nome(c.responsavel_id)}</b> · </>}
         Lido por: {leituras.length ? leituras.map((l) => `${primeiroNome(nome(l.profissional_id))} (${fmtQuando(l.lida_em)})`).join(", ") : "ninguém ainda"}
@@ -461,7 +490,7 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
       <div className="grade g2">
         <Campo rotulo="Enviar como">
           <select value={v.caixa_id} disabled={v.modo === "responder"} onChange={(e) => setV({ ...v, caixa_id: e.target.value })}>
-            {caixas.filter((c) => c.tipo !== "geral").map((c) => <option key={c.id} value={c.id}>{c.nome} &lt;{c.endereco}&gt;</option>)}
+            {caixas.filter((c) => c.tipo !== "geral" && c.tipo !== "triagem").map((c) => <option key={c.id} value={c.id}>{c.nome} &lt;{c.endereco}&gt;</option>)}
           </select>
         </Campo>
         <Campo rotulo="Para (separe vários com vírgula)"><input value={v.para} onChange={(e) => setV({ ...v, para: e.target.value })} placeholder="nome@exemplo.com" /></Campo>

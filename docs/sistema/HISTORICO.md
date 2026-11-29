@@ -2181,3 +2181,15 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Fiscal, porte ME, LC 224). Cadastro na Receita conferido em 29/11: natureza 224-0 Sociedade Simples Limitada, porte ME,
   CNAEs 8630-5/01 (principal), 8630-5/02, 4774-1/00, 8690-9/99. Perguntas mandadas ao Júnior (assistente do contador) por WhatsApp:
   presunção usada, sociedade empresária, porte, ICMS Invistto, SPED Fiscal, PIS/COFINS e regra da NF-e de lente.
+
+## 29/11/2026 (tarde) — E-mail: triagem dos endereços antigos (Hotmail/Gmail)
+- Pedido da dona: os e-mails do Hotmail e do Gmail antigos (consumedclinicadeolhos@…) entram no sistema e o **Claude separa
+  sozinho** por setor; a equipe só corrige se estiver errado. Autorização dela para o Claude ler esses e-mails (29/11).
+- Encaminhamento: Hotmail → `clinica+hotmail@cmdolhos.com.br`; Gmail → `clinica+gmail@cmdolhos.com.br` (mantendo cópia lá).
+- Migração 0246: caixa **Triagem (e-mails antigos)** (só admin), regras aprendidas (`email_regras`), avisos do e-mail novo
+  (`email_avisos`, um por remetente) e `email_config` (aviso **desligado** até a dona aprovar o texto em Cadastros → E-mail).
+  0247: `email_caixas_destino()` para o botão "↪ Mover para…" na conversa (mover também ensina a regra).
+- Função `email` v8: reconhece a origem, aplica a regra ou manda para a Triagem; sem checagem SPF nos encaminhados;
+  não deixa responder pela caixa Triagem; ação "avisos" (cron `email-avisos`, 10 em 10 min, só se ligado).
+- Separação: tarefa agendada de hora em hora (7h–20h) numa sessão própria do Claude ("Triagem dos e-mails antigos"),
+  texto em `docs/sistema/email-triagem-tarefa-agendada.md`. Usa só `email_triagem_preparar` / `email_triagem_decidir`.

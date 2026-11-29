@@ -91,6 +91,8 @@ export default function ConfigEmail() {
         <p className="muted pequeno">O Client ID e o Client Secret ficam guardados no banco e nunca voltam para esta tela.</p>
       </div>
 
+      <AvisosEnderecoNovo />
+
       <div className="painel">
         <h2 style={{ marginTop: 0 }}>Caixas e quem acessa</h2>
         {!caixas.dados || !acessos.dados || !equipe.dados ? <Carregando /> : (
@@ -215,5 +217,46 @@ function EditarCaixa({ c, equipe, acessos, aoFechar }: { c: CaixaEmail; equipe: 
         ))}
       </div>
     </Modal>
+  );
+}
+
+// Aviso "a clínica mudou de e-mail" para quem escreve nos endereços antigos (0246) — nasce desligado
+function AvisosEnderecoNovo() {
+  const cfg = useCarregar(async () => ok(await supabase.from("email_config").select("avisos_ligados, texto_aviso").eq("id", 1).single()) as { avisos_ligados: boolean; texto_aviso: string }, []);
+  const avisos = useCarregar(async () => ok(await supabase.from("email_avisos").select("situacao")) as { situacao: string }[], []);
+  const [texto, setTexto] = useState<string | null>(null);
+  const [erro, setErro] = useState("");
+  const [msg, setMsg] = useState("");
+  useEffect(() => { if (cfg.dados) setTexto(cfg.dados.texto_aviso); }, [cfg.dados]);
+  if (!cfg.dados || texto === null) return null;
+  const conta = (s: string) => (avisos.dados ?? []).filter((a) => a.situacao === s).length;
+  async function salvar(extra: Record<string, unknown> = {}) {
+    setErro(""); setMsg("");
+    if (!texto!.includes("{email}")) return setErro("O texto precisa ter {email} (onde entra o endereço novo do setor).");
+    const { error } = await supabase.from("email_config").update({ texto_aviso: texto, ...extra }).eq("id", 1);
+    if (error) return setErro(msgErro(error));
+    setMsg("Salvo ✓"); cfg.recarregar();
+  }
+  return (
+    <div className="painel">
+      <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
+        <h2 style={{ margin: 0 }}>Aviso do endereço novo: {cfg.dados.avisos_ligados ? "LIGADO" : "desligado"}</h2>
+        {cfg.dados.avisos_ligados
+          ? <button onClick={() => salvar({ avisos_ligados: false })}>Desligar</button>
+          : <button className="primario" onClick={() => salvar({ avisos_ligados: true })}>Ligar</button>}
+      </div>
+      <p className="muted pequeno">
+        Quem escrever para o Hotmail ou o Gmail antigos recebe <b>uma vez</b> este aviso, enviado pela caixa do setor que cuidou
+        do e-mail. Não vai para propaganda nem para "não responda". {"{setor}"} vira o nome do setor e {"{email}"} o endereço novo.
+        A assinatura com o logo entra sozinha.
+      </p>
+      <Aviso>{erro}</Aviso>
+      {msg && <Aviso tipo="ok">{msg}</Aviso>}
+      <textarea rows={8} style={{ width: "100%" }} value={texto} onChange={(e) => setTexto(e.target.value)} />
+      <div className="linha entre" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
+        <span className="muted pequeno">Enviados: {conta("enviado")} · Esperando: {conta("pendente")} · Com erro: {conta("falhou")}</span>
+        <button onClick={() => salvar()}>Salvar texto</button>
+      </div>
+    </div>
   );
 }
