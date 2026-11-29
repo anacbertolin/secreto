@@ -158,6 +158,12 @@
 - **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
   automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
   e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Ana Carolina, Soraline, Luciano e Dr. Gelson** (Dr. Gelson, 28–29/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
+- **Claude como "olho fiscal" da clínica (pedido da dona/Dr. Gelson, 29/11/2026):** as áreas Financeiro, Repasse e Notas fiscais
+  servem também para Claude acompanhar a situação fiscal. Sempre que mexer nelas (ou perceber algo), Claude deve, por conta própria,
+  avisar em português simples: o que está certo, o que pode estar errado, o risco de multa e a saída LEGAL mais segura (sem "rolo").
+  Não confiar cegamente no contador (pode errar); conferir a lei/fonte oficial e dizer quando algo precisa de consulta formal à
+  Fazenda/Receita (quem protocola é o contador; Claude prepara o texto). Lista viva de pontos de atenção: `docs/sistema/notas-fiscais.md`
+  (seção "Pontos de atenção fiscal"). Claude não substitui contador registrado — deixar isso claro quando houver risco.
 - **Transcrição de áudios (15/11/2026):** Whisper da OpenAI (decisão da dona; áudio processado nos EUA). Migração 0040,
   função Edge `whatsapp-transcrever`, segredo `OPENAI_API_KEY`. Detalhes: `docs/sistema/HISTORICO.md`.
 - **Telefone no sistema (15/11/2026):** migrações 0050–0051, ramal SIP no navegador (JsSIP/WebRTC) para qualquer central que
