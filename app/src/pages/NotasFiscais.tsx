@@ -33,7 +33,7 @@ export default function NotasFiscais() {
       <div className="cabecalho">
         <div>
           <h1>🧾 Notas fiscais</h1>
-          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Luciano, Soraline e Dr. Gelson.</p>
+          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Ana Carolina, Luciano, Soraline e Dr. Gelson.</p>
         </div>
         <div className="linha">
           {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
@@ -68,7 +68,8 @@ export default function NotasFiscais() {
                   <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor)}</td>
                   <td><Etiqueta cor={STATUS_NOTA[n.status].cor}>{STATUS_NOTA[n.status].rotulo}</Etiqueta>{n.numero_nfse && <div className="pequeno">nº {n.numero_nfse}</div>}</td>
                   <td className="pequeno">{n.profissionais?.nome}</td>
-                  <td>{n.url_pdf && <a className="botao mini" href={n.url_pdf} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>📄 PDF</a>}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{n.url_pdf && <a className="botao mini" href={n.url_pdf} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>📄 PDF</a>}
+                    {n.status === "autorizada" && <button className="mini perigo" style={{ marginLeft: 4 }} onClick={(e) => { e.stopPropagation(); setAbrir({ ...n, _cancelar: true } as NotaFiscal); }}>✕ Cancelar</button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -83,7 +84,7 @@ export default function NotasFiscais() {
 }
 
 function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: boolean; aoFechar: () => void; aoMudar: () => void }) {
-  const [cancelar, setCancelar] = useState(false);
+  const [cancelar, setCancelar] = useState(!!(n as NotaFiscal & { _cancelar?: boolean })._cancelar);
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState("");
   const [trab, setTrab] = useState(false);
@@ -102,7 +103,7 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
   return (
     <Modal titulo="Nota fiscal" aoFechar={aoFechar} rodape={<>
       {n.status === "processando" && <button disabled={trab} onClick={conferir}>🔄 Conferir agora</button>}
-      {altera && n.status === "autorizada" && <button className="perigo" onClick={() => setCancelar(true)}>Cancelar nota</button>}
+      {n.status === "autorizada" && <button className="perigo" onClick={() => setCancelar(true)}>✕ Cancelar nota</button>}
       <span style={{ marginLeft: "auto" }} /><button onClick={aoFechar}>Fechar</button>
     </>}>
       <Aviso>{erro}</Aviso>
@@ -113,9 +114,11 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
       {n.status === "erro" && <Aviso tipo="info">Nota com erro não vale e não precisa cancelar. Corrija os dados e emita de novo pelo mesmo lugar.</Aviso>}
       {cancelar && (
         <Modal titulo="Cancelar nota fiscal" aoFechar={() => setCancelar(false)}
-          rodape={<><button onClick={() => setCancelar(false)}>Voltar</button><button className="perigo" disabled={trab || motivo.trim().length < 15} onClick={confirmarCancelamento}>{trab ? "Cancelando…" : "Cancelar a nota"}</button></>}>
+          rodape={<><button onClick={() => setCancelar(false)}>Voltar</button>{altera && <button className="perigo" disabled={trab || motivo.trim().length < 15} onClick={confirmarCancelamento}>{trab ? "Cancelando…" : "Cancelar a nota"}</button>}</>}>
+          {!altera ? <Aviso tipo="info">Só <b>Ana Carolina, Luciano, Soraline e Dr. Gelson</b> podem cancelar nota fiscal. Peça a um deles: é só abrir esta nota em 🧾 Notas fiscais e clicar em “✕ Cancelar”.</Aviso> : <>
           <Aviso tipo="alerta">O cancelamento vai para a prefeitura e <b>não tem volta</b>.</Aviso>
           <Campo rotulo="Motivo (vai na nota; pelo menos 15 letras)"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: nota emitida com o valor errado" /></Campo>
+          </>}
         </Modal>
       )}
     </Modal>

@@ -4,6 +4,10 @@
 - **Sempre fale em português (pedido da dona, 15/11/2026):** todas as respostas, mensagens, resumos, descrições de
   PR e textos para a dona em português do Brasil — mesmo que a conversa, o código ou as ferramentas estejam em inglês.
 - A dona do projeto **não é técnica**. Explique tudo em português simples, sem jargão.
+- **Quem escreve nas sessões (29/11/2026):** a conta é da Ana Carolina (dona, administração do sistema), mas o **Dr. Gelson** (marido dela,
+  cirurgião de retina, sócio) também usa — às vezes é um, às vezes o outro, sem avisar. Os dois decidem juntos e devem ter acessos
+  muito parecidos no sistema. Quando a mensagem disser "eu" num pedido de permissão/acesso e não der para saber quem é, pergunte.
+  A **administração do sistema fica só com a Ana Carolina** (decisão do Dr. Gelson, 29/11); o login do Dr. Gelson é de médico com liberações extras.
 - **Autorização total (dada em 2026-11-14):** Claude pode criar, configurar, publicar e
   alterar tudo no **Supabase** e no **Railway** sem pedir permissão a cada passo.
   Não precisa perguntar "posso?" para tarefas técnicas normais.
@@ -153,7 +157,7 @@
   Decisões e estado: `docs/sistema/HISTORICO.md` (25–26/11, E-mail).
 - **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
   automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
-  e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Soraline, Luciano e Dr. Gelson** (Dr. Gelson, 28–29/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
+  e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Ana Carolina, Soraline, Luciano e Dr. Gelson** (Dr. Gelson, 28–29/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
 - **Transcrição de áudios (15/11/2026):** Whisper da OpenAI (decisão da dona; áudio processado nos EUA). Migração 0040,
   função Edge `whatsapp-transcrever`, segredo `OPENAI_API_KEY`. Detalhes: `docs/sistema/HISTORICO.md`.
 - **Telefone no sistema (15/11/2026):** migrações 0050–0051, ramal SIP no navegador (JsSIP/WebRTC) para qualquer central que

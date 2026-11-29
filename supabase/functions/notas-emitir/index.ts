@@ -212,7 +212,7 @@ Deno.serve(async (req) => {
     if (corpo.acao === "consultar") return resposta({ status: n.status === "processando" ? await consultar(db, cfg, n) : n.status });
     if (corpo.acao === "cancelar") {
       const { data: quem } = await db.rpc("nota_pode_alterar", { p_email: email });
-      if (!quem) return resposta({ erro: "Só o Luciano, a Soraline e o Dr. Gelson podem cancelar nota fiscal." }, 403);
+      if (!quem) return resposta({ erro: "Só a Ana Carolina, o Luciano, a Soraline e o Dr. Gelson podem cancelar nota fiscal." }, 403);
       const motivo = String(corpo.motivo ?? "").trim();
       if (motivo.length < 15) return resposta({ erro: "Escreva o motivo do cancelamento (pelo menos 15 letras)." }, 400);
       if (n.status !== "autorizada") return resposta({ erro: "Só nota autorizada pode ser cancelada." }, 400);
