@@ -632,3 +632,4 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 @media (max-width: 900px) {
   .email-grade { grid-template-columns: 1fr !important; }
 }
+.wa-assinatura { font-weight: 700; font-size: 0.86rem; margin-bottom: 2px; }

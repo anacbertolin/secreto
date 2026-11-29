@@ -364,7 +364,7 @@ export function Chat(props: {
   const msgs = useCarregar(async () =>
     (ok(await supabase.from("whatsapp_mensagens").select("*").eq("conversa_id", c.id).order("quando", { ascending: false }).limit(500)) as Mensagem[]).reverse(),
   [c.id]);
-  const equipe = useCarregar(async () => ok(await supabase.from("profissionais").select("id, nome")) as { id: string; nome: string }[], []);
+  const equipe = useCarregar(async () => ok(await supabase.from("profissionais").select("id, nome, nome_whatsapp")) as { id: string; nome: string; nome_whatsapp: string | null }[], []);
 
   useEffect(() => {
     const canal = supabase
@@ -550,6 +550,13 @@ export function Chat(props: {
   }
 
   const nomeEquipe = (id: string | null) => equipe.dados?.find((x) => x.id === id)?.nome.split(" ")[0];
+  // Nome que o paciente vê no topo da mensagem (função whatsapp-enviar desde 29/11/2026; migração 0210)
+  const assinaturaDe = (m: Mensagem) => {
+    if (m.direcao !== "enviada" || !["texto", "imagem", "documento", "video"].includes(m.tipo) || m.quando < ASSINATURA_DESDE) return undefined;
+    const p = equipe.dados?.find((x) => x.id === m.enviado_por);
+    const nome = p?.nome_whatsapp?.trim() || p?.nome.trim().split(/\s+/)[0];
+    return nome ? `${nome} - Consumed Clínica de Olhos` : undefined;
+  };
   let diaAnterior = "";
   const [salvarContato, setSalvarContato] = useState(false);
   // Abaixo do nome: o nome do perfil do WhatsApp (quando diferente) e a observação do número
@@ -643,7 +650,7 @@ export function Chat(props: {
           const dia = fmtData(m.quando);
           const sep = dia !== diaAnterior ? ((diaAnterior = dia), <div key={"d" + m.id} className="wa-dia">{dia}</div>) : null;
           const podeCorrigir = podeResponder && aberta && m.direcao === "enviada" && !!m.wa_id && m.situacao !== "falhou" && m.tipo !== "modelo";
-          return [sep, <Balao key={m.id} m={m} quem={nomeEquipe(m.enviado_por)} podeTranscrever={podeResponder} destacada={m.id === props.destaque}
+          return [sep, <Balao key={m.id} m={m} quem={nomeEquipe(m.enviado_por)} assinatura={assinaturaDe(m)} podeTranscrever={podeResponder} destacada={m.id === props.destaque}
             corrigida={m.direcao === "enviada" && !!m.wa_id && corrigidas.has(m.wa_id)}
             citada={m.em_resposta_a ? porWaId.get(m.em_resposta_a) ?? null : undefined}
             aoResponder={podeResponder && aberta && m.wa_id && !m.id.startsWith("tmp-") ? () => {
@@ -656,7 +663,7 @@ export function Chat(props: {
               window.setTimeout(() => caixa.current?.focus(), 0);
             } : undefined} />];
         })}
-        {pendentes.map((m) => <Balao key={m.id} m={m} quem={nomeEquipe(m.enviado_por)} podeTranscrever={false}
+        {pendentes.map((m) => <Balao key={m.id} m={m} quem={nomeEquipe(m.enviado_por)} assinatura={assinaturaDe(m)} podeTranscrever={false}
           citada={m.em_resposta_a ? porWaId.get(m.em_resposta_a) ?? null : undefined} />)}
         <div ref={fim} />
       </div>
@@ -963,8 +970,8 @@ function resumoMsg(m: Mensagem): string {
   return t.length > 90 ? t.slice(0, 90) + "…" : t;
 }
 
-function Balao({ m, quem, podeTranscrever, destacada, aoCorrigir, corrigida, citada, aoResponder }: {
-  m: Mensagem; quem?: string; podeTranscrever: boolean; destacada?: boolean; aoCorrigir?: () => void; corrigida?: boolean;
+function Balao({ m, quem, assinatura, podeTranscrever, destacada, aoCorrigir, corrigida, citada, aoResponder }: {
+  m: Mensagem; quem?: string; assinatura?: string; podeTranscrever: boolean; destacada?: boolean; aoCorrigir?: () => void; corrigida?: boolean;
   /** A mensagem que esta responde (undefined = não é resposta; null = respondeu a uma mensagem que não está na tela) */
   citada?: Mensagem | null; aoResponder?: () => void;
 }) {
@@ -993,6 +1000,7 @@ function Balao({ m, quem, podeTranscrever, destacada, aoCorrigir, corrigida, cit
           <span>{citada ? resumoMsg(citada) : "(mensagem anterior)"}</span>
         </button>
       )}
+      {assinatura && <div className="wa-assinatura">{assinatura}</div>}
       {m.tipo === "modelo" && <div className="wa-rotulo">Mensagem-modelo{m.agendamento_id ? " · lembrete" : ""}</div>}
       {m.tipo === "botao" && <div className="wa-rotulo">Tocou no botão</div>}
       {m.midia_id && (
@@ -1345,6 +1353,9 @@ export function ForaDoHorario(props: { setor: SetorWA; aoFechar: () => void }) {
     </Modal>
   );
 }
+
+/** A partir de quando as mensagens saem com o nome da atendente no topo (publicação da função whatsapp-enviar v20) */
+const ASSINATURA_DESDE = "2026-11-29T14:03:01Z";
 
 // ---------- Respostas rápidas (migração 0102, pedido da dona em 25/11/2026) ----------
 export interface RespostaRapida { id: string; setor: SetorWA; atalho: string; texto: string }

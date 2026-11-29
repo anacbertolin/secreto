@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: u, error: eu } = await db.auth.getUser(jwt);
   if (eu || !u?.user?.email) return resposta({ erro: "Sessão inválida. Entre novamente." }, 401);
-  const { data: eu_prof } = await db.from("profissionais").select("id, funcao, ativo, orientacao_cirurgica")
+  const { data: eu_prof } = await db.from("profissionais").select("id, nome, nome_whatsapp, funcao, ativo, orientacao_cirurgica")
     .eq("email", u.user.email.toLowerCase()).maybeSingle();
   if (!eu_prof?.ativo) return resposta({ erro: "Você não tem acesso ao WhatsApp da clínica." }, 403);
   // Mesmas regras do banco (migração 0052): quem vê e quem responde cada número
@@ -168,6 +168,15 @@ Deno.serve(async (req) => {
   const atende = (setor: Setor) => setor === "orientacao"
     ? eu_prof.orientacao_cirurgica === true || eu_prof.funcao === "admin"
     : ["recepcao", "admin"].includes(eu_prof.funcao);
+  // Nome da atendente no topo de cada mensagem, como no Talklogos (pedido da dona, 29/11/2026; migração 0210).
+  // "*Ingrid - Consumed Clínica de Olhos*" nos dois números. Fica só no que vai para o paciente; no banco o texto
+  // continua sem ela (a tela já mostra quem enviou). Se o texto já vier assinado (copiado), não repete.
+  const nomeAtendente = String(eu_prof.nome_whatsapp ?? "").trim() || String(eu_prof.nome ?? "").trim().split(/\s+/)[0] || "Atendimento";
+  const assinatura = `*${nomeAtendente} - Consumed Clínica de Olhos*`;
+  const assinar = (t: string | null) => {
+    const limpo = (t ?? "").replace(/^\*[^*\n]{1,60} - Consumed Clínica de Olhos\*\n?/, "").trim();
+    return limpo ? `${assinatura}\n${limpo}` : assinatura;
+  };
   const semPermissao = (setor: Setor) => resposta({
     erro: setor === "orientacao"
       ? "Quem responde a Orientação Cirúrgica é a pessoa da orientação. Você pode acompanhar as conversas, mas não enviar."
@@ -226,7 +235,7 @@ Deno.serve(async (req) => {
       if (orig?.conversa_id === c.id && orig.wa_id && (alvo !== corpo.corrige || orig.direcao === "enviada")) citada = orig.wa_id;
     }
     const r = await enviarMeta({
-      to: c.telefone, type: "text", text: { body: texto, preview_url: true },
+      to: c.telefone, type: "text", text: { body: assinar(texto), preview_url: true },
       ...(citada ? { context: { message_id: citada } } : {}),
     }, c.setor);
     const msg = await gravarEnviada(db, { conversa_id: c.id, tipo: "texto", texto, enviado_por: eu_prof.id, em_resposta_a: citada, ...r });
@@ -285,7 +294,8 @@ Deno.serve(async (req) => {
     let r: { wa_id?: string; erro?: string } = { erro: erroUpload ?? "Falha ao enviar o arquivo para a Meta." };
     if (midiaId) {
       const conteudo: Json = { id: midiaId };
-      if (legenda && tipoMeta !== "audio") conteudo.caption = legenda;
+      // Áudio não aceita texto junto (regra da Meta); foto, vídeo e documento levam o nome da atendente na legenda
+      if (tipoMeta !== "audio") conteudo.caption = assinar(legenda).slice(0, 1024);
       if (tipoMeta === "document") conteudo.filename = nome;
       r = await enviarMeta({ to: c.telefone, type: tipoMeta, [tipoMeta]: conteudo }, c.setor);
     }
