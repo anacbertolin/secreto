@@ -100,7 +100,17 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
   (óptica — cobre a venda de lente), 8630-5/02 (exames), 8690-9/99. IM 129461 · IE 15184531.
 - NFS-e: código 04.03.03, NBS 1.2301.22.00, ISS 3% (lei municipal/tabela e nota emitida). Paciente pessoa física: sem
   retenção. Convênio (PJ): retém IRRF 1,5% e PIS/COFINS/CSLL 4,65% (regra federal, igual à nota 2328).
-- NF-e de lente (NCM 9021.39.20): **provável isenção de ICMS** pelo Convênio ICMS 01/99 (anexo lista "lentes intraoculares"),
-  internalizado no RJ pela Lei 9.524/21 (prorrogado pelo Conv. 178/21) → CST 40 + cBenef do RJ. **A confirmar** (código de
-  benefício RJ e vigência) antes da homologação. Se for isento, as notas antigas sem ICMS não deixaram imposto em aberto.
-- Rede do ambiente "secreto" liberada (29/11) para brasilapi.com.br, sites da Receita e Focus NFe (api/homologacao/doc).
+- NF-e de lente (NCM 9021.39.20): ~~provável isenção pelo Convênio ICMS 01/99~~ **CORRIGIDO em 29/11: NÃO há isenção.**
+  Conferido o Anexo Único do Conv. 01/99 (texto consolidado, LegisWeb id 15049): nenhum item 9021.39.20 / lente
+  intraocular (o item 73 é "prótese de silicone", 9021.39.80). Nenhuma isenção específica no RICMS-RJ achada
+  (só o PL 49/2019 da ALERJ, para venda a hospitais públicos, sem notícia de virar lei). O Conv. 01/99 vale no RJ
+  até 31/12/2026 (Lei RJ 11.156/2026, efeitos desde 01/08/2025) e foi prorrogado até 31/12/2027 (Conv. 133/2026,
+  falta lei do RJ) — mas não cobre a lente. ⇒ Venda de lente como MERCADORIA (NF-e) é tributada pelo ICMS do RJ.
+- **Caminho legal para não pagar ICMS na lente:** cobrar a lente DENTRO do serviço da cirurgia (NFS-e, ISS 3%).
+  Base: LC 116/2003 art. 1º §2º (serviços da lista não sofrem ICMS, mesmo com fornecimento de mercadoria, salvo
+  exceção expressa; o item 4.03 não tem exceção) + entendimento do STJ de que materiais/medicamentos fornecidos por
+  hospitais/clínicas no atendimento entram no ISS. Risco: lente vendida separada ("só a lente", cirurgia pelo
+  convênio) pode ser vista pelo fisco do RJ como venda de mercadoria. Recomendado: CONSULTA FORMAL à SEFAZ-RJ antes
+  de mudar (protege de multa). Decisão pendente do Dr. Gelson.
+- Notas de lente antigas (Invistto, marcadas "Simples", sem ICMS destacado): verificar se o ICMS foi recolhido.
+

@@ -2017,3 +2017,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (28/11) Dr. Gelson: Alessandra emite nota das lentes e de TODAS as cirurgias particulares.
 - (28/11) Dr. Gelson: Andrea também emite nota das lentes e cirurgias particulares (igual à Alessandra).
 - (29/11) Regime da clínica confirmado na Receita: LUCRO PRESUMIDO (não Simples); detalhes em notas-fiscais.md.
+- (29/11) CORREÇÃO: lente intraocular NÃO está no Convênio ICMS 01/99 (não há isenção de ICMS no RJ); caminho possível = lente dentro da NFS-e da cirurgia (ISS). Ver notas-fiscais.md.
