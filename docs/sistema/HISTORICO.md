@@ -2038,3 +2038,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   **Médicos sem e-mail por enquanto:** as 7 caixas `dr.<nome>@` ficaram desativadas (não apagadas). No Google, a dona
   troca o apelido centrocirurgico → cirurgia e tira os 7 apelidos dos médicos. Lista atual (8 caixas de setor):
   faturamento, financeiro, cirurgia, exames, centraldemarcacao, contato, marketing, recepcao.
+- (29/11) **Migração 0212:** a dona tirou `exames@`, `centraldemarcacao@` e `marketing@` (desativadas). Ficam 5 caixas:
+  faturamento@ (Andrea, Sol), financeiro@ (Luciano, Sol), cirurgia@ (Alessandra, Andrea, Luciano, Sol, Guilherme),
+  contato@ (Andrea, Sol), recepcao@ (toda a recepção). No Google, tirar esses 3 apelidos também.
