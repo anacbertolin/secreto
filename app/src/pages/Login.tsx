@@ -79,7 +79,7 @@ export function TrocarSenha({ obrigatoria }: { obrigatoria?: boolean }) {
         <input type="password" autoComplete="new-password" value={s2} onChange={(e) => setS2(e.target.value)} required />
       </Campo>
       <button className="primario">Salvar senha</button>
-      {obrigatoria && <button type="button" className="sutil" onClick={() => supabase.auth.signOut()}>Sair</button>}
+      {obrigatoria && <button type="button" className="sutil" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sair</button>}
     </form>
   );
   return obrigatoria ? <div className="tela-login">{form}</div> : form;
