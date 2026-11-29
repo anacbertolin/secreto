@@ -2137,3 +2137,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Pendente: no painel do Focus, NF-e PRODUÇÃO na série 2 (a série 1 foi do Invistto) antes da 1ª nota real; contador
   conferir se o ICMS das notas antigas do Invistto ("Simples", sem ICMS) foi recolhido; PIS/COFINS alíquota zero para
   9021.39.20 não confirmado (ficou 0,65/3, o lado seguro).
+
+## 29/11/2026 — Menu enxuto por função (pedido da dona)
+- "Cada um só vê o que é importante para ele; se precisar, eu acrescento." Só o MENU mudou (`app/src/App.tsx`); as
+  permissões do banco e as rotas continuam iguais (link direto ainda abre o que a pessoa já podia ver).
+- Médico: Início, Agenda, Consultório, Pacientes, Exames e laudos, Centro cirúrgico, Relatórios, Modelos de texto
+  (+ Cirurgias do dia para Gelson/Max). Saíram: Recepção, Central, E-mail, WhatsApp/Ligações (consulta), Busca ativa, Estoque, Arquivos dos aparelhos.
+- Enfermagem: Início, Agenda, Consultório, Pacientes, Exames e laudos, Arquivos dos aparelhos, Centro cirúrgico, Estoque, Modelos de texto.
+- Recepção: Início, Agenda, Recepção, Pacientes, Central (agendamento telefônico e WhatsApp), Busca ativa, E-mail, Caixa,
+  Horários e bloqueios. Saíram: Faturamento (fatura pela agenda), Notas fiscais, Relatórios, Assistente do WhatsApp, Convênios, Salas, Tipos de exame.
+- Faturamento: Início, Agenda, Pacientes, E-mail, Caixa, Faturamento, Repasse, Notas fiscais, Cirurgias do dia, Estoque,
+  Relatórios, Convênios, Procedimentos e preços. Saíram: Central, WhatsApp/Ligações (consulta), Recepção.
+- Marcação "Orientação cirúrgica" (Alessandra, Andrea): + Central, Vendas da orientação, Notas fiscais, Cirurgias do dia.
+- Administração (Ana Carolina): tudo. Aviso de novidade "menu ficou mais simples" para todos menos admin.
