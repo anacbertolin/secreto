@@ -1,0 +1,153 @@
+// Notas fiscais de serviço emitidas pela clínica (migração 0220). Lista única de todos os setores, nota avulsa/convênio,
+// cancelamento (SÓ Luciano e Soraline — decisão do Dr. Gelson) e configuração do Focus NFe (administração).
+import { useState } from "react";
+import { supabase, msgErro } from "../lib/supabase";
+import { useAuth } from "../lib/auth";
+import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../components/ui";
+import { fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
+import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, fmtDocumento, type NotaFiscal } from "../components/EmitirNota";
+
+interface Situacao { ambiente: string; token_producao: boolean; token_homologacao: boolean; altera: boolean; processando: number }
+
+export default function NotasFiscais() {
+  const { pode } = useAuth();
+  const admin = pode("admin");
+  const [periodo, setPeriodo] = useState("hoje");
+  const [nova, setNova] = useState(false);
+  const [abrir, setAbrir] = useState<NotaFiscal | null>(null);
+  const [config, setConfig] = useState(false);
+  const [versao, setVersao] = useState(0);
+  const sit = useCarregar(async () => ok(await supabase.rpc("notas_situacao")) as Situacao | null, [versao]);
+  const desde = periodo === "hoje" ? isoDia(new Date()) : periodo === "7" ? isoDia(somaDias(new Date(), -7)) : isoDia(somaDias(new Date(), -90));
+  const notas = useCarregar(async () => ok(await supabase.from("notas_fiscais")
+    .select("*, profissionais:emitida_por(nome)").gte("criado_em", desde + "T00:00:00-03:00")
+    .order("criado_em", { ascending: false }).limit(500)) as (NotaFiscal & { profissionais: { nome: string } | null })[], [desde, versao]);
+
+  const s = sit.dados;
+  const lista = notas.dados ?? [];
+  const autorizadas = lista.filter((n) => n.status === "autorizada");
+  const total = autorizadas.reduce((a, n) => a + Number(n.valor), 0);
+
+  return (
+    <div>
+      <div className="cabecalho">
+        <div>
+          <h1>🧾 Notas fiscais</h1>
+          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Luciano e Soraline.</p>
+        </div>
+        <div className="linha">
+          {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
+          <button className="primario" onClick={() => setNova(true)}>➕ Nova nota (avulsa / convênio)</button>
+        </div>
+      </div>
+      {s?.ambiente === "homologacao" && <Aviso tipo="alerta">🧪 <b>MODO DE TESTE (homologação):</b> as notas emitidas aqui NÃO valem de verdade. Quando os testes
+        estiverem certos, a administração muda para "valendo" em ⚙️ Configuração.</Aviso>}
+      {s && !(s.ambiente === "producao" ? s.token_producao : s.token_homologacao) && <Aviso>Falta o token do Focus NFe para {s.ambiente === "producao" ? "produção" : "teste"}. {admin ? "Cole em ⚙️ Configuração." : "Avise a administração."}</Aviso>}
+      <div className="cartoes">
+        <div className="cartao"><div className="num">{autorizadas.length}</div><div className="rot">Notas autorizadas no período</div></div>
+        <div className="cartao"><div className="num">{fmtMoeda(total)}</div><div className="rot">Valor das autorizadas</div></div>
+        <div className="cartao"><div className="num" style={{ color: lista.some((n) => n.status === "erro") ? "var(--perigo)" : undefined }}>{lista.filter((n) => n.status === "erro").length}</div><div className="rot">Com erro (corrigir)</div></div>
+        <div className="cartao"><div className="num">{lista.filter((n) => n.status === "processando").length}</div><div className="rot">Processando</div></div>
+      </div>
+      <div className="abas">
+        {([["hoje", "Hoje"], ["7", "Últimos 7 dias"], ["90", "Últimos 90 dias"]] as const).map(([k, r]) => (
+          <button key={k} className={periodo === k ? "ativa" : ""} onClick={() => setPeriodo(k)}>{r}</button>
+        ))}
+      </div>
+      <Aviso>{notas.erro || sit.erro}</Aviso>
+      <div className="painel rolagem">
+        {notas.carregando && !notas.dados ? <Carregando /> : lista.length === 0 ? <div className="vazio">Nenhuma nota no período.</div> : (
+          <table className="tabela">
+            <thead><tr><th>Quando</th><th>Para quem</th><th>O que</th><th style={{ textAlign: "right" }}>Valor</th><th>Situação</th><th>Emitiu</th><th></th></tr></thead>
+            <tbody>
+              {lista.map((n) => (
+                <tr key={n.id} className="clicavel" onClick={() => setAbrir(n)}>
+                  <td>{fmtDataHora(n.criado_em)}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
+                  <td><b>{n.tomador_nome}</b><div className="muted pequeno">{fmtDocumento(n.tomador_documento)}</div></td>
+                  <td>{n.descricao}<div className="muted pequeno">{n.origem === "caixa" ? "Caixa" : n.origem === "venda" ? "Venda da Orientação" : "Avulsa"}{n.retem_federais ? " · com retenção" : ""}</div></td>
+                  <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor)}</td>
+                  <td><Etiqueta cor={STATUS_NOTA[n.status].cor}>{STATUS_NOTA[n.status].rotulo}</Etiqueta>{n.numero_nfse && <div className="pequeno">nº {n.numero_nfse}</div>}</td>
+                  <td className="pequeno">{n.profissionais?.nome}</td>
+                  <td>{n.url_pdf && <a className="botao mini" href={n.url_pdf} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>📄 PDF</a>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {nova && <EmitirNota origem="avulsa" aoFechar={() => { setNova(false); setVersao((v) => v + 1); }} aoEmitir={() => setVersao((v) => v + 1)} />}
+      {abrir && <DetalheNota n={abrir} altera={!!s?.altera} aoFechar={() => setAbrir(null)} aoMudar={() => { setAbrir(null); setVersao((v) => v + 1); }} />}
+      {config && <Configuracao s={s} aoFechar={() => { setConfig(false); setVersao((v) => v + 1); }} />}
+    </div>
+  );
+}
+
+function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: boolean; aoFechar: () => void; aoMudar: () => void }) {
+  const [cancelar, setCancelar] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState("");
+  const [trab, setTrab] = useState(false);
+  async function conferir() {
+    setTrab(true); const r = await chamarNotas({ acao: "consultar", id: n.id }); setTrab(false);
+    if (r.erro) return setErro(r.erro);
+    aoMudar();
+  }
+  async function confirmarCancelamento() {
+    setErro(""); setTrab(true);
+    const r = await chamarNotas({ acao: "cancelar", id: n.id, motivo });
+    setTrab(false);
+    if (r.erro) return setErro(r.erro);
+    aoMudar();
+  }
+  return (
+    <Modal titulo="Nota fiscal" aoFechar={aoFechar} rodape={<>
+      {n.status === "processando" && <button disabled={trab} onClick={conferir}>🔄 Conferir agora</button>}
+      {altera && n.status === "autorizada" && <button className="perigo" onClick={() => setCancelar(true)}>Cancelar nota</button>}
+      <span style={{ marginLeft: "auto" }} /><button onClick={aoFechar}>Fechar</button>
+    </>}>
+      <Aviso>{erro}</Aviso>
+      <ResumoNota n={n} />
+      <p className="pequeno muted">Emitida em {fmtDataHora(n.criado_em)} · ISS {fmtMoeda(n.valor_iss)}
+        {n.retem_federais && <> · retidos IR {fmtMoeda(n.valor_irrf)} + PIS/COFINS/CSLL {fmtMoeda(n.valor_csrf)}</>}
+        {n.status === "cancelada" && <><br />Cancelada em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}</p>
+      {n.status === "erro" && <Aviso tipo="info">Nota com erro não vale e não precisa cancelar. Corrija os dados e emita de novo pelo mesmo lugar.</Aviso>}
+      {cancelar && (
+        <Modal titulo="Cancelar nota fiscal" aoFechar={() => setCancelar(false)}
+          rodape={<><button onClick={() => setCancelar(false)}>Voltar</button><button className="perigo" disabled={trab || motivo.trim().length < 15} onClick={confirmarCancelamento}>{trab ? "Cancelando…" : "Cancelar a nota"}</button></>}>
+          <Aviso tipo="alerta">O cancelamento vai para a prefeitura e <b>não tem volta</b>.</Aviso>
+          <Campo rotulo="Motivo (vai na nota; pelo menos 15 letras)"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: nota emitida com o valor errado" /></Campo>
+        </Modal>
+      )}
+    </Modal>
+  );
+}
+
+function Configuracao({ s, aoFechar }: { s: Situacao | null; aoFechar: () => void }) {
+  const [token, setToken] = useState("");
+  const [erro, setErro] = useState("");
+  const [okMsg, setOkMsg] = useState("");
+  async function salvar(ambiente: string | null) {
+    setErro(""); setOkMsg("");
+    if (ambiente === "producao" && !confirm("A partir de agora as notas VALEM DE VERDADE (vão para a prefeitura). Confirma?")) return;
+    const { error } = await supabase.rpc("notas_configurar", { p_token_homologacao: token || null, p_ambiente: ambiente });
+    if (error) return setErro(msgErro(error));
+    setToken(""); setOkMsg("Guardado.");
+  }
+  return (
+    <Modal titulo="⚙️ Configuração das notas fiscais" aoFechar={aoFechar} rodape={<button onClick={aoFechar}>Fechar</button>}>
+      <Aviso>{erro}</Aviso>{okMsg && <Aviso tipo="ok">{okMsg}</Aviso>}
+      <p>Ambiente atual: <b>{s?.ambiente === "producao" ? "VALENDO (produção)" : "TESTE (homologação)"}</b></p>
+      <p className="pequeno">Token de produção: {s?.token_producao ? "✔ guardado" : "falta"} (o mesmo das notas que chegam, em Estoque).
+        Token de teste: {s?.token_homologacao ? "✔ guardado" : "falta"}.</p>
+      <div className="linha" style={{ gap: 8 }}>
+        <input type="password" autoComplete="off" placeholder="Cole o token de HOMOLOGAÇÃO do Focus NFe" value={token} onChange={(e) => setToken(e.target.value)} style={{ maxWidth: 380 }} />
+        <button disabled={!token.trim()} onClick={() => salvar(null)}>Guardar token de teste</button>
+      </div>
+      <div className="linha" style={{ marginTop: 14, gap: 8 }}>
+        {s?.ambiente === "producao"
+          ? <button onClick={() => salvar("homologacao")}>Voltar para o modo de TESTE</button>
+          : <button className="perigo" disabled={!s?.token_producao} onClick={() => salvar("producao")}>Passar a emitir VALENDO (produção)</button>}
+      </div>
+    </Modal>
+  );
+}
