@@ -98,8 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pode: (...f) => !!eu && f.includes(eu.funcao),
     sair: async () => {
       // "local": sair só deste computador (o padrão "global" derrubava a pessoa em todos os computadores, 29/11)
-      await supabase.auth.signOut({ scope: "local" });
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      // Sessão já encerrada no servidor: apaga o login guardado neste navegador mesmo assim (senão a tela trava em
+      // "Acesso não liberado") e recarrega na tela de entrada.
+      if (error) {
+        try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch { /* sem acesso */ }
+      }
       setEu(null);
+      window.location.replace("/");
     },
     recarregar: async () => carregarPerfil((await supabase.auth.getSession()).data.session),
   };
