@@ -2096,3 +2096,5 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (29/11) **Caixa "📤 Enviados"** (pedido da dona; migração 0233): a Entrada mostra só conversas que receberam e-mail;
   "Enviados" lista tudo que a clínica mandou (pela data do último envio). Conversa nova nasce lida (`nao_lida` padrão
   false), para e-mail enviado não contar como não lido. Quando a pessoa responde, a conversa volta para a Entrada.
+- (29/11) **E-mail aberto em tela inteira** (pedido da dona): a lista mostra caixas + e-mails em 2 colunas; ao abrir um
+  e-mail ele ocupa a largura toda, com "← Voltar para <caixa>". Texto do e-mail em letra maior (16px).
