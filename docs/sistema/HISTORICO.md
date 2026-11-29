@@ -2042,3 +2042,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   faturamento@ (Andrea, Sol), financeiro@ (Luciano, Sol), cirurgia@ (Alessandra, Andrea, Luciano, Sol, Guilherme),
   contato@ (Andrea, Sol), recepcao@ (toda a recepção). No Google, tirar esses 3 apelidos também.
 - (29/11) Emissão de NFS-e construída (0220, função notas-emitir, tela /notas, botões no Caixa e nas Vendas). Em modo TESTE até colar o token de homologação.
+- (29/11) **Google ajustado pela dona:** a clinica@ ficou com exatamente 5 apelidos (faturamento, financeiro, cirurgia,
+  contato, recepcao) e os mesmos 5 em "Enviar e-mail como". O formulário "Adicionar outro endereço" do Gmail abre em
+  pop-up e o Claude no Chrome não consegue mexer nele (feito à mão). O Admin Console deu "erro desconhecido" ao salvar
+  apelidos na 1ª vez; refeito e conferido. Sincronização sem erros. Falta: teste real (e-mail para contato@) e duas etapas.
