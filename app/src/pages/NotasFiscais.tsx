@@ -33,7 +33,7 @@ export default function NotasFiscais() {
       <div className="cabecalho">
         <div>
           <h1>🧾 Notas fiscais</h1>
-          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Luciano, Soraline e Dr. Gelson.</p>
+          <p className="sub" style={{ margin: 0 }}>Notas de serviço (NFS-e) emitidas pela clínica, de todos os setores. Cancelar: só Ana Carolina, Luciano, Soraline e Dr. Gelson.</p>
         </div>
         <div className="linha">
           {admin && <button onClick={() => setConfig(true)}>⚙️ Configuração</button>}
@@ -115,7 +115,7 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
       {cancelar && (
         <Modal titulo="Cancelar nota fiscal" aoFechar={() => setCancelar(false)}
           rodape={<><button onClick={() => setCancelar(false)}>Voltar</button>{altera && <button className="perigo" disabled={trab || motivo.trim().length < 15} onClick={confirmarCancelamento}>{trab ? "Cancelando…" : "Cancelar a nota"}</button>}</>}>
-          {!altera ? <Aviso tipo="info">Só <b>Luciano, Soraline e Dr. Gelson</b> podem cancelar nota fiscal. Peça a um deles: é só abrir esta nota em 🧾 Notas fiscais e clicar em “✕ Cancelar”.</Aviso> : <>
+          {!altera ? <Aviso tipo="info">Só <b>Ana Carolina, Luciano, Soraline e Dr. Gelson</b> podem cancelar nota fiscal. Peça a um deles: é só abrir esta nota em 🧾 Notas fiscais e clicar em “✕ Cancelar”.</Aviso> : <>
           <Aviso tipo="alerta">O cancelamento vai para a prefeitura e <b>não tem volta</b>.</Aviso>
           <Campo rotulo="Motivo (vai na nota; pelo menos 15 letras)"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: nota emitida com o valor errado" /></Campo>
           </>}
