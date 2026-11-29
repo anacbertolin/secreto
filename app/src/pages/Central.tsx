@@ -93,6 +93,21 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
   }, [setor]);
   // Vindo da ficha do paciente (?paciente=...): abre a conversa dele; se não houver, vai às Ferramentas para começar uma
   const pacienteParam = params.get("paciente");
+  // Vindo de um e-mail do site (?whats=celular&nome=...): abre a conversa desse número; se não houver, "Nova conversa" já preenchida
+  const whatsParam = params.get("whats");
+  const [novaPreenchida, setNovaPreenchida] = useState<{ telefone: string; nome: string } | null>(null);
+  useEffect(() => {
+    if (!whatsParam) return;
+    void (async () => {
+      const chave = (await supabase.rpc("telefone_whatsapp", { p: whatsParam })).data as string | null;
+      const tentativas = [...new Set([chave, whatsParam, whatsParam.replace(/^55/, "")].filter(Boolean))] as string[];
+      const { data } = await supabase.from("whatsapp_conversas").select("id").eq("setor", setor).in("telefone", tentativas)
+        .order("ultima_mensagem_em", { ascending: false, nullsFirst: false }).limit(1);
+      if (data?.[0]) setAbertaId(data[0].id as string);
+      else { setNovaPreenchida({ telefone: whatsParam.replace(/^55/, ""), nome: params.get("nome") ?? "" }); setNova(true); }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [whatsParam, setor]);
   useEffect(() => {
     if (!pacienteParam) return;
     void supabase.from("whatsapp_conversas").select("id").eq("setor", setor).eq("paciente_id", pacienteParam)
@@ -374,6 +389,7 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
 
       {nova && (
         <NovaConversa setor={setor} aoFechar={() => setNova(false)}
+          telefoneInicial={novaPreenchida?.telefone} nomeInicial={novaPreenchida?.nome}
           aoAbrir={async (id) => {
             setNova(false);
             // Quem começou a conversa fica responsável por ela
@@ -581,12 +597,13 @@ const MODELOS_NOVA: Record<SetorWA, { finalidade: string; rotulo: string }[]> = 
   ],
 };
 
-export function NovaConversa({ setor, aoFechar, aoAbrir, pacienteInicial }: {
+export function NovaConversa({ setor, aoFechar, aoAbrir, pacienteInicial, telefoneInicial, nomeInicial }: {
   setor: SetorWA; aoFechar: () => void; aoAbrir: (id: string) => void; pacienteInicial?: PacienteResumo;
+  telefoneInicial?: string; nomeInicial?: string;
 }) {
   const [paciente, setPaciente] = useState<PacienteResumo | null>(pacienteInicial ?? null);
-  const [telefone, setTelefone] = useState("");
-  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState(telefoneInicial ?? "");
+  const [nome, setNome] = useState(nomeInicial ?? "");
   const [finalidade, setFinalidade] = useState(MODELOS_NOVA[setor][0].finalidade);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");

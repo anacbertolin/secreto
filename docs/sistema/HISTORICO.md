@@ -2166,3 +2166,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   "Responder" (Reply-To), e a regra "resposta vai para outro endereço" disparava. Agora e-mail de remetente
   `@cmdolhos.com.br` só passa pela checagem de origem (SPF/DKIM/DMARC); as outras regras não se aplicam
   (`supabase/functions/email/golpe.ts`). Alerta antigo do teste "[Site] Cirurgia – gelson" apagado.
+- (29/11) **E-mail do site → responder pelo WhatsApp** (pedido da dona). Na tela de E-mail, mensagens "Nova mensagem pelo site"
+  mostram "Prefere resposta por: …", **💬 Responder pelo WhatsApp** (destacado quando a preferência é WhatsApp) e 📞 Ligar
+  (quando o ramal está ligado). O botão abre a Central (`/central?whats=55…&nome=…`): se já houver conversa com o número,
+  abre a conversa; se não, abre "✏️ Nova conversa" já com nome e celular (1ª mensagem = modelo aprovado pela Meta).
+  `dadosDoSite()` em `pages/Email.tsx`; `NovaConversa` ganhou `telefoneInicial`/`nomeInicial`.

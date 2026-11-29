@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
+import { BotaoLigar } from "../components/Telefone";
 import { Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
 import {
   email, enviarEmail, abrirAnexo, nomeContato, emailsDe,
@@ -294,10 +295,20 @@ function Conversa(props: {
   );
 }
 
+/** Lê os dados do e-mail "Nova mensagem pelo site" (formulário do site → contato@). */
+function dadosDoSite(texto: string | null | undefined) {
+  if (!texto || !/mensagem pelo site/i.test(texto)) return null;
+  const campo = (rotulo: string) => texto.match(new RegExp(`^\\s*${rotulo}:\\s*(.+)$`, "im"))?.[1].trim() ?? "";
+  const tel = campo("Telefone(?:/WhatsApp)?").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  return { nome: campo("Nome"), telefone: tel.length >= 10 ? tel : "", prefere: campo("Prefere resposta por") };
+}
+
 function Mensagem(props: {
   m: MensagemEmail; enviadoPor: string; aberta: boolean; conectado: boolean;
   aoResponder: (m: MensagemEmail, todos: boolean) => void; aoEncaminhar: (m: MensagemEmail) => void;
 }) {
+  // Mensagem do formulário do site: nome, celular e como o paciente prefere a resposta (botão de WhatsApp/ligar)
+  const site = useMemo(() => dadosDoSite(props.m.texto), [props.m.texto]);
   const { m } = props;
   const [aberta, setAberta] = useState(props.aberta);
   const [comImagens, setComImagens] = useState(false);
@@ -345,6 +356,16 @@ function Mensagem(props: {
                   📎 {a.nome} <span className="muted">({Math.max(1, Math.round(a.tamanho / 1024))} KB)</span>
                 </button>
               ))}
+            </div>
+          )}
+          {site && (
+            <div className="linha" style={{ gap: 6, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
+              {site.prefere && <span className="pequeno">Prefere resposta por: <b>{site.prefere}</b> ·</span>}
+              {site.telefone && (
+                <Link className={"botao mini-l" + (/whats/i.test(site.prefere) ? " primario" : "")}
+                  to={`/central?whats=55${site.telefone}&nome=${encodeURIComponent(site.nome)}`}>💬 Responder pelo WhatsApp</Link>
+              )}
+              {site.telefone && <BotaoLigar numero={site.telefone} rotulo="📞 Ligar" />}
             </div>
           )}
           {props.conectado && (
