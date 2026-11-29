@@ -2171,3 +2171,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (quando o ramal está ligado). O botão abre a Central (`/central?whats=55…&nome=…`): se já houver conversa com o número,
   abre a conversa; se não, abre "✏️ Nova conversa" já com nome e celular (1ª mensagem = modelo aprovado pela Meta).
   `dadosDoSite()` em `pages/Email.tsx`; `NovaConversa` ganhou `telefoneInicial`/`nomeInicial`.
+- (29/11) Correção (teste da dona com "Prefere resposta por: Ligação"): o botão de ligar só aparecia com o ramal ligado, então
+  só se via o do WhatsApp. Agora `RespostaDoSite` (pages/Email.tsx) mostra os botões NA ORDEM da preferência: Ligação →
+  "📞 Ligar para (21) …" em destaque (pelo ramal quando ligado; senão o número grande + "Copiar número"), depois WhatsApp;
+  WhatsApp → WhatsApp primeiro; E-mail → "↩️ Responder por e-mail" destacado.

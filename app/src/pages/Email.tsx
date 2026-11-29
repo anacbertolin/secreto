@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { BotaoLigar } from "../components/Telefone";
+import { useTelefone, fmtNumeroTel } from "../lib/telefone";
 import { Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
 import {
   email, enviarEmail, abrirAnexo, nomeContato, emailsDe,
@@ -303,6 +304,34 @@ function dadosDoSite(texto: string | null | undefined) {
   return { nome: campo("Nome"), telefone: tel.length >= 10 ? tel : "", prefere: campo("Prefere resposta por") };
 }
 
+/** Botões de resposta de um e-mail do site, na ordem da preferência do paciente (WhatsApp, ligação ou e-mail). */
+function RespostaDoSite({ site }: { site: NonNullable<ReturnType<typeof dadosDoSite>> }) {
+  const [copiado, setCopiado] = useState(false);
+  const tel = useTelefone();
+  const ramal = !!tel && (tel.estado === "pronto" || tel.estado === "pausa");
+  const quer = /whats/i.test(site.prefere) ? "whats" : /liga|telefon/i.test(site.prefere) ? "ligacao" : /e-?mail/i.test(site.prefere) ? "email" : "";
+  const fone = site.telefone ? fmtNumeroTel(site.telefone) : "";
+  const whats = site.telefone && (
+    <Link key="w" className={"botao mini-l" + (quer === "whats" ? " primario" : "")}
+      to={`/central?whats=55${site.telefone}&nome=${encodeURIComponent(site.nome)}`}>💬 Responder pelo WhatsApp</Link>
+  );
+  const ligar = site.telefone && (
+    <span key="l" className="linha" style={{ gap: 6, alignItems: "center" }}>
+      {ramal
+        ? <BotaoLigar numero={site.telefone} rotulo={`📞 Ligar para ${fone}`} className={"mini" + (quer === "ligacao" ? " primario" : "")} />
+        : <span className={quer === "ligacao" ? "" : "pequeno"} style={quer === "ligacao" ? { fontSize: "1.1rem" } : undefined}>📞 Ligar para <b>{fone}</b></span>}
+      <button className="mini" onClick={() => { void navigator.clipboard?.writeText(fone).then(() => setCopiado(true)); }}>{copiado ? "✅ Copiado" : "Copiar número"}</button>
+    </span>
+  );
+  const ordem = quer === "ligacao" ? [ligar, whats] : [whats, ligar];
+  return (
+    <div className="linha" style={{ gap: 8, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
+      {site.prefere && <span className="pequeno">Prefere resposta por: <b>{site.prefere}</b>{quer === "email" ? " (use ↩️ Responder por e-mail abaixo)" : ""} ·</span>}
+      {ordem}
+    </div>
+  );
+}
+
 function Mensagem(props: {
   m: MensagemEmail; enviadoPor: string; aberta: boolean; conectado: boolean;
   aoResponder: (m: MensagemEmail, todos: boolean) => void; aoEncaminhar: (m: MensagemEmail) => void;
@@ -358,19 +387,10 @@ function Mensagem(props: {
               ))}
             </div>
           )}
-          {site && (
-            <div className="linha" style={{ gap: 6, marginTop: 10, flexWrap: "wrap", alignItems: "center" }}>
-              {site.prefere && <span className="pequeno">Prefere resposta por: <b>{site.prefere}</b> ·</span>}
-              {site.telefone && (
-                <Link className={"botao mini-l" + (/whats/i.test(site.prefere) ? " primario" : "")}
-                  to={`/central?whats=55${site.telefone}&nome=${encodeURIComponent(site.nome)}`}>💬 Responder pelo WhatsApp</Link>
-              )}
-              {site.telefone && <BotaoLigar numero={site.telefone} rotulo="📞 Ligar" />}
-            </div>
-          )}
+          {site && <RespostaDoSite site={site} />}
           {props.conectado && (
             <div className="linha" style={{ gap: 6, marginTop: 10 }}>
-              <button className="mini" onClick={() => props.aoResponder(m, false)}>↩️ Responder</button>
+              <button className={"mini" + (site && /e-?mail/i.test(site.prefere) ? " primario" : "")} onClick={() => props.aoResponder(m, false)}>↩️ Responder{site && /e-?mail/i.test(site.prefere) ? " por e-mail" : ""}</button>
               <button className="mini" onClick={() => props.aoResponder(m, true)}>↩️ Responder a todos</button>
               <button className="mini" onClick={() => props.aoEncaminhar(m)}>➡️ Encaminhar</button>
             </div>
