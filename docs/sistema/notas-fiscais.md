@@ -89,3 +89,18 @@ Regras:
   lista única do dia para o Luciano ver todas as notas de todos os setores.
 - Começar com botão (não automático); virar automático depois, se o Dr. Gelson e o contador quiserem.
 - Antes de emitir de verdade: resposta do contador (Simples Nacional!), conta/certificado no Focus, teste em homologação.
+
+## Dados fiscais confirmados SEM o contador (29/11/2026, pedido do Dr. Gelson: "resolver tudo direto com o Claude")
+Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
+- **Regime: LUCRO PRESUMIDO** (Receita: 2019–2024 "LUCRO PRESUMIDO"; nunca optou pelo Simples). A NFS-e confirma:
+  PIS 0,65% e COFINS 3% (cumulativo). ⇒ A NF-e de lente do Invistto ("optante pelo Simples", CSOSN 102) está ERRADA;
+  no sistema novo: CRT 3 (regime normal), CST de ICMS (não CSOSN).
+- Endereço oficial: **Rua Coronel Bernardino de Melo, 1679, Centro, Nova Iguaçu/RJ, CEP 26255-140** (o do Invistto está velho).
+- Porte ME · Sociedade Simples Limitada · CNAE principal 8630-5/01 (ambulatorial com cirurgias); secundários 4774-1/00
+  (óptica — cobre a venda de lente), 8630-5/02 (exames), 8690-9/99. IM 129461 · IE 15184531.
+- NFS-e: código 04.03.03, NBS 1.2301.22.00, ISS 3% (lei municipal/tabela e nota emitida). Paciente pessoa física: sem
+  retenção. Convênio (PJ): retém IRRF 1,5% e PIS/COFINS/CSLL 4,65% (regra federal, igual à nota 2328).
+- NF-e de lente (NCM 9021.39.20): **provável isenção de ICMS** pelo Convênio ICMS 01/99 (anexo lista "lentes intraoculares"),
+  internalizado no RJ pela Lei 9.524/21 (prorrogado pelo Conv. 178/21) → CST 40 + cBenef do RJ. **A confirmar** (código de
+  benefício RJ e vigência) antes da homologação. Se for isento, as notas antigas sem ICMS não deixaram imposto em aberto.
+- Rede do ambiente "secreto" liberada (29/11) para brasilapi.com.br, sites da Receita e Focus NFe (api/homologacao/doc).
