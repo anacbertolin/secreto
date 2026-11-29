@@ -15,7 +15,7 @@ const ESPERA_SEG = 8;
 type Papel = "orientacao" | "faturamento" | "socio" | "outro";
 function papelDe(eu: Profissional | null): Papel {
   if (eu?.orientacao_cirurgica) return "orientacao";
-  if (eu?.funcao === "faturamento" || eu?.funcao === "admin") return "faturamento";
+  if (eu?.funcao === "faturamento" || eu?.funcao === "admin" || eu?.acesso_gestao) return "faturamento";
   if (eu?.funcao === "medico" && /^(max|gelson)\b/i.test(eu.nome ?? "")) return "socio";
   return "outro";
 }

@@ -26,6 +26,8 @@ export interface Profissional {
   caixa_recebe_entrega?: boolean;
   /** Pode cancelar/alterar notas fiscais (migração 0220/0222: Luciano, Soraline, Dr. Gelson) */
   altera_notas?: boolean;
+  /** Sócio (migração 0245): além da própria função, acessos do faturamento e da recepção — não é administração */
+  acesso_gestao?: boolean;
   /** Atende pacientes sem ser médico: aparece no caixa como profissional (migração 0167) */
   atende_pacientes?: boolean;
   /** Coluna de setor da agenda, não é uma pessoa (migração 0152) */
@@ -97,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     eu,
     carregando,
     precisaCodigo,
-    pode: (...f) => !!eu && f.includes(eu.funcao),
+    pode: (...f) => !!eu && (f.includes(eu.funcao) || (!!eu.acesso_gestao && (f.includes("faturamento") || f.includes("recepcao")))),
     sair: async () => {
       // "local": sair só deste computador (o padrão "global" derrubava a pessoa em todos os computadores, 29/11)
       const { error } = await supabase.auth.signOut({ scope: "local" });
