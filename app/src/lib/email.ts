@@ -4,7 +4,7 @@ import { supabase, SUPABASE_URL, SUPABASE_CHAVE } from "./supabase";
 
 export interface CaixaEmail {
   id: string; endereco: string; nome: string; descricao: string | null; tipo: "setor" | "medico" | "geral";
-  profissional_id: string | null; funcoes: string[]; assinatura: string | null; ordem: number; ativo: boolean;
+  profissional_id: string | null; funcoes: string[]; assinatura: string | null; remetente: string | null; ordem: number; ativo: boolean;
 }
 export interface ConversaEmail {
   id: string; caixa_id: string; assunto: string | null; contato: string | null; previa: string | null;

@@ -149,7 +149,7 @@ function EditarCaixa({ c, equipe, acessos, aoFechar }: { c: CaixaEmail; equipe: 
   async function salvar() {
     setErro(""); setSalvando(true);
     const { error } = await supabase.from("email_caixas").update({
-      nome: v.nome.trim(), descricao: (v.descricao ?? "").trim() || null, assinatura: (v.assinatura ?? "").trim() || null,
+      nome: v.nome.trim(), remetente: (v.remetente ?? "").trim() || null, descricao: (v.descricao ?? "").trim() || null, assinatura: (v.assinatura ?? "").trim() || null,
       funcoes: v.funcoes, profissional_id: v.profissional_id || null, ativo: v.ativo,
     }).eq("id", c.id);
     if (error) { setSalvando(false); return setErro(msgErro(error)); }
@@ -176,6 +176,7 @@ function EditarCaixa({ c, equipe, acessos, aoFechar }: { c: CaixaEmail; equipe: 
       <div className="grade g2">
         <Campo rotulo="Nome da caixa"><input value={v.nome} onChange={(e) => setV({ ...v, nome: e.target.value })} /></Campo>
         <Campo rotulo="Para que serve"><input value={v.descricao ?? ""} onChange={(e) => setV({ ...v, descricao: e.target.value })} /></Campo>
+        <Campo rotulo="Nome que quem recebe vê"><input value={v.remetente ?? ""} onChange={(e) => setV({ ...v, remetente: e.target.value })} placeholder={`Consumed Clínica de Olhos – ${v.nome}`} /></Campo>
         {v.tipo === "medico" && (
           <Campo rotulo="Médico dono da caixa">
             <select value={v.profissional_id ?? ""} onChange={(e) => setV({ ...v, profissional_id: e.target.value || null })}>
