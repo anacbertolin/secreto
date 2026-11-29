@@ -2051,3 +2051,5 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   o banco ainda aceitava, mas as funções Edge que conferem a sessão (`auth.getUser`, ex.: enviar e-mail) recusavam com
   "Sessão inválida". Descoberto no 1º teste de resposta de e-mail da dona (Auth: "Session not found").
 - (29/11) Teste em homologação: DPS chega ao sistema nacional; ajustes do layout novo (IBS/CBS: CST 200, cClassTrib 200029, cIndOp 030101, indFinal, indDest, finNFSe). Falta resolver a recusa E0713 (o Focus parece mandar dado de Simples Nacional: conferir o regime da empresa no painel do Focus). Migração 0221: interno.focus_config.dps_extra (ajustar campos sem republicar).
+- (29/11) **Teste completo OK:** e-mail enviado para financeiro@ caiu na caixa Financeiro; a resposta pelo sistema saiu
+  como "Financeiro <financeiro@cmdolhos.com.br>", registrada como enviada pela Ana Bertolin. E-mail em uso.
