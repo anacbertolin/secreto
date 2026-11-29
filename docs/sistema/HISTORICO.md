@@ -2033,3 +2033,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   continuam iguais); se o texto vier já assinado, não repete.
 - Tela: balões enviados a partir de 29/11 14:03 UTC mostram a assinatura em negrito no topo, igual o paciente vê
   (`ASSINATURA_DESDE` em `app/src/pages/WhatsApp.tsx`).
+- (29/11) Token do Focus colado (produção, aceito). Diagnóstico: Focus ainda com 0 notas recebidas para o CNPJ (primeira captura na Sefaz pode demorar). Função focus-nfe v2 com acao "diagnostico".
