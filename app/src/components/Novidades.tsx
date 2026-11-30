@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_notas_todas_luciano_soraline", // 30/11/2026, pedido da dona/Dr. Gelson: Luciano e Soraline emitem todas as notas
+    para: (eu) => !!eu?.altera_notas && eu?.funcao !== "admin" && eu?.funcao !== "medico",
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: você pode emitir todas as notas fiscais pelo sistema.</b> Nota de serviço (consulta, exame, cirurgia, empresa/convênio
+      com retenção): <b>🧾 Notas fiscais → ➕ Nova nota</b> (ao digitar o CNPJ, a empresa vem sozinha da Receita). Nota da lente: <b>💳 Vendas da orientação</b>
+      → venda “só a lente” → <b>🧾 Nota da lente</b> (nº de série e validade da caixa). Você também pode <b>cancelar</b> e <b>🔁 substituir</b> notas
+      (abra a nota na lista). Não use mais o Invistto nem o portal da prefeitura.
+    </>,
+  },
+  {
     id: "novidade_nota_lente", // 30/11/2026, dona/Dr. Gelson liberaram a NF-e de lente
     para: (eu) => !!eu?.orientacao_cirurgica,
     texto: (nome) => <>
