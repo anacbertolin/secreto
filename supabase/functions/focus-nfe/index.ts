@@ -91,6 +91,15 @@ async function sincronizar(db: SupabaseClient) {
     const { data: sit } = await db.rpc("nota_recebida_guardar", { p_chave: p.chave, p_resumo: {}, p_xml: xml, p_cancelada: false });
     conta(String(sit));
   }
+  // chegaram já com mais de 10 dias: a Receita não aceita mais a ciência (rejeição 596) → "antiga" (0241)
+  const { data: antigas } = await db.from("notas_recebidas").select("chave, emitida_em, recebida_em").eq("situacao", "aguardando_xml");
+  const velhas = (antigas ?? []).filter((n) => n.emitida_em && new Date(n.recebida_em).getTime() - new Date(n.emitida_em).getTime() > 10 * 86400_000).map((n) => n.chave);
+  if (velhas.length) {
+    await db.from("notas_recebidas").update({ situacao: "antiga",
+      motivo: "Nota antiga: a Receita só libera o arquivo até 10 dias depois da emissão. Se precisar dela no estoque, importe o XML enviado pelo fornecedor." })
+      .in("chave", velhas);
+    contagem.antiga = velhas.length;
+  }
   await db.rpc("focus_config_gravar", { p: { ultima_sinc: new Date().toISOString(), ultimo_erro: null } });
   return { ok: true, versao, ...contagem };
 }
