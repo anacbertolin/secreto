@@ -105,6 +105,31 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     setFaltavaNoCadastro(!data.cep || !data.logradouro || !data.telefone);
     if (data.cep) void buscarCEP(data.cep, false);
   }
+  // CNPJ → razão social e endereço pelo cadastro público da Receita (BrasilAPI, grátis) — pedido da dona, 30/11/2026
+  const [cnpjInfo, setCnpjInfo] = useState<{ tipo: "ok" | "alerta" | "erro"; texto: string } | null>(null);
+  async function buscarCNPJ(texto: string) {
+    const c = soNumeros(texto);
+    if (c.length !== 14) { setCnpjInfo(null); return; }
+    setCnpjInfo({ tipo: "ok", texto: "Buscando a empresa na Receita…" });
+    try {
+      const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
+      if (!r.ok) { setCnpjInfo({ tipo: "erro", texto: r.status === 404 ? "CNPJ não encontrado na Receita. Confira os números." : "Não consegui consultar a Receita agora; preencha o nome à mão." }); return; }
+      const j = await r.json();
+      const nome = String(j.razao_social ?? "").trim();
+      setF((x) => ({ ...x, nome: nome || x.nome, email: x.email || String(j.email ?? "").toLowerCase() }));
+      if (j.cep) {
+        const tel = String(j.ddd_telefone_1 ?? "").replace(/\D/g, "");
+        const rua = [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(" ").trim();
+        setEnd((x) => ({ ...x, tel: x.tel || tel, cep: String(j.cep), logradouro: rua || x.logradouro, numero: String(j.numero ?? "") || x.numero,
+          complemento: String(j.complemento ?? "") || x.complemento, bairro: String(j.bairro ?? "") || x.bairro,
+          cidade: String(j.municipio ?? "") || x.cidade, uf: String(j.uf ?? "") || x.uf, ibge: j.codigo_municipio_ibge ? String(j.codigo_municipio_ibge) : x.ibge }));
+      }
+      const sit = String(j.descricao_situacao_cadastral ?? "").toUpperCase();
+      setCnpjInfo(sit && sit !== "ATIVA"
+        ? { tipo: "alerta", texto: `⚠️ Atenção: na Receita esta empresa está "${sit}". Confirme antes de emitir a nota.` }
+        : { tipo: "ok", texto: `✔ Empresa encontrada na Receita: ${nome}${j.municipio ? ` (${j.municipio}/${j.uf})` : ""}.` });
+    } catch { setCnpjInfo({ tipo: "erro", texto: "Não consegui consultar a Receita agora; preencha o nome à mão." }); }
+  }
   const [existente, setExistente] = useState<NotaFiscal | null>(null);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -223,12 +248,13 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           )}
           <div className="grade g3">
             <Campo rotulo="Nome de quem recebe a nota" className="span2"><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
-            <Campo rotulo="CPF ou CNPJ"><input inputMode="numeric" value={f.doc} onChange={(e) => setF({ ...f, doc: fmtDocumento(e.target.value) })} /></Campo>
+            <Campo rotulo="CPF ou CNPJ"><input inputMode="numeric" value={f.doc} onChange={(e) => { setF({ ...f, doc: fmtDocumento(e.target.value) }); void buscarCNPJ(e.target.value); }} /></Campo>
             {!nfe && <Campo rotulo="O que foi feito (aparece na nota)" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>}
             {nfe && <Campo rotulo="Lente (aparece na nota)" className="span2"><input value={lente.descricao} onChange={(e) => setLente({ ...lente, descricao: e.target.value })} /></Campo>}
             <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} placeholder="0,00" onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
             <Campo rotulo="E-mail para receber a nota (opcional)" className="span2"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
           </div>
+          {cnpjInfo && soNumeros(f.doc).length === 14 && <p className="pequeno" style={{ color: cnpjInfo.tipo === "ok" ? "var(--ok, #2e7d32)" : cnpjInfo.tipo === "alerta" ? "#b26a00" : "var(--perigo)" }}>{cnpjInfo.texto}</p>}
           {nfe && (
             <div className="painel" style={{ margin: "6px 0" }}>
               <b className="pequeno">🏷️ Dados da etiqueta da caixa da lente</b>

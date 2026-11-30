@@ -2246,3 +2246,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   substituida_por, chave_substituida, motivo; `nota_substituir`, `nota_marcar_substituida`) + notas-emitir v10 (chave da nota
   original + motivo; competência = a da original, regra E0059). Tela: botão na nota autorizada (Notas fiscais), corrige valor,
   descrição, nome, e-mail e retenção; CPF/CNPJ fixo. Testado em homologação. Prazos em docs/sistema/notas-fiscais.md.
+- (30/11) Nota fiscal: ao digitar um **CNPJ**, o sistema busca a razão social, o endereço e a situação na Receita (BrasilAPI, grátis) e avisa se a empresa não estiver ATIVA (EmitirNota.tsx). CPF continua pelo cadastro de pacientes (decisão da dona).
