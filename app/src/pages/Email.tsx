@@ -220,13 +220,13 @@ function Conversa(props: {
   useEffect(() => {
     supabase.rpc("email_caixas_destino").then(({ data }) => setDestinos((data ?? []) as { id: string; nome: string }[]));
   }, []);
-  async function mover(destino: string) {
-    if (!destino) return;
-    const alvo = destinos.find((d) => d.id === destino)?.nome ?? "outra caixa";
-    if (!confirm(`Mover este e-mail para ${alvo}? Os próximos e-mails antigos deste remetente também irão para lá.`)) return;
+  // "📤 Passar para outro setor" (0254): escolhe o setor, recado opcional e, se quiser, vale para os próximos do remetente
+  const [passar, setPassar] = useState(false);
+  async function mover(destino: string, aprender: boolean, nota: string) {
     setErro("");
-    const { error } = await supabase.rpc("email_mover", { p_conversa: c.id, p_caixa: destino });
+    const { error } = await supabase.rpc("email_mover", { p_conversa: c.id, p_caixa: destino, p_aprender: aprender, p_nota: nota || null });
     if (error) return setErro(msgErro(error));
+    setPassar(false);
     props.aoMudar();
     props.aoFechar?.();
   }
@@ -282,6 +282,8 @@ function Conversa(props: {
   const ultima = msgs?.[msgs.length - 1];
   return (
     <div>
+      {passar && <PassarSetor destinos={destinos.filter((d) => d.id !== c.caixa_id)} remetente={nomeContato(c.contato)}
+        sugerirRegra={!!c.origem} aoFechar={() => setPassar(false)} aoPassar={mover} />}
       <div className="linha entre" style={{ flexWrap: "wrap", gap: 6 }}>
         <h2 style={{ margin: 0 }}>{c.assunto || "(sem assunto)"}</h2>
         <div className="linha" style={{ gap: 4, flexWrap: "wrap" }}>
@@ -298,10 +300,7 @@ function Conversa(props: {
             try { await email("marcar_spam", { conversa_id: c.id }); props.aoMudar(); } catch (e) { setErro((e as Error).message); }
           }}>🚫 É spam</button>}
           {destinos.length > 0 && (
-            <select className="mini" value="" onChange={(e) => mover(e.target.value)} title="Caixa errada? Mova para a certa">
-              <option value="">↪ Mover para…</option>
-              {destinos.filter((d) => d.id !== c.caixa_id).map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
-            </select>
+            <button className="mini" onClick={() => setPassar(true)} title="Não é com você? Passe para o setor certo">📤 Passar para outro setor</button>
           )}
         </div>
       </div>
@@ -443,6 +442,44 @@ function CorpoHtml({ html, imagens }: { html: string; imagens: boolean }) {
     <iframe ref={ref} title="Conteúdo do e-mail" sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin" srcDoc={doc}
       style={{ width: "100%", height: altura, border: "1px solid var(--borda, #eee)", borderRadius: 6, background: "#fff" }}
       onLoad={() => { const h = ref.current?.contentDocument?.body?.scrollHeight; if (h) setAltura(Math.min(Math.max(h + 24, 120), 2000)); }} />
+  );
+}
+
+// ---------- "📤 Passar para outro setor" (0254) ----------
+function PassarSetor({ destinos, remetente, sugerirRegra, aoFechar, aoPassar }: {
+  destinos: { id: string; nome: string }[]; remetente: string; sugerirRegra: boolean;
+  aoFechar: () => void; aoPassar: (destino: string, aprender: boolean, nota: string) => Promise<void>;
+}) {
+  const [destino, setDestino] = useState("");
+  const [nota, setNota] = useState("");
+  const [aprender, setAprender] = useState(sugerirRegra);
+  const [indo, setIndo] = useState(false);
+  return (
+    <Modal titulo="📤 Passar para outro setor" aoFechar={() => !indo && aoFechar()}
+      rodape={<>
+        <button onClick={aoFechar} disabled={indo}>Cancelar</button>
+        <button className="primario" disabled={!destino || indo}
+          onClick={async () => { setIndo(true); await aoPassar(destino, aprender, nota.trim()); setIndo(false); }}>
+          {indo ? "Passando…" : "Passar"}
+        </button>
+      </>}>
+      <p className="muted pequeno" style={{ marginTop: 0 }}>
+        O e-mail sai desta caixa e aparece como novo na caixa escolhida. Quem responder, responde pelo endereço daquele setor.
+      </p>
+      <Campo rotulo="Para qual setor?">
+        <select value={destino} onChange={(e) => setDestino(e.target.value)}>
+          <option value="">Escolha…</option>
+          {destinos.map((d) => <option key={d.id} value={d.id}>{d.nome}</option>)}
+        </select>
+      </Campo>
+      <Campo rotulo="Recado para o setor (opcional)">
+        <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={200} placeholder="Ex.: é sobre o plano dos funcionários" />
+      </Campo>
+      <label className="linha" style={{ gap: 6, marginTop: 8 }}>
+        <input type="checkbox" checked={aprender} onChange={(e) => setAprender(e.target.checked)} />
+        <span>Os próximos e-mails de <b>{remetente}</b> também vão direto para esse setor</span>
+      </label>
+    </Modal>
   );
 }
 
