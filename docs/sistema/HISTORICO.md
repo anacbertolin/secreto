@@ -2281,3 +2281,5 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   setor (inclui a caixa ADM), um recado opcional e a opção "os próximos e-mails deste remetente também vão para lá" (marcada só
   quando o e-mail veio do Hotmail/Gmail/principal). O setor que recebe vê como novo. Substitui o antigo "↪ Mover para…", que
   sempre criava regra (podia mandar a Unimed inteira para o lugar errado por causa de um e-mail só).
+- (30/11) Texto do **aviso do endereço novo** trocado (pedido do Dr. Gelson): divulga só o e-mail principal
+  **consumedolhos@cmdolhos.com.br** ("as pessoas têm que conhecer o e-mail novo, não os de setores"). Aviso segue DESLIGADO.
