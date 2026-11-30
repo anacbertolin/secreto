@@ -2257,3 +2257,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   função `email` v10: o que chega só nele (sem setor junto) passa pela mesma separação automática (Triagem → setor, regras
   aprendidas), com origem "principal"; NÃO gera aviso de "mudamos de e-mail"; a checagem de golpe do Google continua valendo.
   Falta (no Google): criar o apelido consumedolhos@ na conta clinica@.
+- (30/11) **Nota da lente LIBERADA** (dona: "pode liberar a lente"; ICMS destacado, regime normal — confirmado pelo contador). `liberacao.nfe = true`. Aviso de novidade para a Orientação.

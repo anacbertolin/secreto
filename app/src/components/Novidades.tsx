@@ -8,6 +8,15 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_lente", // 30/11/2026, dona/Dr. Gelson liberaram a NF-e de lente
+    para: (eu) => !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: a nota da lente agora sai pelo sistema!</b> Em <b>Vendas da orientação</b>, na venda “só a lente”, clique em
+      <b> 🧾 Nota da lente</b>, digite o <b>nº de série</b> e a <b>validade</b> da caixa (e a fabricação, se tiver), confira o endereço do paciente e emita.
+      Não use mais o Invistto. Cirurgia particular (pacote) continua no botão <b>🧾 Nota</b> de sempre.
+    </>,
+  },
+  {
     id: "novidade_nota_fiscal_sistema", // 29/11/2026, pedido da dona/Dr. Gelson: notas pelo sistema a partir de 30/11
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>
