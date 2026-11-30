@@ -2287,3 +2287,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (30/11) **Rascunhos de e-mail** (pedido do Dr. Gelson; migração 0256, tabela `email_rascunhos`, RLS: só quem escreveu vê).
   O que a pessoa escreve fica salvo sozinho (1,5 s depois de parar de digitar e ao fechar); aba "📝 Rascunhos" em cada caixa;
   ao enviar, o rascunho some; botões "Fechar (fica em Rascunhos)" e "🗑️ Descartar". Anexos do computador não ficam no rascunho.
+- (30/11) **Imagens embutidas nos e-mails** (logos e ícones "cid:", ex.: Alcon): o corpo do e-mail agora mostra essas imagens (baixadas pelo anexo) e elas saem da lista de anexos. Antes apareciam como imagem quebrada + anexos i0.PNG, i1.PNG… (16 de 23 e-mails com HTML tinham isso).

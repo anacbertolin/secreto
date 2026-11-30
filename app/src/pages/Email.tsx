@@ -8,7 +8,7 @@ import { BotaoLigar } from "../components/Telefone";
 import { useTelefone, fmtNumeroTel } from "../lib/telefone";
 import { Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
 import {
-  email, enviarEmail, abrirAnexo, nomeContato, emailsDe,
+  email, enviarEmail, abrirAnexo, nomeContato, emailsDe, anexoComoDataUrl, imagensEmbutidas,
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
 } from "../lib/email";
 
@@ -389,6 +389,24 @@ function Mensagem(props: {
   const [aberta, setAberta] = useState(props.aberta);
   const [comImagens, setComImagens] = useState(false);
   const [verTexto, setVerTexto] = useState(!m.html);
+  // Imagens "grudadas" no e-mail (logos, ícones: cid:...): troca pelo arquivo de verdade e esconde da lista de anexos
+  const embutidas = useMemo(() => imagensEmbutidas(m.html, m.anexos), [m.html, m.anexos]);
+  const [htmlFinal, setHtmlFinal] = useState<string | null>(null);
+  useEffect(() => {
+    if (!aberta || !m.html || !embutidas.size || htmlFinal) return;
+    let vivo = true;
+    (async () => {
+      let h = m.html!;
+      for (const [cid, i] of embutidas) {
+        try {
+          const url = await anexoComoDataUrl(m.id, i);
+          h = h.split(`cid:${cid}`).join(url);
+        } catch { /* fica sem essa imagem */ }
+      }
+      if (vivo) setHtmlFinal(h);
+    })();
+    return () => { vivo = false; };
+  }, [aberta, m.id, m.html, embutidas, htmlFinal]);
   const [erro, setErro] = useState("");
   return (
     <div style={{ border: "1px solid var(--borda, #ddd)", borderRadius: 8, padding: 10, marginBottom: 10,
@@ -417,7 +435,7 @@ function Mensagem(props: {
                 {!comImagens && <button className="mini" onClick={() => setComImagens(true)}>Mostrar imagens</button>}
                 <button className="mini" onClick={() => setVerTexto(true)}>Ver só o texto</button>
               </div>
-              <CorpoHtml html={m.html} imagens={comImagens} />
+              <CorpoHtml html={htmlFinal ?? m.html} imagens={comImagens} />
             </>
           ) : (
             <>
@@ -425,9 +443,9 @@ function Mensagem(props: {
               <div style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: 8, fontSize: 16, lineHeight: 1.55, maxWidth: 900 }}>{m.texto}</div>
             </>
           )}
-          {m.anexos.length > 0 && (
+          {m.anexos.length > embutidas.size && (
             <div className="linha" style={{ gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-              {m.anexos.map((a, i) => (
+              {m.anexos.map((a, i) => [...embutidas.values()].includes(i) ? null : (
                 <button key={i} className="mini" onClick={() => abrirAnexo(m.id, i, a.nome).catch((e) => setErro((e as Error).message))}>
                   📎 {a.nome} <span className="muted">({Math.max(1, Math.round(a.tamanho / 1024))} KB)</span>
                 </button>
