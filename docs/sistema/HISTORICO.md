@@ -2199,6 +2199,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   só para quem escreveu nos últimos 60 dias; separação em lote por remetente (`email_triagem_remetentes` +
   `email_triagem_aplicar_regras`, que também roda a cada sincronização). A tarefa de hora em hora passou a rodar na própria
   sessão principal do e-mail (a sessão separada pedia autorização de ferramenta).
+<<<<<<< Updated upstream
 - (29/11) **Liberação por etapas das notas** (pedido da dona/Dr. Gelson, para começar 30/11). Migração 0240:
   `interno.focus_config.liberacao` {nfe, cnpj_todos}. Liberado: nota de serviço para CPF (Caixa, Vendas da orientação, avulsa).
   Bloqueado: nota da lente (NF-e) com aviso "em breve"; nota para CNPJ só Soraline/Luciano/Ana/Dr. Gelson e admin — os
@@ -2206,3 +2207,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Ligar lente: `update interno.focus_config set liberacao = liberacao || '{"nfe": true}' where id = 1;`
   Aviso de novidade para recepção e Orientação (notas pelo sistema; não usar mais portal/Invistto).
 - (29/11, noite) **Notas VALENDO**: ambiente de emissão passado para PRODUÇÃO por Claude a pedido, com a Ana Carolina ciente (30/11 a recepção começa). NFS-e série 1 a partir do DPS nº 1 (o portal usa série 70000); NF-e série 2 no painel do Focus; lente e CNPJ ainda travados (0240).
+=======
+
+## 30/11/2026 — E-mail: caixa ADM da Ana Carolina
+- Pedido da Ana Carolina: um e-mail dela no domínio novo, dentro do sistema. Escolheu **adm@cmdolhos.com.br** (apelido grátis
+  da conta clinica@, como os setores). Migração 0249: caixa "ADM (Ana Carolina)", só a administração vê; nome para quem recebe
+  "Ana Carolina – Consumed Clínica de Olhos"; assinatura com "Diretoria" e o logo. O diretoria@ segue só como conta de
+  administração do Google. Falta (no Google): criar o apelido adm@ na clinica@ e o "Enviar como".
+>>>>>>> Stashed changes
