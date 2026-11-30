@@ -159,6 +159,9 @@
   o Gmail antigos (consumedclinicadeolhos@hotmail.com / @gmail.com) serão esquecidos: só encaminham para o sistema (o Claude
   separa por setor) e o histórico é importado. Nada novo deve depender deles (ex.: a rotina de boletos que lê o Hotmail deve
   passar a ler a caixa Financeiro do sistema).
+  **E-mail principal (30/11): `consumedolhos@cmdolhos.com.br`** — apelido da conta clinica@ para divulgar (convênios,
+  credenciamento, fornecedores); o que chega nele é separado automaticamente por setor (migração 0253). Caixa pessoal da
+  Ana Carolina: `adm@` (só ela vê).
 - **Notas fiscais (plano aprovado pelo Dr. Gelson, 28/11/2026):** substituir o Invistto; entrada de notas de fornecedor
   automática no estoque e emissão automática de NFS-e (consulta/exame no caixa, cirurgia no "✔ Realizada", convênio mensal)
   e NF-e de lente. **Focus NFe aprovado pelo Dr. Gelson (28/11)**; notas de entrada chegam sozinhas (função `focus-nfe`, migração 0197) assim que o token for colado. Emitir: cada setor na sua tela; **alterar/cancelar nota: só Ana Carolina, Soraline, Luciano e Dr. Gelson** (Dr. Gelson, 28–29/11). Plano e pendências: `docs/sistema/notas-fiscais.md`.
