@@ -129,16 +129,16 @@ export default function Email() {
       )}
 
       {/* Lista: caixas + e-mails. Ao abrir um e-mail, ele ocupa a tela toda (pedido da dona, 29/11), com "← Voltar". */}
-      <div className="email-grade" style={{ display: "grid", gridTemplateColumns: aberta ? "1fr" : "minmax(170px, 240px) 1fr", gap: 12, alignItems: "start" }}>
+      <div className="email-grade" style={{ display: "grid", gridTemplateColumns: aberta ? "minmax(0, 1fr)" : "minmax(170px, 240px) minmax(0, 1fr)", gap: 12, alignItems: "start" }}>
         {/* Caixas */}
-        {!aberta && <div className="painel" style={{ padding: 8 }}>
+        {!aberta && <div className="painel" style={{ padding: 8, minWidth: 0 }}>
           {caixas.map((c) => {
             const ct = contagem[c.id];
             return (
               <button key={c.id} className={c.id === caixaId ? "primario" : "sutil"}
-                style={{ display: "flex", width: "100%", justifyContent: "space-between", marginBottom: 4, textAlign: "left" }}
+                style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 4, textAlign: "left", whiteSpace: "normal", height: "auto", minHeight: 36, lineHeight: 1.25 }}
                 onClick={() => { setCaixaId(c.id); setAberta(null); }} title={c.endereco}>
-                <span>{c.tipo === "medico" ? "🩺 " : c.tipo === "geral" ? "📁 " : c.tipo === "triagem" ? "🧺 " : "📥 "}{c.nome}</span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{c.tipo === "medico" ? "🩺 " : c.tipo === "geral" ? "📁 " : c.tipo === "triagem" ? "🧺 " : "📥 "}{c.nome}</span>
                 {!!ct?.nao_lidas && <b>{ct.nao_lidas}</b>}
               </button>
             );
@@ -146,7 +146,7 @@ export default function Email() {
         </div>}
 
         {/* Lista de conversas */}
-        {!aberta && <div className="painel" style={{ padding: 8 }}>
+        {!aberta && <div className="painel" style={{ padding: 8, minWidth: 0 }}>
           {caixa && <div className="muted pequeno" style={{ marginBottom: 6 }}>{caixa.endereco}{caixa.descricao ? ` · ${caixa.descricao}` : ""}</div>}
           <div className="linha" style={{ gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
             {(["entrada", "enviados", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
