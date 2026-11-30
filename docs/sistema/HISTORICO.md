@@ -2259,3 +2259,15 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Falta (no Google): criar o apelido consumedolhos@ na conta clinica@.
 - (30/11) **Nota da lente LIBERADA** (dona: "pode liberar a lente"; ICMS destacado, regime normal — confirmado pelo contador). `liberacao.nfe = true`. Aviso de novidade para a Orientação.
 - (30/11) Luciano e Soraline emitem **todas** as notas (pedido da dona): tela Vendas da orientação liberada para quem tem altera_notas (para a nota da lente); aviso de novidade para os dois.
+
+
+### 30/11/2026 — Central: na Pausa/Almoço as conversas ficam com a atendente (migração 0260)
+- Pedido da dona: ao pausar, os pacientes continuam na lista da atendente; se algum responder enquanto ela está fora, aquele
+  vai sozinho para a fila geral. Decisões (sugestões aceitas): quem já esperava resposta na hora da pausa vai direto para a
+  fila; a conversa que foi para uma colega **não volta** para a atendente original.
+- **Migração 0260** (aplicada): `central_mudar_status` só devolve as conversas cuja última mensagem é do paciente; gatilho novo
+  `devolve_pausa` em `whatsapp_mensagens` (roda antes do gatilho `fila`): mensagem recebida (não importada) numa conversa cuja
+  responsável está em Pausa/Almoço → tira a responsável e a conversa entra na fila.
+- Dicas dos botões e aviso ao pausar atualizados; aviso de novidade `novidade_pausa_mantem_conversas` para recepção/orientação.
+- Testado no banco real em transação desfeita (pausa devolve só a que esperava; resposta durante o almoço vai para a fila;
+  importada não mexe; com a colega disponível a conversa fica com ela; ao voltar, as que ficaram continuam com a atendente).
