@@ -52,7 +52,7 @@ function TabelaEquipe({ lista, aoEditar, aoAcesso }: { lista: Profissional[]; ao
                 {!p.agenda_recurso && p.sem_acesso && <> <Etiqueta cor="cinza">sem login</Etiqueta></>}
                 {p.especialidade && <div className="muted pequeno">{p.especialidade}</div>}</td>
               <td>{p.usuario ? <>👤 {p.usuario}</> : p.email ?? <span className="muted">— (sem login)</span>}</td>
-              <td>{p.agenda_recurso ? <span className="muted">—</span> : FUNCOES[p.funcao]}{p.orientacao_cirurgica && <div><Etiqueta cor="azul">Orientação cirúrgica</Etiqueta></div>}{p.caixa_conferir && <div><Etiqueta cor="amarelo">Confere o caixa</Etiqueta></div>}{p.caixa_aprovar && <div><Etiqueta cor="verde">Aprova o caixa</Etiqueta></div>}{p.caixa_recebe_entrega && <div><Etiqueta cor="amarelo">Recebe dinheiro do caixa</Etiqueta></div>}{p.atende_pacientes && p.funcao !== "medico" && <div><Etiqueta cor="roxo">Atende pacientes</Etiqueta></div>}{p.acesso_gestao && <div><Etiqueta cor="verde">Sócio (gestão)</Etiqueta></div>}</td>
+              <td>{p.agenda_recurso ? <span className="muted">—</span> : FUNCOES[p.funcao]}{p.orientacao_cirurgica && <div><Etiqueta cor="azul">Orientação cirúrgica</Etiqueta></div>}{p.caixa_conferir && <div><Etiqueta cor="amarelo">Confere o caixa</Etiqueta></div>}{p.caixa_aprovar && <div><Etiqueta cor="verde">Aprova o caixa</Etiqueta></div>}{p.caixa_recebe_entrega && <div><Etiqueta cor="amarelo">Recebe dinheiro do caixa</Etiqueta></div>}{p.atende_pacientes && p.funcao !== "medico" && <div><Etiqueta cor="roxo">Atende pacientes</Etiqueta></div>}{p.acesso_gestao && <div><Etiqueta cor="verde">{p.funcao === "medico" ? "Sócio (gestão)" : "Recepção e faturamento"}</Etiqueta></div>}</td>
               <td>{p.conselho && `${p.conselho} ${p.numero_conselho ?? ""}/${p.uf_conselho ?? ""}`}</td>
               <td style={{ textAlign: "right" }}>
                 <div className="linha" style={{ justifyContent: "flex-end" }}>
@@ -205,6 +205,12 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
           <label className="check inteiro">
             <input type="checkbox" checked={f.acesso_gestao as boolean} onChange={(e) => setF({ ...f, acesso_gestao: e.target.checked })} />
             <b>&nbsp;Sócio (acesso de gestão)&nbsp;</b>: além do consultório, vê faturamento, caixa, repasse, notas e relatórios (não é administração)
+          </label>
+        )}
+        {(f.funcao === "recepcao" || f.funcao === "faturamento") && (
+          <label className="check inteiro">
+            <input type="checkbox" checked={f.acesso_gestao as boolean} onChange={(e) => setF({ ...f, acesso_gestao: e.target.checked })} />
+            <b>&nbsp;Recepção e faturamento&nbsp;</b>: a pessoa trabalha nos dois setores e vê as telas dos dois (não é administração)
           </label>
         )}
         <label className="check inteiro">
