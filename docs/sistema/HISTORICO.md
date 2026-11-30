@@ -2284,6 +2284,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (30/11) Texto do **aviso do endereço novo** trocado (pedido do Dr. Gelson): divulga só o e-mail principal
   **consumedolhos@cmdolhos.com.br** ("as pessoas têm que conhecer o e-mail novo, não os de setores"). Aviso segue DESLIGADO.
 - (30/11) **Aviso do endereço novo LIGADO** (Dr. Gelson). Primeiros avisos saíram às 19h07 (Klini, Unimed, Hapvida, SEAMT). Filtro extra contra endereços de robô (0255).
+- (30/11) **Rascunhos de e-mail** (pedido do Dr. Gelson; migração 0256, tabela `email_rascunhos`, RLS: só quem escreveu vê).
+  O que a pessoa escreve fica salvo sozinho (1,5 s depois de parar de digitar e ao fechar); aba "📝 Rascunhos" em cada caixa;
+  ao enviar, o rascunho some; botões "Fechar (fica em Rascunhos)" e "🗑️ Descartar". Anexos do computador não ficam no rascunho.
+- (30/11) **Imagens embutidas nos e-mails** (logos e ícones "cid:", ex.: Alcon): o corpo do e-mail agora mostra essas imagens (baixadas pelo anexo) e elas saem da lista de anexos. Antes apareciam como imagem quebrada + anexos i0.PNG, i1.PNG… (16 de 23 e-mails com HTML tinham isso).
 
 ## 01/12/2026: Escala de folgas 5x2 (aba "Ponto eletrônico")
 - **Pedido da dona** (via aba DÚVIDAS, 30/11): escala de folgas 5x2 automática. Lei: **EC 141/2026** (fim da 6x1) e **Portaria MTE
