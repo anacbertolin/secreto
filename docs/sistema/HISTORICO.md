@@ -2212,3 +2212,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   da conta clinica@, como os setores). Migração 0249: caixa "ADM (Ana Carolina)", só a administração vê; nome para quem recebe
   "Ana Carolina – Consumed Clínica de Olhos"; assinatura com "Diretoria" e o logo. O diretoria@ segue só como conta de
   administração do Google. Falta (no Google): criar o apelido adm@ na clinica@ e o "Enviar como".
+- (30/11) **Sugestão de endereços ao escrever e-mail** (pedido do Dr. Gelson): nos campos Para/Cópia, ao digitar 2 letras do
+  nome ou do e-mail aparecem as pessoas que já trocaram e-mail com as caixas que a pessoa vê (função `email_contatos`, 0251,
+  respeita as regras de acesso). Clique, Enter ou Tab completa e já deixa a vírgula para o próximo.
