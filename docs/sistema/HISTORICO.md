@@ -2284,3 +2284,25 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (30/11) Texto do **aviso do endereço novo** trocado (pedido do Dr. Gelson): divulga só o e-mail principal
   **consumedolhos@cmdolhos.com.br** ("as pessoas têm que conhecer o e-mail novo, não os de setores"). Aviso segue DESLIGADO.
 - (30/11) **Aviso do endereço novo LIGADO** (Dr. Gelson). Primeiros avisos saíram às 19h07 (Klini, Unimed, Hapvida, SEAMT). Filtro extra contra endereços de robô (0255).
+
+## 01/12/2026: Escala de folgas 5x2 (aba "Ponto eletrônico")
+- **Pedido da dona** (via aba DÚVIDAS, 30/11): escala de folgas 5x2 automática. Lei: **EC 141/2026** (fim da 6x1) e **Portaria MTE
+  2.041/2026**: 42 h/semana e 2 descansos de 16/12/2026 a 15/12/2027; depois 40 h. Comunicado do contador (Antonio Micho) confere.
+- **Regras combinadas com a dona:** domingo folga de todos; seg–sex 8h–17h (1 h almoço), sábado 8h–12h; coordenadoras (Luana Silva,
+  Isabelle Cristina, Juliany) folga fixa sáb/dom; rodízio igual de sábado dentro do setor (sem coordenadoras); mínimo no sábado:
+  recepção principal 2, telefone 2, exames 1 (dona aceitou 1 "por enquanto"); quem trabalha no sábado folga: telefone sexta (as duas),
+  recepção e exames uma na quinta e outra na sexta; telefone: 2 pessoas das 9h às 18h todo dia (rodízio inclui a coordenadora);
+  **feriado:** clínica fechada, e se cair na folga de alguém NÃO há troca (decisão da dona; Portaria 2.041 não soma pagamento) — o sistema
+  nunca empurra folga para feriado de propósito. Demais (Alessandra, Andrea, Guilherme, Luana Rocha, Luciano, Maria Alice, Soraline,
+  Victoria): folga fixa sáb/dom. Quem monta: coordenadora; quem aprova: administração ou Luciano (`profissionais.escala_aprovar`).
+- **Cadastros novos:** Sara de Araújo (telefone, usuário `sara.araujo`; a senha temporária é gerada na tela Equipe) e Luana Rocha
+  (serviços gerais, `sem_acesso`, só para a escala).
+- **Migrações 0270/0271:** `escala_setores`, `escala_membros`, `escala_regras`, `feriados`, `escalas` (rascunho → enviada → aprovada),
+  `escala_dias`; RLS: funcionário vê só os próprios dias e só da escala aprovada; coordenadora vê/monta o setor dela; gestor tudo;
+  gravação só pelas funções `escala_salvar/enviar/aprovar/devolver`; auditoria em todas. Testado no banco com usuários simulados.
+- **Tela** `/escala` (menu 📆 Escala de folgas, todos menos médicos): Minha escala · Montar e aprovar (gera automático, ajusta célula a
+  célula, avisos de regra, imprime A4 deitado) · Setores, pessoas e feriados (só quem aprova). Lógica em `app/src/lib/escala.ts`
+  (rodízio pelo número da semana, então continua certo de um mês para o outro).
+- Feriados já cadastrados: nacionais 25/12/2026 e de 2027 + São Jorge (RJ). **Pendente com a dona:** feriados de Nova Iguaçu, Carnaval e
+  Corpus Christi (a clínica fecha?). Troca de folga e ligação com a agenda: só com autorização da dona.
+- Ponto: decisão e cotação em `docs/sistema/ponto-eletronico.md`.
