@@ -116,6 +116,20 @@ Deno.serve(async (req) => {
 
   let corpo: Json = {};
   try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo?.acao === "testar_nota") {
+    // Diagnóstico de uma nota parada "esperando o arquivo": mostra o que o Focus responde (sem o token)
+    const { data: cfg } = await db.rpc("focus_config_ler");
+    const token: string | null = cfg?.token ?? null;
+    if (!token) return resposta({ token: false });
+    let ch = String(corpo.chave ?? "");
+    if (!ch) { const { data: p1 } = await db.from("notas_recebidas").select("chave").eq("situacao", "aguardando_xml").order("emitida_em", { ascending: false }).limit(1); ch = p1?.[0]?.chave ?? ""; }
+    const out: Json = { chave_final: ch.slice(-6) };
+    const r1 = await focus(token, `/v2/nfes_recebidas/${ch}.json`); out.consulta = { status: r1.status, corpo: (await r1.text()).slice(0, 600) };
+    if (corpo.manifestar) { const r2 = await focus(token, `/v2/nfes_recebidas/${ch}/manifesto`, { method: "POST", body: JSON.stringify({ tipo: "ciencia" }) });
+      out.manifesto = { status: r2.status, corpo: (await r2.text()).slice(0, 600) }; }
+    const r3 = await focus(token, `/v2/nfes_recebidas/${ch}.xml`); out.xml = { status: r3.status, inicio: (await r3.text()).slice(0, 200) };
+    return resposta(out);
+  }
   if (corpo?.acao === "diagnostico") {
     // Só para conferir a ligação: devolve códigos e contagens, NUNCA o token
     const { data: cfg } = await db.rpc("focus_config_ler");
