@@ -2283,3 +2283,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   sempre criava regra (podia mandar a Unimed inteira para o lugar errado por causa de um e-mail só).
 - (30/11) Texto do **aviso do endereço novo** trocado (pedido do Dr. Gelson): divulga só o e-mail principal
   **consumedolhos@cmdolhos.com.br** ("as pessoas têm que conhecer o e-mail novo, não os de setores"). Aviso segue DESLIGADO.
+- (30/11) **Aviso do endereço novo LIGADO** (Dr. Gelson). Primeiros avisos saíram às 19h07 (Klini, Unimed, Hapvida, SEAMT). Filtro extra contra endereços de robô (0255).
