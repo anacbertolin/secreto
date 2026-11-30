@@ -131,6 +131,16 @@ export function lerValor(s: string): number | null {
   const v = Number(t);
   return Number.isFinite(v) ? n2(v) : null;
 }
+/** Campo de dinheiro com vírgula automática (pedido da recepção, 30/11): digitar 1 2 3 4 5 → "123,45".
+ *  Só números contam; os dois últimos são os centavos. */
+export function mascaraValor(v: string): string {
+  const so = String(v ?? "").replace(/\D/g, "");
+  const d = so.replace(/^0+/, "").slice(0, 13);
+  if (!d) return so ? "0,00" : ""; // digitou só zero: vale R$ 0,00 (ex.: gaveta vazia)
+  return (Number(d) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+/** Número → texto do campo de dinheiro ("1.234,50"); 0 vira vazio. */
+export const valorCampo = (n: number) => (n ? n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
 const pagoDe = (a: Atendimento) => n2(a.caixa_pagamentos.filter((p) => !p.cancelado).reduce((s, p) => s + Number(p.valor), 0));
 const saldoDe = (a: Atendimento) => (a.cancelado || a.cortesia ? 0 : n2(Number(a.valor) - pagoDe(a)));
 
@@ -311,7 +321,7 @@ function AbrirCaixa({ setor, aoFechar, aoSalvar }: { setor: Setor; aoFechar: () 
     <Modal titulo={`Abrir ${SETORES[setor].toLowerCase()}`} aoFechar={aoFechar} rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Abrir caixa</button></>}>
       <Aviso>{erro}</Aviso>
       <p>Quem abre o caixa fica registrada(o) como responsável do dia.</p>
-      <Campo rotulo="Fundo de troco (dinheiro que já está na gaveta)"><input inputMode="decimal" value={fundo} onChange={(e) => setFundo(e.target.value)} autoFocus /></Campo>
+      <Campo rotulo="Fundo de troco (dinheiro que já está na gaveta)"><input inputMode="decimal" value={fundo} onChange={(e) => setFundo(mascaraValor(e.target.value))} autoFocus /></Campo>
     </Modal>
   );
 }
@@ -656,7 +666,7 @@ function LinhasPagamento({ linhas, setLinhas }: { linhas: LinhaPag[]; setLinhas:
               {ORDEM_FORMAS.map((f) => <option key={f} value={f}>{FORMAS_CAIXA[f]}</option>)}
             </select>
           </Campo>
-          <Campo rotulo="Valor pago (R$)"><input inputMode="decimal" value={l.valor} onChange={(e) => muda(i, "valor", e.target.value)} /></Campo>
+          <Campo rotulo="Valor pago (R$)"><input inputMode="decimal" value={l.valor} onChange={(e) => muda(i, "valor", mascaraValor(e.target.value))} /></Campo>
           {l.forma === "credito_parcelado" ? (
             <Campo rotulo="Parcelas">
               <select value={l.parcelas} onChange={(e) => muda(i, "parcelas", e.target.value)}>{Array.from({ length: 23 }, (_, k) => k + 2).map((n) => <option key={n} value={n}>{n}x</option>)}</select>
@@ -718,7 +728,7 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
     setTabPreco(t);
     if (!cortesia && !valorManual && tabela.length) {
       const soma = somaTabela(itens, mapaDe(t));
-      mudaValor(soma ? soma.toFixed(2).replace(".", ",") : "");
+      mudaValor(soma ? valorCampo(soma) : "");
     }
   }
   const descricao = [
@@ -740,7 +750,7 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
     setItens(novos);
     if (!cortesia && !valorManual && precoDe.size) {
       const soma = somaTabela(novos);
-      mudaValor(soma ? soma.toFixed(2).replace(".", ",") : "");
+      mudaValor(soma ? valorCampo(soma) : "");
     }
   }
   const alternaItem = (i: string) => {
@@ -852,12 +862,12 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
         ) : (
           <>
             <Campo rotulo="Valor do atendimento (R$)">
-              <input inputMode="decimal" value={f.valor} onChange={(e) => { setValorManual(true); mudaValor(e.target.value); }} />
+              <input inputMode="decimal" value={f.valor} onChange={(e) => { setValorManual(true); mudaValor(mascaraValor(e.target.value)); }} />
               {itens.some((i) => precoDe.has(i)) && (
                 <span className="muted pequeno">
                   {tabPreco === "guia_rosa" ? "Tabela Guia Rosa" : "Tabela particular"}: {fmtMoeda(somaTabela(itens))}
                   {valorManual && somaTabela(itens) !== valor && (
-                    <> · <a href="#" onClick={(e) => { e.preventDefault(); setValorManual(false); mudaValor(somaTabela(itens).toFixed(2).replace(".", ",")); }}>usar este valor</a></>
+                    <> · <a href="#" onClick={(e) => { e.preventDefault(); setValorManual(false); mudaValor(valorCampo(somaTabela(itens))); }}>usar este valor</a></>
                   )}
                 </span>
               )}
@@ -878,7 +888,7 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
 
 function ReceberSaldo({ caixaId, at, aoFechar, aoSalvar }: { caixaId: string; at: Atendimento; aoFechar: () => void; aoSalvar: () => void }) {
   const saldo = saldoDe(at);
-  const [linhas, setLinhas] = useState<LinhaPag[]>([linhaVazia(String(saldo).replace(".", ","))]);
+  const [linhas, setLinhas] = useState<LinhaPag[]>([linhaVazia(valorCampo(saldo))]);
   const [erro, setErro] = useState("");
   async function salvar() {
     setErro("");
@@ -932,7 +942,7 @@ function IncluirNoAtendimento({ caixaId, at, aoFechar, aoSalvar }: { caixaId: st
     setItens(novos);
     if (!valorManual) {
       const soma = n2(novos.reduce((s, i) => s + (precoDe.get(i) ?? 0), 0));
-      mudaValor(soma ? soma.toFixed(2).replace(".", ",") : "");
+      mudaValor(soma ? valorCampo(soma) : "");
     }
   }
   const adicional = lerValor(valor) ?? 0;
@@ -981,7 +991,7 @@ function IncluirNoAtendimento({ caixaId, at, aoFechar, aoSalvar }: { caixaId: st
           );
         })}
         <Campo rotulo="Outro (se não estiver na lista — opcional)" className="inteiro"><input value={outros} onChange={(e) => setOutros(e.target.value)} /></Campo>
-        <Campo rotulo="Valor do que está sendo incluído (R$)"><input inputMode="decimal" value={valor} onChange={(e) => { setValorManual(true); mudaValor(e.target.value); }} /></Campo>
+        <Campo rotulo="Valor do que está sendo incluído (R$)"><input inputMode="decimal" value={valor} onChange={(e) => { setValorManual(true); mudaValor(mascaraValor(e.target.value)); }} /></Campo>
         <div className="pequeno" style={{ alignSelf: "end" }}>Novo total do paciente: <b>{fmtMoeda(n2(Number(at.valor) + adicional))}</b></div>
         <LinhasPagamento linhas={linhas} setLinhas={setLinhas} />
         <div className="inteiro">
@@ -1022,10 +1032,10 @@ function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFec
       <p>Use quando for levar dinheiro para o administrativo. O caixa continua aberto.</p>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
         <button type="button" className={deQue === "dia" ? "primario" : ""} onClick={() => setDeQue("dia")}>💵 Dinheiro do dia <span className="pequeno">({fmtMoeda(diaNaGaveta)} na gaveta)</span></button>
-        <button type="button" className={deQue === "fundo" ? "primario" : ""} onClick={() => { setDeQue("fundo"); if (!f.valor) setF({ ...f, valor: fundoNaGaveta.toFixed(2).replace(".", ",") }); }}>💰 Fundo de troco <span className="pequeno">({fmtMoeda(fundoNaGaveta)} na gaveta)</span></button>
+        <button type="button" className={deQue === "fundo" ? "primario" : ""} onClick={() => { setDeQue("fundo"); if (!f.valor) setF({ ...f, valor: valorCampo(fundoNaGaveta) }); }}>💰 Fundo de troco <span className="pequeno">({fmtMoeda(fundoNaGaveta)} na gaveta)</span></button>
       </div>
       <div className="grade g2">
-        <Campo rotulo="Quanto dinheiro você vai levar (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} autoFocus /></Campo>
+        <Campo rotulo="Quanto dinheiro você vai levar (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} autoFocus /></Campo>
         <Campo rotulo="Observação (opcional)"><input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Ex.: pagamento do laser" /></Campo>
       </div>
       <p className="pequeno muted">Depois de salvar, suba com o dinheiro. O Luciano, a Soraline ou a Andrea conferem e clicam em “Recebi”.</p>
@@ -1035,7 +1045,7 @@ function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFec
     <Modal titulo="Despesa paga com dinheiro do caixa" aoFechar={aoFechar} rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar</button></>}>
       <Aviso>{erro}</Aviso>
       <div className="grade g2">
-        <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} autoFocus /></Campo>
+        <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} autoFocus /></Campo>
         <Campo rotulo="Quem autorizou"><CampoSugestao chave="caixa.despesa_autorizou" value={f.autorizou} onChange={(v) => setF({ ...f, autorizou: v })} /></Campo>
         <Campo rotulo="Motivo" className="inteiro"><CampoSugestao chave="caixa.despesa_motivo" value={f.motivo} onChange={(v) => setF({ ...f, motivo: v })} placeholder="Ex.: compra de água, motoboy" /></Campo>
       </div>
@@ -1068,7 +1078,7 @@ function FecharCaixa({ cx, esperado, fundoNaGaveta, diaNaGaveta, porForma, falta
           <tr><td><b>Total que deve estar na gaveta</b></td><td style={num}><b>{fmtMoeda(esperado)}</b></td></tr>
         </tbody>
       </table>
-      <Campo rotulo="Dinheiro contado na gaveta (R$)"><input inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} autoFocus /></Campo>
+      <Campo rotulo="Dinheiro contado na gaveta (R$)"><input inputMode="decimal" value={contado} onChange={(e) => setContado(mascaraValor(e.target.value))} autoFocus /></Campo>
       {v !== null && <p>Diferença: <Diferenca v={n2(v - esperado)} /></p>}
       <Campo rotulo="Observação (opcional)"><input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: explicação de alguma diferença" /></Campo>
       <p className="pequeno muted">Cartões: confira com o relatório da maquininha. PIX: confira com o extrato do banco.</p>
@@ -1095,7 +1105,7 @@ function ConferirDinheiro({ cx, souQuemFechou, aoFechar, aoSalvar }: { cx: Caixa
           <tr><td>Quem fechou contou</td><td style={num}>{fmtMoeda(cx.contado_dinheiro)}</td></tr>
         </tbody>
       </table>
-      <Campo rotulo="Dinheiro que você recebeu e contou (R$)"><input inputMode="decimal" value={contado} onChange={(e) => setContado(e.target.value)} autoFocus /></Campo>
+      <Campo rotulo="Dinheiro que você recebeu e contou (R$)"><input inputMode="decimal" value={contado} onChange={(e) => setContado(mascaraValor(e.target.value))} autoFocus /></Campo>
       {v !== null && <p>Comparado com o que deveria ter: <Diferenca v={n2(v - Number(cx.esperado_dinheiro ?? 0))} />
         {cx.contado_dinheiro != null && Math.abs(v - Number(cx.contado_dinheiro)) >= 0.005 && <> · <b style={{ color: "#c62828" }}>diferente do que a recepção contou ({fmtMoeda(cx.contado_dinheiro)})</b></>}</p>}
       <Campo rotulo="Observação (opcional)"><input value={obs} onChange={(e) => setObs(e.target.value)} /></Campo>
