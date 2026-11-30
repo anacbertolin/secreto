@@ -43,6 +43,7 @@ interface Repasse {
   data_cirurgia: string | null; data_pagamento: string; valor_total: number; forma_pagamento: string; parcelas: number;
   realizada_em?: string | null; fora_clinica?: boolean; pagamentos?: PagamentoJson[] | null;
   imposto_pct: number; centro_cirurgico_pct: number; taxa_interna_pct: number; taxa_arredondamento: "truncar" | "arredondar";
+  lente_avulsa?: boolean;
   imposto_total: number; centro_cirurgico_total: number; taxa_interna_total: number; medico_total: number; custos_total: number;
   procedimento_id: string | null; regra: string; status: string; motivo_cancelamento: string | null; observacoes: string | null;
   pacientes?: { nome: string; nome_social: string | null; numero_prontuario: number } | null;
@@ -50,7 +51,7 @@ interface Repasse {
   repasse_parcelas?: Parcela[];
   repasse_custos?: Custo[];
 }
-interface Config extends RegrasRepasse { id: string }
+interface Config extends RegrasRepasse { id: string; imposto_lente_pct: number; imposto_lente_desde: string }
 /** venda registrada pela Orientação Cirúrgica (migração 0097) */
 export interface VendaOrientacao {
   id: string; numero: number; tipo: string; paciente_id: string; profissional_id: string; procedimento_id: string | null; procedimento: string;
@@ -217,12 +218,15 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
   // troca da lente simples por premium (regra do Dr. Gelson, 24/11): valor + (venda da premium − custo da simples); custo da lente = custo da premium
   const [extras, setExtras] = useState<LinhaPagamento[]>([]);
   const [premium, setPremium] = useState<{ id: string; acrescimo: number; linha: CustoEdit; indice: number } | null>(null);
+  // venda de lente separada (0243): imposto próprio (28%) — venda nova da Orientação tipo "lente" ou lente escolhida no catálogo
+  const [lenteAvulsa, setLenteAvulsa] = useState(false);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
   // Vindo de uma venda da Orientação Cirúrgica: preenche tudo (o Luciano confere)
   useEffect(() => {
     if (!venda) return;
+    setLenteAvulsa(venda.tipo === "lente" && new Date(venda.criado_em) >= new Date(base.cfg.imposto_lente_desde));
     if (venda.pacientes) setPac(venda.pacientes);
     const p = base.procedimentos.find((x) => x.id === venda.procedimento_id);
     const l = base.lentes.find((x) => x.id === venda.lente_id);
@@ -296,11 +300,12 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
   const valor = cobranca ? custosTotal : partes ? ("erro" in pag ? 0 : pag.valor_total) : numOuNulo(f.valor) ?? 0;
   const n = !cobranca && f.forma === "credito" && !partes ? Number(f.parcelas) : 1;
   const taxaPct = cobranca ? 0 : partes ? (taxaMisto === null || taxaMisto === undefined ? null : valor > 0 ? (taxaMisto * 100) / valor : 0) : taxaInternaPct(f.forma, n, base.taxas);
+  const impostoPct = lenteAvulsa && f.regra === "geral" ? Number(base.cfg.imposto_lente_pct) : Number(base.cfg.imposto_pct);
   const prev = useMemo(() => {
     if (cobranca || valor <= 0 || taxaPct === null) return null; // cobrança: não há divisão
-    const t = calcularRepasse(valor, base.cfg, taxaPct, custosTotal, f.regra, partes ? taxaMisto ?? 0 : undefined);
+    const t = calcularRepasse(valor, { ...base.cfg, imposto_pct: impostoPct }, taxaPct, custosTotal, f.regra, partes ? taxaMisto ?? 0 : undefined);
     return { ...t, medParc: partesPorParcela(t.medico, n) };
-  }, [cobranca, valor, n, taxaPct, base.cfg, custosTotal, f.regra, partes, taxaMisto]);
+  }, [cobranca, valor, n, taxaPct, base.cfg, custosTotal, f.regra, partes, taxaMisto, impostoPct]);
   // cada procedimento aparece UMA vez; o médico define a versão (exceções dele) — lib/repasse.ts
   const procsAtivos = base.procedimentos.filter((p) => p.ativo);
   const nomesProc = nomesProcedimentos(procsAtivos);
@@ -361,6 +366,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
     const l = base.lentes.find((x) => x.id === id);
     if (!l) return;
     setPremium(null);
+    setLenteAvulsa(true);
     setF((x) => ({ ...x, regra: "geral", procedimento_id: "", procedimento: `Lente ${l.descricao} (${l.codigo})`,
       valor: l.preco_venda ? String(l.preco_venda).replace(".", ",") : x.valor }));
     setCustos([{ tipo: "insumo", descricao: `Lente ${l.codigo} (custo de compra)`, valor: String(l.custo_compra ?? 0).replace(".", ","), favorecido_profissional_id: "", favorecido_nome: "" }]);
@@ -380,7 +386,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
     if (prev && prev.sobra < 0) return setErro("Imposto, taxa e custos passam do valor da cirurgia. Confira os valores.");
     setSalvando(true);
     const { data, error } = await supabase.rpc("repasse_lancar", { p: {
-      venda_id: venda?.id ?? null, conta_id: conta, paciente_id: pac?.id ?? null, profissional_id: f.profissional_id, procedimento_id: f.procedimento_id || null,
+      venda_id: venda?.id ?? null, lente_avulsa: lenteAvulsa, conta_id: conta, paciente_id: pac?.id ?? null, profissional_id: f.profissional_id, procedimento_id: f.procedimento_id || null,
       regra: f.regra, procedimento: f.procedimento.trim(), data_cirurgia: f.data_cirurgia || null, data_pagamento: f.data_pagamento, valor_total: valor,
       forma_pagamento: partes ? "misto" : f.forma, parcelas: partes && !("erro" in pag) ? pag.parcelas : n, pagamentos: partes,
       observacoes: f.observacoes.trim() || null,
@@ -476,7 +482,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
           <table className="tabela">
             <tbody>
               <tr><td>Valor total da venda</td><td style={num}>{fmtMoeda(valor)}</td></tr>
-              {f.regra === "geral" && <tr><td>Imposto ({pct(base.cfg.imposto_pct)} do total)</td><td style={num}>− {fmtMoeda(prev.imposto)}</td></tr>}
+              {f.regra === "geral" && <tr><td>{lenteAvulsa ? "Imposto da venda de lente" : "Imposto"} ({pct(impostoPct)} do total)</td><td style={num}>− {fmtMoeda(prev.imposto)}</td></tr>}
               {taxaPct! > 0 && <tr><td>Taxa do cartão ({partes ? "somada parte a parte" : `${pct(taxaPct!)} do total`}{!partes && f.forma === "credito" && n > 1 ? ", com antecipação" : ""})</td><td style={num}>− {fmtMoeda(prev.taxa)}</td></tr>}
               {custos.map((c, i) => <tr key={i}><td>{c.descricao || TIPOS_CUSTO[c.tipo]}{(() => { const q = custoDaClinica(c.tipo) ? "" : c.favorecido_profissional_id ? nomePor(base.medicos, c.favorecido_profissional_id) : c.favorecido_nome.trim(); return q && q !== c.descricao ? ` (${q})` : ""; })()}</td><td style={num}>− {fmtMoeda(custosNum[i] ?? 0)}</td></tr>)}
               {f.regra === "geral" ? <>
@@ -576,7 +582,7 @@ export function RepasseDetalhe() {
               <tr><td className="muted">Situação</td><td style={num} className="muted">{ps.every((p) => p.recebido_em) ? `pago em ${fmtData(ps[0]?.recebido_em)}` : "a receber"}</td></tr>
             </> : <>
             <tr><td>Valor da cirurgia · {descreverForma(r.forma_pagamento, r.parcelas, r.pagamentos)}</td><td style={num}><b>{fmtMoeda(r.valor_total)}</b></td></tr>
-            {(r.regra ?? "geral") === "geral" && <tr><td>Imposto ({pct(r.imposto_pct)} do total)</td><td style={num}>{fmtMoeda(r.imposto_total)}</td></tr>}
+            {(r.regra ?? "geral") === "geral" && <tr><td>{r.lente_avulsa ? "Imposto da venda de lente" : "Imposto"} ({pct(r.imposto_pct)} do total)</td><td style={num}>{fmtMoeda(r.imposto_total)}</td></tr>}
             {r.taxa_interna_pct > 0 && <tr><td>Taxa do cartão ({pct(r.taxa_interna_pct)} do total)</td><td style={num}>{fmtMoeda(r.taxa_interna_total)}</td></tr>}
             {cs.map((c) => <tr key={c.id}><td>{c.descricao}{favorecido(c) && <span className="muted"> · {favorecido(c)}</span>}</td><td style={num}>{fmtMoeda(c.valor)}</td></tr>)}
             {(r.regra ?? "geral") === "geral" && <>
@@ -820,7 +826,7 @@ function RelatorioMedicos({ medicos }: { medicos: Medico[] }) {
 
 // ------------------------------------------------------------------ regras e taxas
 function Regras({ cfg, taxas, aoMudar }: { cfg: Config; taxas: TaxaCartao[]; aoMudar: () => void }) {
-  const [c, setC] = useState({ imposto: String(cfg.imposto_pct).replace(".", ","), centro: String(cfg.centro_cirurgico_pct).replace(".", ","), arred: cfg.taxa_arredondamento });
+  const [c, setC] = useState({ lente: String(cfg.imposto_lente_pct).replace(".", ","), imposto: String(cfg.imposto_pct).replace(".", ","), centro: String(cfg.centro_cirurgico_pct).replace(".", ","), arred: cfg.taxa_arredondamento });
   const [t, setT] = useState<Record<string, { cartao: string; antecipacao: string }>>(
     Object.fromEntries(taxas.map((x) => [x.id, { cartao: String(x.taxa_cartao).replace(".", ","), antecipacao: String(x.taxa_antecipacao).replace(".", ",") }])),
   );
@@ -831,10 +837,10 @@ function Regras({ cfg, taxas, aoMudar }: { cfg: Config; taxas: TaxaCartao[]; aoM
 
   async function salvarRegras() {
     setErro(""); setOkMsg("");
-    const imp = numOuNulo(c.imposto), cc = numOuNulo(c.centro);
-    if (!valido(imp) || !valido(cc)) return setErro("Porcentagens devem ficar entre 0 e 100.");
+    const imp = numOuNulo(c.imposto), cc = numOuNulo(c.centro), il = numOuNulo(c.lente);
+    if (!valido(imp) || !valido(cc) || !valido(il)) return setErro("Porcentagens devem ficar entre 0 e 100.");
     if (!confirm("As novas porcentagens valem só para os repasses lançados daqui para a frente. Os já lançados não mudam. Confirmar?")) return;
-    const { error } = await supabase.from("repasse_config").update({ imposto_pct: imp, centro_cirurgico_pct: cc, taxa_arredondamento: c.arred }).eq("id", cfg.id);
+    const { error } = await supabase.from("repasse_config").update({ imposto_pct: imp, imposto_lente_pct: il, centro_cirurgico_pct: cc, taxa_arredondamento: c.arred }).eq("id", cfg.id);
     if (error) return setErro(msgErro(error));
     setOkMsg("Regras salvas."); aoMudar();
   }
@@ -874,6 +880,7 @@ function Regras({ cfg, taxas, aoMudar }: { cfg: Config; taxas: TaxaCartao[]; aoM
         <p className="muted pequeno">Vale para todos os médicos e cirurgias (a refrativa não tem custos: a sala o paciente paga fora). Cada parte é dividida igualmente entre as parcelas (sobra de centavos na última). O médico recebe conforme cada parcela entra.</p>
         <div className="grade g3" style={{ maxWidth: 640 }}>
           <Campo rotulo="Imposto (%)"><input inputMode="decimal" value={c.imposto} onChange={(e) => setC({ ...c, imposto: e.target.value })} /></Campo>
+          <Campo rotulo="Imposto da venda de lente separada (%)"><input inputMode="decimal" value={c.lente} onChange={(e) => setC({ ...c, lente: e.target.value })} /></Campo>
           <Campo rotulo="Clínica (% dos honorários)"><input inputMode="decimal" value={c.centro} onChange={(e) => setC({ ...c, centro: e.target.value })} /></Campo>
           <Campo rotulo="Centavos da taxa interna">
             <select value={c.arred} onChange={(e) => setC({ ...c, arred: e.target.value as Config["taxa_arredondamento"] })}>
