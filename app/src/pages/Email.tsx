@@ -446,6 +446,62 @@ function CorpoHtml({ html, imagens }: { html: string; imagens: boolean }) {
   );
 }
 
+// ---------- Sugestão de endereços (0251, pedido do Dr. Gelson): quem já trocou e-mail com as caixas que a pessoa vê ----------
+interface Contato { nome: string | null; email: string; vezes: number }
+let contatosCache: Promise<Contato[]> | null = null;
+function carregarContatos(): Promise<Contato[]> {
+  if (!contatosCache) {
+    contatosCache = Promise.resolve(supabase.rpc("email_contatos")).then(({ data }) => (data ?? []) as Contato[]).catch(() => []);
+    setTimeout(() => { contatosCache = null; }, 5 * 60_000); // recarrega depois de 5 min
+  }
+  return contatosCache;
+}
+const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+function CampoEnderecos({ valor, aoMudar, placeholder }: { valor: string; aoMudar: (v: string) => void; placeholder?: string }) {
+  const [contatos, setContatos] = useState<Contato[]>([]);
+  const [aberto, setAberto] = useState(false);
+  const [marcado, setMarcado] = useState(0);
+  useEffect(() => { carregarContatos().then(setContatos); }, []);
+  const partes = valor.split(",");
+  const termo = semAcento(partes[partes.length - 1].trim());
+  const jaTem = new Set(emailsDe(valor));
+  const sugestoes = termo.length < 2 ? [] : contatos.filter((c) => !jaTem.has(c.email) &&
+    (semAcento(c.email).includes(termo) || semAcento(c.nome ?? "").split(/\s+/).some((p) => p.startsWith(termo)) || semAcento(c.nome ?? "").startsWith(termo))).slice(0, 8);
+  function escolher(c: Contato) {
+    const antes = partes.slice(0, -1).map((x) => x.trim()).filter(Boolean);
+    const novo = c.nome ? `${c.nome.replace(/[",<>]/g, "")} <${c.email}>` : c.email;
+    aoMudar([...antes, novo].join(", ") + ", ");
+    setAberto(false); setMarcado(0);
+  }
+  return (
+    <div style={{ position: "relative" }}>
+      <input value={valor} placeholder={placeholder} autoComplete="off"
+        onChange={(e) => { aoMudar(e.target.value); setAberto(true); setMarcado(0); }}
+        onFocus={() => setAberto(true)} onBlur={() => setTimeout(() => setAberto(false), 150)}
+        onKeyDown={(e) => {
+          if (!aberto || !sugestoes.length) return;
+          if (e.key === "ArrowDown") { e.preventDefault(); setMarcado((m) => Math.min(m + 1, sugestoes.length - 1)); }
+          else if (e.key === "ArrowUp") { e.preventDefault(); setMarcado((m) => Math.max(m - 1, 0)); }
+          else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); escolher(sugestoes[marcado]); }
+          else if (e.key === "Escape") setAberto(false);
+        }} />
+      {aberto && sugestoes.length > 0 && (
+        <div style={{ position: "absolute", zIndex: 20, left: 0, right: 0, top: "100%", background: "var(--fundo, #fff)",
+          border: "1px solid var(--borda, #ddd)", borderRadius: 6, boxShadow: "0 4px 12px rgba(0,0,0,.12)", maxHeight: 260, overflowY: "auto" }}>
+          {sugestoes.map((c, i) => (
+            <div key={c.email} onMouseDown={(e) => { e.preventDefault(); escolher(c); }} onMouseEnter={() => setMarcado(i)}
+              style={{ padding: "8px 10px", cursor: "pointer", background: i === marcado ? "var(--destaque-suave, #eef4ff)" : undefined }}>
+              <div style={{ fontWeight: 600 }}>{c.nome ?? c.email}</div>
+              {c.nome && <div className="muted pequeno">{c.email}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ---------- Escrever / responder / encaminhar ----------
 interface Rascunho {
   modo: "novo" | "responder" | "encaminhar"; caixa_id: string; conversa_id?: string; responde_a?: string;
@@ -493,8 +549,8 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
             {caixas.filter((c) => c.tipo !== "geral" && c.tipo !== "triagem").map((c) => <option key={c.id} value={c.id}>{c.nome} &lt;{c.endereco}&gt;</option>)}
           </select>
         </Campo>
-        <Campo rotulo="Para (separe vários com vírgula)"><input value={v.para} onChange={(e) => setV({ ...v, para: e.target.value })} placeholder="nome@exemplo.com" /></Campo>
-        <Campo rotulo="Cópia (cc)"><input value={v.cc} onChange={(e) => setV({ ...v, cc: e.target.value })} /></Campo>
+        <Campo rotulo="Para (separe vários com vírgula)"><CampoEnderecos valor={v.para} aoMudar={(para) => setV({ ...v, para })} placeholder="comece a digitar o nome ou o e-mail" /></Campo>
+        <Campo rotulo="Cópia (cc)"><CampoEnderecos valor={v.cc} aoMudar={(cc) => setV({ ...v, cc })} /></Campo>
         <Campo rotulo="Assunto"><input value={v.assunto} onChange={(e) => setV({ ...v, assunto: e.target.value })} /></Campo>
       </div>
       <Campo rotulo="Mensagem">
