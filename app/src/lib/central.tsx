@@ -10,8 +10,8 @@ export type StatusCentral = "disponivel" | "pausa" | "almoco";
 
 export const STATUS_CENTRAL: Record<StatusCentral, { rotulo: string; icone: string; cor: string; dica: string }> = {
   disponivel: { rotulo: "Disponível", icone: "🟢", cor: "#12b76a", dica: "Recebe ligações e conversas da fila" },
-  pausa: { rotulo: "Pausa", icone: "⏸️", cor: "#f79009", dica: "Café, banheiro, tarefa rápida. Suas conversas voltam para a fila" },
-  almoco: { rotulo: "Almoço", icone: "🍽️", cor: "#7a5af8", dica: "Suas conversas voltam para a fila" },
+  pausa: { rotulo: "Pausa", icone: "⏸️", cor: "#f79009", dica: "Café, banheiro, tarefa rápida. Suas conversas ficam com você; se o paciente responder, vai para a fila" },
+  almoco: { rotulo: "Almoço", icone: "🍽️", cor: "#7a5af8", dica: "Suas conversas ficam com você; se o paciente responder, vai para a fila" },
 };
 
 interface Ctx {
@@ -102,7 +102,7 @@ export function BotoesStatus() {
   async function clicar(s: StatusCentral) {
     if (s === c!.status) return;
     const n = await c!.mudar(s);
-    if (n != null && s !== "disponivel") setAviso(n > 0 ? `${n} conversa${n > 1 ? "s voltaram" : " voltou"} para a fila.` : "");
+    if (n != null && s !== "disponivel") setAviso(n > 0 ? `${n} conversa${n > 1 ? "s que esperavam resposta foram" : " que esperava resposta foi"} para a fila. As outras ficam com você.` : "Suas conversas ficam com você. Se um paciente responder, vai para a fila.");
     else setAviso("");
   }
   return (

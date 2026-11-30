@@ -8,6 +8,15 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_pausa_mantem_conversas", // 30/11/2026, pedido da dona (Central: pausa/almoço)
+    para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: na Pausa e no Almoço suas conversas agora ficam com você.</b> Se algum paciente seu
+      <b> responder enquanto você está fora</b>, só aquela conversa vai sozinha para a <b>fila</b> e uma colega atende.
+      As que estavam esperando resposta quando você saiu também vão para a fila. Ao voltar, clique em <b>🟢 Disponível</b>.
+    </>,
+  },
+  {
     id: "novidade_nota_fiscal_sistema", // 29/11/2026, pedido da dona/Dr. Gelson: notas pelo sistema a partir de 30/11
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>

@@ -425,7 +425,7 @@ function SeletorStatus() {
             <button key={s} onClick={async () => {
               setAberto(false);
               const n = await c.mudar(s);
-              setAviso(n && s !== "disponivel" ? `${n} conversa${n > 1 ? "s voltaram" : " voltou"} para a fila` : "");
+              setAviso(s === "disponivel" ? "" : n ? `${n} conversa${n > 1 ? "s que esperavam resposta foram" : " que esperava resposta foi"} para a fila; as outras ficam com você` : "Suas conversas ficam com você; se o paciente responder, vai para a fila");
               window.setTimeout(() => setAviso(""), 6000);
             }}>
               <span className="tel-bolinha" style={{ background: STATUS_CENTRAL[s].cor }} /> {STATUS_CENTRAL[s].rotulo}
