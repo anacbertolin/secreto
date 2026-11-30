@@ -636,3 +636,26 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 
 /* Agenda: paciente faturado (TISS conferido) fica sublinhado, como na Micrologos */
 .faturado { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+
+/* ---------- Escala de folgas (migração 0270) ---------- */
+.escala-grade-rolagem { overflow-x: auto; }
+.escala-grade { border-collapse: collapse; font-size: 0.78rem; }
+.escala-grade th, .escala-grade td { border: 1px solid var(--borda); padding: 2px; text-align: center; min-width: 38px; white-space: nowrap; }
+.escala-grade th { background: #f5f7f9; font-weight: 600; line-height: 1.15; }
+.escala-grade .escala-nome { text-align: left; padding: 2px 8px; min-width: 130px; position: sticky; left: 0; background: white; z-index: 1; }
+.escala-grade th.fds { background: #e9eef3; }
+.escala-grade .fer { background: #dbeafe; }
+.escala-grade td.folga { background: #dcfce7; font-weight: 600; }
+.escala-grade td.t2 { background: #fef3c7; }
+.escala-grade .escala-total td { font-weight: 600; background: #f5f7f9; }
+.escala-cel { border: none; background: transparent; padding: 1px 0; font-size: 0.76rem; width: 100%; min-width: 46px; cursor: pointer; }
+.so-imprimir { display: none; }
+@media print {
+  .so-imprimir { display: inline; }
+  @page { size: A4 landscape; margin: 8mm; }
+  .escala-folha { border: none; box-shadow: none; padding: 0; }
+  .escala-grade { font-size: 0.66rem; }
+  .escala-grade th, .escala-grade td { min-width: 0; padding: 1px; }
+  .escala-grade-rolagem { overflow: visible; }
+  .escala-grade td.folga, .escala-grade .fer, .escala-grade td.t2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

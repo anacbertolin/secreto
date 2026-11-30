@@ -23,6 +23,7 @@ import CirurgiasDia from "./pages/CirurgiasDia";
 import Caixa, { CaixaDetalhe, papelCaixa } from "./pages/Caixa";
 import Relatorios from "./pages/Relatorios";
 import Acessos from "./pages/Acessos";
+import Escala from "./pages/Escala";
 import { VerificarCodigo, AtivarDuasEtapas } from "./pages/DuasEtapas";
 import WhatsApp from "./pages/WhatsApp";
 import ImportarWhatsApp from "./pages/ImportarWhatsApp";
@@ -83,6 +84,8 @@ const MENU: ItemMenu[] = [
   // mapa com check de realizada (0158): orientação, faturamento, administração e os sócios (a tela confere o acesso)
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || !!eu?.acesso_gestao || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
   { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["enfermagem", "faturamento", "admin"] },
+  // Escala de folgas 5x2 (0270): todos veem a própria; coordenadoras montam; administração/Luciano aprovam
+  { para: "/escala", rotulo: "Escala de folgas", icone: "📆", ve: (eu) => !!eu && eu.funcao !== "medico" },
   { para: "/relatorios", rotulo: "Relatórios", icone: "📊", funcoes: ["medico", "faturamento", "admin"] },
   { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["admin", "medico"] },
   { para: "/acessos", rotulo: "Acessos ao prontuário", icone: "🔍", funcoes: ["admin"] },
@@ -240,6 +243,7 @@ export default function App() {
             ? <NotasFiscais /> : <div className="painel vazio">Você não tem acesso a esta área.</div>}</Protegida>} />
           <Route path="/repasse/:id" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseDetalhe /></Protegida>} />
           <Route path="/relatorios" element={<Relatorios />} />
+          <Route path="/escala" element={<Escala />} />
           <Route path="/acessos" element={<Protegida funcoes={["admin"]}><Acessos /></Protegida>} />
           <Route path="/whatsapp" element={<Protegida funcoes={["medico", "enfermagem", "recepcao", "admin", "faturamento"]}><WhatsApp key="clinica" /></Protegida>} />
           {/* Orientação cirúrgica: mesma tela da Central, sempre no número da orientação (pedido da dona, 23/11) */}

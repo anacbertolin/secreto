@@ -34,6 +34,8 @@ export interface Profissional {
   agenda_recurso?: boolean;
   /** Cadastro ativo sem login: colunas de setor e médico de fora (migração 0152) */
   sem_acesso?: boolean;
+  /** Aprova a escala de folgas (migração 0270: Luciano; administração sempre aprova) */
+  escala_aprovar?: boolean;
 }
 
 interface Ctx {
