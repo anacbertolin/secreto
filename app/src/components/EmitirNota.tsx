@@ -80,6 +80,10 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [impostos, setImpostos] = useState<{ icms_aliquota?: number; fcp_percentual?: number } | null>(null);
   // liberação por etapas (0240): lente bloqueada até liberar; CNPJ só Soraline/Luciano/administração
   const [libera, setLibera] = useState<{ nfe: boolean; cnpj: boolean } | null>(null);
+  // trava de nota repetida (0244): mostra as notas recentes deste CPF/CNPJ antes de emitir
+  const [recentes, setRecentes] = useState<{ numero_nfse: string | null; valor: number; descricao: string; criado_em: string }[]>([]);
+  const [podeConfirmar, setPodeConfirmar] = useState(false);
+  const [confirmarRepetida, setConfirmarRepetida] = useState(false);
   const [faltavaNoCadastro, setFaltavaNoCadastro] = useState(false);
 
   // CEP → rua, bairro, cidade e o código IBGE da cidade (a nota nacional exige o código)
@@ -141,6 +145,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       const d = data as { ambiente?: string; nfe_impostos?: { icms_aliquota?: number; fcp_percentual?: number }; libera_nfe?: boolean; pode_cnpj?: boolean } | null;
       setAmb(d?.ambiente ?? ""); setImpostos(d?.nfe_impostos ?? null);
       setLibera({ nfe: !!d?.libera_nfe, cnpj: !!d?.pode_cnpj });
+      setPodeConfirmar(!!(d as { altera?: boolean } | null)?.altera);
     });
     if (nfe && props.lenteId) {
       void supabase.rpc("orientacao_lentes").then(({ data }) => {
@@ -162,6 +167,15 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const doc = soNumeros(f.doc);
   const valor = Number(soNumeros(f.valor)) / 100;
   const ehEmpresa = doc.length === 14;
+  useEffect(() => {
+    if (doc.length !== 11 && doc.length !== 14) { setRecentes([]); return; }
+    const desde = new Date(Date.now() - 7 * 86400_000).toISOString();
+    void supabase.from("notas_fiscais").select("numero_nfse, valor, descricao, criado_em").eq("tomador_documento", doc)
+      .eq("tipo", nfe ? "nfe" : "nfse").in("status", ["processando", "autorizada"]).gte("criado_em", desde).order("criado_em", { ascending: false })
+      .then(({ data }) => setRecentes((data as typeof recentes) ?? []));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, nfe]);
+  const repetida = recentes.find((r) => Math.round(Number(r.valor) * 100) === Math.round(valor * 100));
   const bloqueioLente = nfe && libera !== null && !libera.nfe;
   const bloqueioCnpj = ehEmpresa && libera !== null && !libera.cnpj;
 
@@ -183,7 +197,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     }
     setEnviando(true);
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
-      tipo: nfe ? "nfe" : "nfse",
+      tipo: nfe ? "nfe" : "nfse", confirmar_duplicada: confirmarRepetida,
       itens: nfe ? [{ descricao: lente.descricao.trim(), codigo: lente.codigo.trim() || null, serie: lente.serie.trim() || null, lote: lente.lote.trim() || null,
         validade: lente.validade, fabricacao: lente.fabricacao || null, anvisa: lente.anvisa.trim() || null }] : null,
       origem: props.origem, origem_id: props.origemId ?? null, paciente_id: pac, tomador_documento: doc, tomador_nome: f.nome.trim(),
@@ -218,13 +232,25 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
       rodape={resultado || existente ? <button onClick={props.aoFechar}>Fechar</button> : <>
         <button onClick={props.aoFechar}>Cancelar</button>
-        <button className="primario" disabled={enviando || bloqueioLente || bloqueioCnpj} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
+        <button className="primario" disabled={enviando || bloqueioLente || bloqueioCnpj || (!!repetida && !confirmarRepetida)} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
       </>}>
       {amb === "homologacao" && <Aviso tipo="alerta">🧪 MODO DE TESTE: esta nota NÃO vale de verdade (ambiente de homologação). Serve para conferir.</Aviso>}
       <Aviso>{erro}</Aviso>
       {bloqueioLente && !existente && <Aviso tipo="alerta">🔒 <b>A nota da lente ainda não foi liberada no sistema — em breve.</b> Por enquanto não emita a nota da lente por aqui.</Aviso>}
       {bloqueioCnpj && !existente && !resultado && <Aviso tipo="alerta">⚠️ <b>Nota para empresa (CNPJ):</b> fale com a <b>Soraline</b> ou com o <b>Luciano</b> —
         eles sabem se a empresa retém impostos e emitem a nota. Para pessoa física, use o <b>CPF</b>.</Aviso>}
+      {!existente && !resultado && recentes.length > 0 && (
+        <Aviso tipo="alerta">
+          {repetida ? <>🛑 <b>Nota repetida?</b> Este {ehEmpresa ? "CNPJ" : "CPF"} já tem nota com o <b>mesmo valor</b> nos últimos 7 dias. Não emita de novo.</>
+            : <>⚠️ Este {ehEmpresa ? "CNPJ" : "CPF"} já tem nota nos últimos 7 dias — confira se não é o mesmo atendimento:</>}
+          <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>
+            {recentes.map((r, i) => <li key={i} className="pequeno">{r.numero_nfse ? `Nº ${r.numero_nfse}` : "processando"} · {new Date(r.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {fmtMoeda(Number(r.valor))} · {r.descricao}</li>)}
+          </ul>
+          {repetida && (podeConfirmar
+            ? <label className="check pequeno" style={{ marginTop: 6 }}><input type="checkbox" checked={confirmarRepetida} onChange={(e) => setConfirmarRepetida(e.target.checked)} /> É outro atendimento — emitir mesmo assim</label>
+            : <div className="pequeno" style={{ marginTop: 4 }}>Se for mesmo outro atendimento, peça à <b>Soraline</b> ou ao <b>Luciano</b>.</div>)}
+        </Aviso>
+      )}
       {existente && !resultado && (
         <div>
           <Aviso tipo="info">Este pagamento já tem nota fiscal.</Aviso>
