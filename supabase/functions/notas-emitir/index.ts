@@ -58,7 +58,7 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   const federais = r2(v * (CLINICA.pis + CLINICA.cofins) / 100);
   const dps: Json = {
     data_emissao: agoraSP(),
-    data_competencia: hojeSP(),
+    data_competencia: n._competencia ?? hojeSP(), // substituição: a mesma competência da nota original (regra E0059)
     serie_dps: n.serie_dps,
     numero_dps: n.numero_dps,
     emitente_dps: 1,
@@ -111,6 +111,12 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
     dps.bairro_tomador = String(e.bairro).slice(0, 60);
   }
   if (n.retem_federais) { dps.valor_irrf = Number(n.valor_irrf); dps.valor_csll = Number(n.valor_csrf); }
+  // substituição (0242): a nova nota leva a chave da nota errada; ao autorizar, a antiga vira "substituída"
+  if (n.chave_substituida) {
+    dps.chave_nfse_substituida = n.chave_substituida;
+    dps.codigo_justificativa_substituicao = n.motivo_substituicao_codigo ?? "99";
+    dps.motivo_substituicao = String(n.motivo_substituicao ?? "").slice(0, 255);
+  }
   // ajustes guardados no banco (interno.focus_config.dps_extra): valor null tira o campo; "__null__" envia null
   for (const [k, v] of Object.entries(extra ?? {})) { if (v === null) delete dps[k]; else if (v === "__null__") dps[k] = null; else dps[k] = v; }
   return dps;
@@ -271,11 +277,18 @@ async function emitir(db: SupabaseClient, cfg: Config, n: Json) {
     const { data: venda } = n.origem === "venda" && n.origem_id
       ? await db.from("orientacao_vendas").select("forma_pagamento, valor_total, pagamentos").eq("id", n.origem_id).maybeSingle() : { data: null };
     corpoNota = montarNfe(n, cfg, venda);
-  } else corpoNota = montarDps(n, cfg.dps_extra);
+  } else {
+    if (n.substitui_id) {
+      const { data: o } = await db.from("notas_fiscais").select("criado_em").eq("id", n.substitui_id).maybeSingle();
+      if (o?.criado_em) n._competencia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(o.criado_em));
+    }
+    corpoNota = montarDps(n, cfg.dps_extra);
+  }
   const r = await focus(cfg, n.ambiente, `${caminhoTipo(n)}?ref=${n.ref}`, { method: "POST", body: JSON.stringify(corpoNota) });
   const j = await r.json().catch(() => ({}));
   if (r.status === 202 || r.ok) {
     const st = await aplicarConsulta(db, n.id, j, n.tipo, n.ambiente);
+    if (st === "autorizada" && n.substitui_id) await db.rpc("nota_marcar_substituida", { p_nova: n.id });
     return { status: await talvezReenviarSemEndereco(db, cfg, n.id, st, errosTexto(j), n.tipo) };
   }
   if (r.status === 422 && /refer[eê]ncia/i.test(j?.mensagem ?? "")) {
@@ -291,6 +304,7 @@ async function consultar(db: SupabaseClient, cfg: Config, n: Json) {
   if (r.status === 404) return n.status;
   const j = await r.json().catch(() => ({}));
   const st = await aplicarConsulta(db, n.id, j, n.tipo, n.ambiente);
+  if (st === "autorizada" && n.substitui_id) await db.rpc("nota_marcar_substituida", { p_nova: n.id });
   return await talvezReenviarSemEndereco(db, cfg, n.id, st, errosTexto(j), n.tipo);
 }
 

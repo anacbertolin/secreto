@@ -146,3 +146,15 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | 9 | Com venda de lente com ICMS, a clínica precisa entregar todo mês o SPED Fiscal (EFD ICMS/IPI) no RJ | multa mensal por falta de entrega | perguntar ao contador se já entrega | aberto |
 | 10 | LC 224/2025 (+10% na presunção acima de R$ 5 mi/ano) — há decisões do TRF-3 suspendendo | pagar a mais ou a menos | saber o faturamento anual e se a clínica tem ação judicial | aberto |
 | 11 | Porte "Microempresa" no CNPJ (até R$ 360 mil/ano) | cadastro desatualizado | corrigir junto com a alteração do contrato | perguntado ao Júnior (29/11) |
+
+## Prazos de cancelamento e substituição (levantado em 30/11/2026)
+- **NFS-e (Nova Iguaçu, sistema nacional):** cancelar até **60 dias** depois da emissão (Diário Oficial de Nova Iguaçu,
+  28/08/2026, 2ª edição — trecho achado na busca; texto completo não lido porque o site da prefeitura não abre daqui → confirmar
+  com o Júnior). Substituir: prazo também definido pela prefeitura (o sistema nacional permite no máximo 2 anos); tratar como
+  o mesmo da cancelamento até confirmar. Fora do prazo: pedido de "análise fiscal" à prefeitura (erro E0822 avisa).
+  Se o tomador (convênio/empresa) já tiver confirmado a nota no sistema nacional, não dá mais para cancelar nem substituir.
+  Na substituição NÃO pode mudar a pessoa (CPF/CNPJ) nem a data de competência (fica a da nota original — erro E0059).
+- **NF-e (lente):** cancelar até **24 horas**; depois, carta de correção (até 30 dias, só dados que não mexem em valor,
+  imposto, quantidade ou CPF/CNPJ); erro de valor/pessoa → nota de devolução + nota nova.
+- **Botão "🔁 Substituir nota"** (migração 0242, notas-emitir v10): só Ana Carolina, Luciano, Soraline e Dr. Gelson; só NFS-e
+  autorizada. Testado em homologação em 30/11 (nota 8 substituiu a 5).
