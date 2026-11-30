@@ -158,3 +158,13 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
   imposto, quantidade ou CPF/CNPJ); erro de valor/pessoa → nota de devolução + nota nova.
 - **Botão "🔁 Substituir nota"** (migração 0242, notas-emitir v10): só Ana Carolina, Luciano, Soraline e Dr. Gelson; só NFS-e
   autorizada. Testado em homologação em 30/11 (nota 8 substituiu a 5).
+
+## Respostas do contador (Júnior, 30/11/2026) e análise do Claude
+1–2. Presunção usada: **8%** (IRPJ, serviço hospitalar). ⚠️ A clínica é Sociedade SIMPLES Ltda; a Lei 9.249/95 art. 15 §1º III "a"
+     (redação da Lei 11.727/2008) exige sociedade EMPRESÁRIA + normas ANVISA para 8%/12%. Risco de autuação (diferença p/ 32%
+     + multa 75% + juros, 5 anos). Recomendação: transformar em sociedade empresária já; confirmar que consultas ficam em 32%;
+     avaliar o passado com tributarista. O Resumo fiscal do sistema continua calculando 32% (o lado seguro) até a transformação.
+3. Respondeu sobre o regime (Lucro Presumido), não sobre o porte "Microempresa" no CNPJ → perguntar de novo.
+4. ICMS das notas antigas de lente: lançado por ajuste no SPED Fiscal (pago). Daqui para frente destacado na NF-e (já está). ✔
+5. SPED Fiscal: entregue. ✔
+6. Configuração da NF-e de lente (ICMS 20% + FECP 2%, CST 00, CFOP 5102, NCM 9021.39.20, série 2): confirmada. ✔
