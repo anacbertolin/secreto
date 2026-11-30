@@ -2258,3 +2258,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   aprendidas), com origem "principal"; NÃO gera aviso de "mudamos de e-mail"; a checagem de golpe do Google continua valendo.
   Falta (no Google): criar o apelido consumedolhos@ na conta clinica@.
 - (30/11) **Nota da lente LIBERADA** (dona: "pode liberar a lente"; ICMS destacado, regime normal — confirmado pelo contador). `liberacao.nfe = true`. Aviso de novidade para a Orientação.
+- (30/11) Luciano e Soraline emitem **todas** as notas (pedido da dona): tela Vendas da orientação liberada para quem tem altera_notas (para a nota da lente); aviso de novidade para os dois.
