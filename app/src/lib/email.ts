@@ -65,6 +65,38 @@ export async function abrirAnexo(mensagemId: string, indice: number, nome: strin
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+/** Baixa um anexo e devolve como "data:" (para mostrar imagens embutidas no corpo do e-mail). */
+export async function anexoComoDataUrl(mensagemId: string, indice: number): Promise<string> {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/email`, {
+    method: "POST", headers: { ...(await cabecalhos()), "Content-Type": "application/json" },
+    body: JSON.stringify({ acao: "anexo", mensagem_id: mensagemId, indice }),
+  });
+  if (!r.ok) throw new Error("imagem indisponível");
+  const blob = await r.blob();
+  return await new Promise<string>((ok, falha) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(String(fr.result)); fr.onerror = () => falha(fr.error);
+    fr.readAsDataURL(blob);
+  });
+}
+
+/** Imagens "grudadas" no e-mail (cid:...): qual anexo é cada uma. Pelo nome do arquivo, ex.: cid:filesQi0.PNG → i0.PNG. */
+export function imagensEmbutidas(html: string | null, anexos: AnexoEmail[]): Map<string, number> {
+  const mapa = new Map<string, number>();
+  if (!html || !/cid:/i.test(html)) return mapa;
+  const cids = new Set([...html.matchAll(/cid:([^"'\s>)]+)/gi)].map((x) => x[1]));
+  for (const cid of cids) {
+    const base = decodeURIComponent(cid).split("@")[0].toLowerCase();
+    const i = anexos.findIndex((a) => {
+      if (!/^image\//i.test(a.tipo) && !/\.(png|jpe?g|gif|bmp|webp)$/i.test(a.nome)) return false;
+      const nome = a.nome.toLowerCase(), semExt = nome.replace(/\.[^.]+$/, "");
+      return base === nome || base.endsWith(nome) || nome.startsWith(base) || base === semExt || base.endsWith(semExt);
+    });
+    if (i >= 0) mapa.set(cid, i);
+  }
+  return mapa;
+}
+
 /** Só o nome de "Fulano <fulano@x.com>" (ou o e-mail, se não tiver nome). */
 export function nomeContato(s: string | null): string {
   if (!s) return "—";
