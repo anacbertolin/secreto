@@ -307,7 +307,7 @@ function Conversa(props: {
       </div>
       {c.origem && (
         <div className="muted pequeno" style={{ marginTop: 4 }}>
-          📨 Veio do e-mail antigo ({c.origem === "hotmail" ? "Hotmail" : "Gmail"})
+          📨 {c.origem === "principal" ? "Chegou no e-mail principal (consumedolhos@)" : `Veio do e-mail antigo (${c.origem === "hotmail" ? "Hotmail" : "Gmail"})`}
           {c.triagem === "claude" ? " · separado pelo Claude" : c.triagem === "regra" ? " · separado pela regra aprendida" : c.triagem === "manual" ? " · movido por alguém da equipe" : " · aguardando separação"}
           {c.triagem_motivo ? ` — ${c.triagem_motivo}` : ""}
         </div>
