@@ -2241,3 +2241,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   os dados): conexões criptografadas, regras de acesso por função, atualização/revisão, cópias de segurança diárias,
   acompanhamento de uso indevido. Seção 3 e Anthropic (seção 5): leitura das conversas por IA para aprender as dúvidas
   comuns, com dados mascarados, sem responder pacientes. Data: 30/11/2026. (Avisar a aba "Proteção de dados (LGPD)".)
+- (30/11) **Notas de fornecedor antigas** (decisão da dona/Dr. Gelson: caminho 2). A Receita só aceita a ciência da operação até 10 dias após a emissão (rejeição 596, achada com a ação testar_nota da focus-nfe). Migração 0241: situação 'antiga' (51 notas de 31/08 a 02/10 saíram da lista de espera); focus-nfe v4 marca sozinha as que chegarem com mais de 10 dias. Se precisar de alguma no estoque: importar o XML do fornecedor. Não usar 'confirmação da operação' em lote.
