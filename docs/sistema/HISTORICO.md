@@ -2307,6 +2307,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - **Tela** `/escala` (menu 📆 Escala de folgas, todos menos médicos): Minha escala · Montar e aprovar (gera automático, ajusta célula a
   célula, avisos de regra, imprime A4 deitado) · Setores, pessoas e feriados (só quem aprova). Lógica em `app/src/lib/escala.ts`
   (rodízio pelo número da semana, então continua certo de um mês para o outro).
-- Feriados já cadastrados: nacionais 25/12/2026 e de 2027 + São Jorge (RJ). **Pendente com a dona:** feriados de Nova Iguaçu, Carnaval e
-  Corpus Christi (a clínica fecha?). Troca de folga e ligação com a agenda: só com autorização da dona.
+- Feriados cadastrados (pesquisa, 01/12): nacionais 25/12/2026 e de 2027; estaduais RJ: São Jorge 23/04 e **terça de Carnaval 09/02/2027**
+  (Lei estadual 5.243/2008); municipais Nova Iguaçu: **aniversário 15/01** (Lei 3.657/2005) e **Santo Antônio 13/06** (Lei 3.593/2004).
+  Segunda de Carnaval e Corpus Christi (27/05/2027) são ponto facultativo: NÃO cadastrados (clínica abre) — fonte só de sites de
+  calendário, conferir no Diário Oficial de Nova Iguaçu. Troca de folga e ligação com a agenda: só com autorização da dona.
+- Thiago = "Tiago Oliveira da Silva" (confirmado). Eveline, João Junior, Marcio e Rafael são prestadores de serviço: fora da escala.
 - Ponto: decisão e cotação em `docs/sistema/ponto-eletronico.md`.
