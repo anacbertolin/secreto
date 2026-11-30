@@ -2311,5 +2311,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (Lei estadual 5.243/2008); municipais Nova Iguaçu: **aniversário 15/01** (Lei 3.657/2005) e **Santo Antônio 13/06** (Lei 3.593/2004).
   Segunda de Carnaval e Corpus Christi (27/05/2027) são ponto facultativo: NÃO cadastrados (clínica abre) — fonte só de sites de
   calendário, conferir no Diário Oficial de Nova Iguaçu. Troca de folga e ligação com a agenda: só com autorização da dona.
+- (01/12) **Guilherme Pontes** passou para o setor **Exames** com folga fixa sáb/dom (papel "fixo": trabalha seg–sex, conta no mínimo do dia, fora do rodízio de sábado).
 - Thiago = "Tiago Oliveira da Silva" (confirmado). Eveline, João Junior, Marcio e Rafael são prestadores de serviço: fora da escala.
 - Ponto: decisão e cotação em `docs/sistema/ponto-eletronico.md`.
