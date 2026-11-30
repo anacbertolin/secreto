@@ -2215,3 +2215,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (30/11) **Sugestão de endereços ao escrever e-mail** (pedido do Dr. Gelson): nos campos Para/Cópia, ao digitar 2 letras do
   nome ou do e-mail aparecem as pessoas que já trocaram e-mail com as caixas que a pessoa vê (função `email_contatos`, 0251,
   respeita as regras de acesso). Clique, Enter ou Tab completa e já deixa a vírgula para o próximo.
+- (30/11) **Sugestões ao digitar no sistema todo — etapa 1** (pedido do Dr. Gelson). Componente `CampoSugestao` + função
+  `public.sugestoes(chave)` (0252, lista fechada, SECURITY INVOKER: cada pessoa só recebe valores de linhas que já pode ver).
+  Ligado em Caixa (cortesia, despesa), Faturamento (cancelamento, glosa, item sem cadastro), Repasse (procedimento, custos,
+  favorecido, fabricante da lente), Vendas (motivo), Estoque (descrição, fabricante, modelo, fornecedor), Cirurgias (sala,
+  equipe, lente), Cadastros (conselho, especialidade, plano, bloqueio) e Pacientes (profissão e endereço).
+  De propósito FORA (LGPD): prontuário, diagnóstico, CID, medicação, observações livres, nome/documento/contato de paciente,
+  valores, datas e buscas.

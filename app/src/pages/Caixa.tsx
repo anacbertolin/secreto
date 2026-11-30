@@ -2,6 +2,7 @@
 // Substitui a folha de papel. Funciona sozinho (nome do paciente digitado), sem depender da agenda/prontuário.
 // NÃO tem relação com o Repasse médico.
 // Caminho: aberto (recepção lança) → fechado (conta a gaveta) → conferido (telefone/WhatsApp) → aprovado (Luciano/Soraline).
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -845,8 +846,8 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
         </div>
         {cortesia ? (
           <>
-            <Campo rotulo="Motivo da cortesia"><input value={f.motivo} onChange={set("motivo")} placeholder="Ex.: retorno, funcionário, autorização do médico" /></Campo>
-            <Campo rotulo="Quem autorizou"><input value={f.autorizou} onChange={set("autorizou")} /></Campo>
+            <Campo rotulo="Motivo da cortesia"><CampoSugestao chave="caixa.motivo_cortesia" value={f.motivo} onChange={(v) => setF({ ...f, motivo: v })} placeholder="Ex.: retorno, funcionário, autorização do médico" /></Campo>
+            <Campo rotulo="Quem autorizou"><CampoSugestao chave="caixa.cortesia_autorizou" value={f.autorizou} onChange={(v) => setF({ ...f, autorizou: v })} /></Campo>
           </>
         ) : (
           <>
@@ -1035,8 +1036,8 @@ function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFec
       <Aviso>{erro}</Aviso>
       <div className="grade g2">
         <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: e.target.value })} autoFocus /></Campo>
-        <Campo rotulo="Quem autorizou"><input value={f.autorizou} onChange={(e) => setF({ ...f, autorizou: e.target.value })} /></Campo>
-        <Campo rotulo="Motivo" className="inteiro"><input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="Ex.: compra de água, motoboy" /></Campo>
+        <Campo rotulo="Quem autorizou"><CampoSugestao chave="caixa.despesa_autorizou" value={f.autorizou} onChange={(v) => setF({ ...f, autorizou: v })} /></Campo>
+        <Campo rotulo="Motivo" className="inteiro"><CampoSugestao chave="caixa.despesa_motivo" value={f.motivo} onChange={(v) => setF({ ...f, motivo: v })} placeholder="Ex.: compra de água, motoboy" /></Campo>
       </div>
     </Modal>
   );

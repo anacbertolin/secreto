@@ -1,3 +1,4 @@
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useState } from "react";
 import { conferirCarteirinha } from "../lib/carteirinha";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -162,7 +163,7 @@ export function PacienteEditar() {
           <Campo rotulo="RG"><input value={f.rg} onChange={set("rg")} /></Campo>
           <Campo rotulo="Cartão SUS (CNS)"><input value={f.cns} onChange={set("cns")} inputMode="numeric" /></Campo>
           <Campo rotulo="Nome da mãe" className="span2"><input value={f.nome_mae} onChange={set("nome_mae")} /></Campo>
-          <Campo rotulo="Profissão"><input value={f.profissao} onChange={set("profissao")} /></Campo>
+          <Campo rotulo="Profissão"><CampoSugestao chave="pacientes.profissao" value={f.profissao} onChange={(v) => setF({ ...f, profissao: v })} /></Campo>
           <Campo rotulo="Nº do prontuário no Micrologos"><input value={f.prontuario_anterior} onChange={set("prontuario_anterior")} /></Campo>
         </div>
       </div>
@@ -180,11 +181,11 @@ export function PacienteEditar() {
           </Campo>
           <Campo rotulo="E-mail" className="span2"><input type="email" value={f.email} onChange={set("email")} /></Campo>
           <Campo rotulo="CEP (preenche o endereço)"><input value={f.cep} onChange={set("cep")} onBlur={buscarCEP} inputMode="numeric" /></Campo>
-          <Campo rotulo="Rua / avenida" className="span2"><input value={f.logradouro} onChange={set("logradouro")} /></Campo>
+          <Campo rotulo="Rua / avenida" className="span2"><CampoSugestao chave="pacientes.logradouro" value={f.logradouro} onChange={(v) => setF({ ...f, logradouro: v })} /></Campo>
           <Campo rotulo="Número"><input value={f.numero} onChange={set("numero")} /></Campo>
           <Campo rotulo="Complemento"><input value={f.complemento} onChange={set("complemento")} /></Campo>
-          <Campo rotulo="Bairro"><input value={f.bairro} onChange={set("bairro")} /></Campo>
-          <Campo rotulo="Cidade"><input value={f.cidade} onChange={set("cidade")} /></Campo>
+          <Campo rotulo="Bairro"><CampoSugestao chave="pacientes.bairro" value={f.bairro} onChange={(v) => setF({ ...f, bairro: v })} /></Campo>
+          <Campo rotulo="Cidade"><CampoSugestao chave="pacientes.cidade" value={f.cidade} onChange={(v) => setF({ ...f, cidade: v })} /></Campo>
           <Campo rotulo="UF"><input value={f.uf} onChange={set("uf")} maxLength={2} /></Campo>
         </div>
       </div>

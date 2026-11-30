@@ -1,3 +1,4 @@
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth, type Profissional } from "../lib/auth";
@@ -158,13 +159,13 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
         </Campo>
         {clinico && (
           <>
-            <Campo rotulo="Conselho"><input value={f.conselho as string} onChange={set("conselho")} placeholder={f.funcao === "medico" ? "CRM" : "COREN"} /></Campo>
+            <Campo rotulo="Conselho"><CampoSugestao chave="cadastros.conselho" value={f.conselho as string} onChange={(v) => setF({ ...f, conselho: v })} placeholder={f.funcao === "medico" ? "CRM" : "COREN"} /></Campo>
             <Campo rotulo="Número"><input value={f.numero_conselho as string} onChange={set("numero_conselho")} /></Campo>
             <Campo rotulo="UF do conselho"><input value={f.uf_conselho as string} onChange={set("uf_conselho")} maxLength={2} placeholder="RJ" /></Campo>
             {f.funcao === "medico" && <Campo rotulo="RQE"><input value={f.rqe as string} onChange={set("rqe")} /></Campo>}
             {f.funcao === "medico" && <Campo rotulo="CBO (para as guias)"><input value={f.cbo as string} onChange={set("cbo")} placeholder="225265 (oftalmologista)" /></Campo>}
             {f.funcao === "medico" && <Campo rotulo="Nome nas guias / XML do convênio"><input value={nomeGuia} onChange={(e) => setNomeGuia(e.target.value)} placeholder="ex.: Gisele Moura Brasil" /></Campo>}
-            <Campo rotulo="Especialidade / área" className="inteiro"><input value={f.especialidade as string} onChange={set("especialidade")} placeholder="Ex.: Oftalmologia — Retina" /></Campo>
+            <Campo rotulo="Especialidade / área" className="inteiro"><CampoSugestao chave="cadastros.especialidade" value={f.especialidade as string} onChange={(v) => setF({ ...f, especialidade: v })} placeholder="Ex.: Oftalmologia — Retina" /></Campo>
             {f.funcao === "medico" && (
               <>
                 <div className="inteiro muted pequeno" style={{ marginTop: 4 }}>Para a <b>receita digital (Memed)</b> e o <b>XML dos convênios</b> (o CPF identifica o médico na guia): só a administração e o próprio médico veem estes dados.</div>
@@ -410,7 +411,7 @@ function PlanosConvenio({ convenio, aoFechar }: { convenio: { id: string; nome: 
       </table>
       {dados?.length === 0 && <p className="muted">Nenhum plano cadastrado. Sem planos, o paciente fica só com o convênio.</p>}
       <div className="linha" style={{ marginTop: 12 }}>
-        <input style={{ flex: 2, minWidth: 160 }} placeholder="Nome do plano (ex.: Enfermaria, Apartamento)" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} />
+        <div style={{ flex: 2, minWidth: 160 }}><CampoSugestao chave="cadastros.plano_nome" style={{ width: "100%" }} placeholder="Nome do plano (ex.: Enfermaria, Apartamento)" value={novo.nome} onChange={(v) => setNovo({ ...novo, nome: v })} /></div>
         <input style={{ flex: 1, minWidth: 100 }} placeholder="Código" value={novo.codigo} onChange={(e) => setNovo({ ...novo, codigo: e.target.value })} />
         <button className="primario" onClick={incluir}>Incluir</button>
       </div>
@@ -540,7 +541,7 @@ export function Horarios() {
         <div className="secao grade g4" style={{ marginTop: 14 }}>
           <Campo rotulo="Início"><input type="datetime-local" value={nb.inicio} onChange={(e) => setNb({ ...nb, inicio: e.target.value })} /></Campo>
           <Campo rotulo="Fim"><input type="datetime-local" value={nb.fim} onChange={(e) => setNb({ ...nb, fim: e.target.value })} /></Campo>
-          <Campo rotulo="Motivo"><input value={nb.motivo} onChange={(e) => setNb({ ...nb, motivo: e.target.value })} placeholder="Férias, congresso, feriado…" /></Campo>
+          <Campo rotulo="Motivo"><CampoSugestao chave="cadastros.bloqueio_motivo" value={nb.motivo} onChange={(v) => setNb({ ...nb, motivo: v })} placeholder="Férias, congresso, feriado…" /></Campo>
           <label className="check" style={{ alignSelf: "end", paddingBottom: 10 }}><input type="checkbox" checked={nb.todos} onChange={(e) => setNb({ ...nb, todos: e.target.checked })} /> Vale para todos os médicos</label>
           <div><button className="primario" onClick={addBloqueio}>Bloquear</button></div>
         </div>

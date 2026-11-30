@@ -1,4 +1,5 @@
 // Estoque de lentes intraoculares, medicamentos e materiais (migração 0024)
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
@@ -193,9 +194,9 @@ function EditarItem(props: { item: Partial<Item>; procs: Procedimento[]; soCodig
       <Aviso>{erro}</Aviso>
       <div className="grade g3">
         <Campo rotulo="Tipo"><select disabled={d} value={f.tipo} onChange={set("tipo")}>{Object.entries(TIPOS_ESTOQUE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Campo>
-        <Campo rotulo="Descrição" className="span2"><input disabled={d} value={f.descricao} onChange={set("descricao")} /></Campo>
-        <Campo rotulo="Fabricante"><input disabled={d} value={f.fabricante} onChange={set("fabricante")} /></Campo>
-        <Campo rotulo="Modelo"><input disabled={d} value={f.modelo} onChange={set("modelo")} /></Campo>
+        <Campo rotulo="Descrição" className="span2"><CampoSugestao chave="estoque.descricao" disabled={d} value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })} /></Campo>
+        <Campo rotulo="Fabricante"><CampoSugestao chave="estoque.fabricante" disabled={d} value={f.fabricante} onChange={(v) => setF({ ...f, fabricante: v })} /></Campo>
+        <Campo rotulo="Modelo"><CampoSugestao chave="estoque.modelo" disabled={d} value={f.modelo} onChange={(v) => setF({ ...f, modelo: v })} /></Campo>
         {f.tipo === "lio" && <Campo rotulo="Dioptria"><input disabled={d} inputMode="decimal" value={f.dioptria} onChange={set("dioptria")} /></Campo>}
         <Campo rotulo="Registro ANVISA"><input disabled={d} value={f.registro_anvisa} onChange={set("registro_anvisa")} /></Campo>
         <Campo rotulo="Estoque mínimo"><input disabled={d} inputMode="numeric" value={f.estoque_minimo} onChange={set("estoque_minimo")} /></Campo>
@@ -253,7 +254,7 @@ function EntradaLote(props: { itens: Item[]; aoFechar: () => void; aoSalvar: () 
         {item?.tipo === "lio"
           ? <Campo rotulo="Números de série (um por lente, separados por espaço ou vírgula)" className="inteiro"><textarea rows={2} value={f.series} onChange={set("series")} /></Campo>
           : <Campo rotulo="Quantidade"><input inputMode="numeric" value={f.quantidade} onChange={set("quantidade")} /></Campo>}
-        <Campo rotulo="Fornecedor"><input value={f.fornecedor} onChange={set("fornecedor")} /></Campo>
+        <Campo rotulo="Fornecedor"><CampoSugestao chave="estoque.fornecedor" value={f.fornecedor} onChange={(v) => setF({ ...f, fornecedor: v })} /></Campo>
         <Campo rotulo="Nota fiscal"><input value={f.nota_fiscal} onChange={set("nota_fiscal")} /></Campo>
         <Campo rotulo="Custo unitário (R$)"><input inputMode="decimal" value={f.custo_unitario} onChange={set("custo_unitario")} /></Campo>
         <label className="check"><input type="checkbox" checked={!!f.consignado} onChange={(e) => setF({ ...f, consignado: e.target.checked ? "1" : "" })} /> Lente/material em consignação</label>

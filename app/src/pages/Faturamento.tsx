@@ -1,3 +1,4 @@
+import { CampoSugestao } from "../components/CampoSugestao";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -469,7 +470,7 @@ function CancelarForm({ aoConfirmar }: { aoConfirmar: (motivo: string) => void }
   const [m, setM] = useState("");
   return (
     <div className="grade">
-      <Campo rotulo="Motivo do cancelamento"><input autoFocus value={m} onChange={(e) => setM(e.target.value)} placeholder="Ex.: atendimento não realizado; cobrança em duplicidade" /></Campo>
+      <Campo rotulo="Motivo do cancelamento"><CampoSugestao chave="faturamento.motivo_cancelamento" autoFocus value={m} onChange={setM} placeholder="Ex.: atendimento não realizado; cobrança em duplicidade" /></Campo>
       <div><button className="perigo" disabled={!m.trim()} onClick={() => aoConfirmar(m.trim())}>Cancelar conta</button></div>
     </div>
   );
@@ -530,7 +531,7 @@ function EditorGlosa({ i, aoSalvar }: { i: Item; aoSalvar: (c: Record<string, un
     <div className="secao grade g4" style={{ margin: 0 }}>
       <Campo rotulo="Valor glosado"><input value={f.glosa_valor} onChange={set("glosa_valor")} /></Campo>
       <Campo rotulo="Código da glosa (TISS)"><input value={f.glosa_codigo} onChange={set("glosa_codigo")} /></Campo>
-      <Campo rotulo="Motivo" className="span2"><input value={f.glosa_motivo} onChange={set("glosa_motivo")} /></Campo>
+      <Campo rotulo="Motivo" className="span2"><CampoSugestao chave="faturamento.glosa_motivo" value={f.glosa_motivo} onChange={(v) => setF({ ...f, glosa_motivo: v })} /></Campo>
       <Campo rotulo="Recurso (justificativa)" className="span2"><textarea rows={2} value={f.recurso_texto} onChange={set("recurso_texto")} /></Campo>
       <Campo rotulo="Recurso enviado em"><input type="date" value={f.recurso_enviado_em} onChange={set("recurso_enviado_em")} /></Campo>
       <Campo rotulo="Valor recuperado no recurso"><input value={f.recurso_valor_recuperado} onChange={set("recurso_valor_recuperado")} /></Campo>
@@ -577,7 +578,7 @@ function NovoItem({ conta, procs, aoFechar, aoSalvar }: { conta: Conta; procs: P
           <details><summary className="pequeno muted" style={{ cursor: "pointer" }}>Item sem cadastro (taxa, material avulso)</summary>
             <div className="grade g3" style={{ marginTop: 8 }}>
               <Campo rotulo="Código"><input value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })} /></Campo>
-              <Campo rotulo="Descrição" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
+              <Campo rotulo="Descrição" className="span2"><CampoSugestao chave="faturamento.item_descricao" value={f.descricao} onChange={(v) => setF({ ...f, descricao: v })} /></Campo>
             </div>
           </details>
         </div>

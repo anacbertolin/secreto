@@ -1,5 +1,6 @@
 // Vendas da Orientação Cirúrgica (migração 0097) — a Alessandra registra o que o paciente pagou (cirurgia ou lente);
 // o Luciano confere e lança no Repasse médico. Aqui só aparece o VALOR (sem custos nem divisão).
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -286,7 +287,7 @@ function FormVenda({ venda, base, aoFechar, aoSalvar }: {
       {cancelar && (
         <Modal titulo="Cancelar venda" aoFechar={() => setCancelar(false)}
           rodape={<><button onClick={() => setCancelar(false)}>Voltar</button><button className="perigo" disabled={!motivo.trim()} onClick={confirmarCancelamento}>Cancelar venda</button></>}>
-          <Campo rotulo="Motivo"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: paciente desistiu" /></Campo>
+          <Campo rotulo="Motivo"><CampoSugestao chave="vendas.motivo" autoFocus value={motivo} onChange={setMotivo} placeholder="ex.: paciente desistiu" /></Campo>
         </Modal>
       )}
     </Modal>
