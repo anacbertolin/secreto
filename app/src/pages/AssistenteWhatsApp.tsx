@@ -53,10 +53,12 @@ function Cartao({ num, rot }: { num: ReactNode; rot: string }) {
 export default function AssistenteWhatsApp() {
   const { pode } = useAuth();
   const admin = pode("admin");
+  // Médicos só revisam a base do robô da Orientação Cirúrgica (conteúdo clínico; migração 0253)
+  const medico = pode("medico") && !admin;
   const [params, setParams] = useSearchParams();
-  const aba = params.get("aba") ?? "pedidos";
+  const aba = params.get("aba") ?? (medico ? "robo" : "pedidos");
   const abas: [string, string, boolean][] = [
-    ["pedidos", "Pedidos de agendamento", true],
+    ["pedidos", "Pedidos de agendamento", !medico],
     ["qualidade", "Qualidade do atendimento", admin],
     ["robo", "Preparação do robô", true],
     ["config", "Configuração", admin],
@@ -65,16 +67,19 @@ export default function AssistenteWhatsApp() {
     <div>
       <div className="cabecalho">
         <h1>🤖 Assistente do WhatsApp</h1>
-        <p className="sub" style={{ margin: 0 }}>O assistente lê as conversas, marca na agenda o que foi combinado, avalia o atendimento e prepara o futuro robô.</p>
+        <p className="sub" style={{ margin: 0 }}>
+          A IA lê as conversas dos dois números (Central e Orientação Cirúrgica) em segundo plano e <b>aprende</b> com as respostas
+          da equipe para preparar o futuro robô. Nesta fase ela <b>não responde pacientes e não muda nada no atendimento</b>.
+        </p>
       </div>
       <div className="abas">
         {abas.filter((a) => a[2]).map(([k, r]) => (
           <button key={k} className={aba === k ? "ativa" : ""} onClick={() => setParams({ aba: k })}>{r}</button>
         ))}
       </div>
-      {aba === "pedidos" && <Pedidos />}
+      {aba === "pedidos" && !medico && <Pedidos />}
       {aba === "qualidade" && admin && <Qualidade />}
-      {aba === "robo" && <Robo admin={admin} />}
+      {aba === "robo" && <Robo admin={admin || medico} medico={medico} />}
       {aba === "config" && admin && <Configuracao />}
     </div>
   );
@@ -303,8 +308,9 @@ function Qualidade() {
 // =====================================================================
 // Preparação do robô
 // =====================================================================
-function Robo({ admin }: { admin: boolean }) {
+function Robo({ admin, medico }: { admin: boolean; medico?: boolean }) {
   const [cat, setCat] = useState("");
+  const [setor, setSetor] = useState(medico ? "orientacao" : "");
   const [editar, setEditar] = useState<Linha | null>(null);
   const d = useCarregar(async () => {
     const desde = new Date(Date.now() - 90 * 86400000).toISOString();
@@ -323,7 +329,7 @@ function Robo({ admin }: { admin: boolean }) {
   const pct = (x: number) => (total ? `${Math.round((100 * x) / total)}%` : "—");
   const intencoes = new Map<string, number>();
   for (const a of analises) if (a.intencao_principal) intencoes.set(a.intencao_principal, (intencoes.get(a.intencao_principal) ?? 0) + 1);
-  const lista = itens.filter((i) => !cat || i.categoria === cat);
+  const lista = itens.filter((i) => (!cat || i.categoria === cat) && (!setor || i.setor === setor));
   const aprovadas = itens.filter((i) => i.situacao === "aprovada").length;
   const lacunas = itens.filter((i) => i.lacunas > 0 && i.situacao !== "aprovada");
 
@@ -361,6 +367,13 @@ function Robo({ admin }: { admin: boolean }) {
       <div className="painel rolagem">
         <div className="linha entre">
           <h2 style={{ margin: 0 }}>Perguntas frequentes</h2>
+          {!medico && (
+            <select value={setor} onChange={(e) => setSetor(e.target.value)} style={{ maxWidth: 220 }}>
+              <option value="">Os dois números</option>
+              <option value="clinica">💬 Central (clínica)</option>
+              <option value="orientacao">🩹 Orientação Cirúrgica</option>
+            </select>
+          )}
           <select value={cat} onChange={(e) => setCat(e.target.value)} style={{ maxWidth: 260 }}>
             <option value="">Todas as categorias</option>
             {prontidao.map((p) => <option key={p.categoria} value={p.categoria}>{CATEGORIAS_BOT[p.categoria] ?? p.categoria} ({p.perguntas})</option>)}
@@ -374,7 +387,9 @@ function Robo({ admin }: { admin: boolean }) {
                 <tr key={i.id} className={admin ? "clicavel" : ""} onClick={() => admin && setEditar(i)}>
                   <td>
                     {i.pergunta}
-                    {i.precisa_humano && <> <Etiqueta cor="roxo">precisa de pessoa</Etiqueta></>}
+                    {!medico && <> <Etiqueta cor={i.setor === "orientacao" ? "azul" : "cinza"}>{i.setor === "orientacao" ? "🩹 Orientação" : "💬 Central"}</Etiqueta></>}
+                    {i.alerta && <> <Etiqueta cor="vermelho">⚠️ alerta — sempre uma pessoa</Etiqueta></>}
+                    {i.precisa_humano && !i.alerta && <> <Etiqueta cor="roxo">precisa de pessoa</Etiqueta></>}
                     {i.lacunas > 0 && <> <Etiqueta cor="vermelho">sem resposta {i.lacunas}×</Etiqueta></>}
                     {i.exemplos?.[0] && <div className="muted pequeno">ex.: “{i.exemplos[i.exemplos.length - 1]}”</div>}
                   </td>
@@ -432,7 +447,11 @@ function EditarResposta({ item, aoFechar, aoSalvar }: { item: Linha; aoFechar: (
             placeholder={f.precisa_humano ? "Ex.: Vou passar sua mensagem para a nossa equipe, que já te responde." : ""} />
         </Campo>
       </div>
-      {item.resposta_equipe && <p className="pequeno"><b>Como a equipe respondeu da última vez:</b> “{item.resposta_equipe}”</p>}
+      {item.alerta && <Aviso tipo="alerta">⚠️ Sinal de alerta: quando aparecer, o robô nunca responde — passa sempre para uma pessoa.</Aviso>}
+      {item.respostas_equipe?.length > 0 ? (
+        <><p className="pequeno" style={{ marginBottom: 4 }}><b>Como a equipe respondeu</b> (do jeito que foi escrito — o robô vai aprender esse jeito):</p>
+          <ul className="pequeno">{item.respostas_equipe.slice().reverse().map((r: string, i: number) => <li key={i} style={{ whiteSpace: "pre-wrap" }}>“{r}”</li>)}</ul></>
+      ) : item.resposta_equipe && <p className="pequeno"><b>Como a equipe respondeu da última vez:</b> “{item.resposta_equipe}”</p>}
       {item.exemplos?.length > 0 && (
         <><p className="pequeno" style={{ marginBottom: 4 }}><b>Como os pacientes perguntam:</b></p>
           <ul className="pequeno">{item.exemplos.map((e: string, i: number) => <li key={i}>“{e}”</li>)}</ul></>

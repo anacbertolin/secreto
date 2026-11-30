@@ -84,7 +84,7 @@ const MENU: ItemMenu[] = [
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || !!eu?.acesso_gestao || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
   { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["enfermagem", "faturamento", "admin"] },
   { para: "/relatorios", rotulo: "Relatórios", icone: "📊", funcoes: ["medico", "faturamento", "admin"] },
-  { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["admin"] },
+  { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["admin", "medico"] },
   { para: "/acessos", rotulo: "Acessos ao prontuário", icone: "🔍", funcoes: ["admin"] },
   // consultas antigas (só administração; o atendimento usa a Central)
   { para: "/whatsapp", rotulo: "WhatsApp (consulta)", icone: "💬", funcoes: ["admin"] },
@@ -254,7 +254,7 @@ export default function App() {
             podeVerSetor(eu, "orientacao") ? <WhatsApp key="orientacao" setor="orientacao" /> : <div className="painel vazio">Você não tem acesso a esta área.</div>
           } />
           <Route path="/whatsapp/importar" element={<ImportarWhatsApp />} />
-          <Route path="/whatsapp/assistente" element={<Protegida funcoes={["recepcao", "admin"]}><AssistenteWhatsApp /></Protegida>} />
+          <Route path="/whatsapp/assistente" element={<Protegida funcoes={["recepcao", "admin", "medico"]}><AssistenteWhatsApp /></Protegida>} />
           <Route path="/cadastros/procedimentos" element={<Protegida funcoes={["faturamento", "admin"]}><Procedimentos /></Protegida>} />
           <Route path="/cadastros/equipe" element={<Protegida funcoes={["admin"]}><Equipe /></Protegida>} />
           <Route path="/cadastros/horarios" element={<Protegida funcoes={["recepcao", "admin"]}><Horarios /></Protegida>} />

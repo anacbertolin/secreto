@@ -2222,3 +2222,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   equipe, lente), Cadastros (conselho, especialidade, plano, bloqueio) e Pacientes (profissão e endereço).
   De propósito FORA (LGPD): prontuário, diagnóstico, CID, medicação, observações livres, nome/documento/contato de paciente,
   valores, datas e buscas.
+
+### 30/11/2026 — IA aprendendo com as conversas dos DOIS números (migração 0253)
+- Pedido da dona (via aba Dúvidas): ligar a IA para LER e APRENDER com as conversas da Orientação Cirúrgica e da Central,
+  para um futuro robô responder "quase igual ao humano". Fase 1 = só aprendizagem; nada muda no atendimento.
+- `whatsapp_extrator_config`: `modo_aprendizagem = true` (o gravar ignora pedidos de agendamento), `agendar_automatico`
+  e `criar_paciente_automatico` DESLIGADOS, `ligado = true`.
+- `bot_conhecimento`: `setor` (clinica/orientacao), `alerta` (sinal de alerta pós-operatório: sempre humano) e
+  `respostas_equipe` (até 10 respostas reais, mascaradas, para aprender o jeito de responder). `bot_conhecimento_registrar`
+  ganhou `p_setor` e `p_alerta`. Médicos leem e aprovam a base da Orientação (políticas `medico_*_orientacao`).
+- Funções do assistente ajustadas por troca de trechos (pegar/tem_trabalho: os dois setores; preparar: diz o número e o
+  setor de cada pergunta conhecida; gravar: setor/alerta; instruções: seção 5 "Aprender a responder como a equipe").
+- Tarefa agendada `trig_01LZifj2S2htrZMt1RXH5Hkc` LIGADA (de hora em hora, 7h–20h, plano do Claude), texto atualizado;
+  primeira rodada disparada em 30/11. Tela /whatsapp/assistente: filtro por número, etiqueta de alerta, respostas reais;
+  médicos entram só na aba "Preparação do robô" (Orientação).
+- Pendente: ver com a aba "Proteção de dados (LGPD)" se a Política de Privacidade precisa de uma linha sobre a leitura por IA.
