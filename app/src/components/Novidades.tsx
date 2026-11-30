@@ -17,6 +17,25 @@ const NOVIDADES: Novidade[] = [
     </>,
   },
   {
+    id: "novidade_notas_todas_luciano_soraline", // 30/11/2026, pedido da dona/Dr. Gelson: Luciano e Soraline emitem todas as notas
+    para: (eu) => !!eu?.altera_notas && eu?.funcao !== "admin" && eu?.funcao !== "medico",
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: você pode emitir todas as notas fiscais pelo sistema.</b> Nota de serviço (consulta, exame, cirurgia, empresa/convênio
+      com retenção): <b>🧾 Notas fiscais → ➕ Nova nota</b> (ao digitar o CNPJ, a empresa vem sozinha da Receita). Nota da lente: <b>💳 Vendas da orientação</b>
+      → venda “só a lente” → <b>🧾 Nota da lente</b> (nº de série e validade da caixa). Você também pode <b>cancelar</b> e <b>🔁 substituir</b> notas
+      (abra a nota na lista). Não use mais o Invistto nem o portal da prefeitura.
+    </>,
+  },
+  {
+    id: "novidade_nota_lente", // 30/11/2026, dona/Dr. Gelson liberaram a NF-e de lente
+    para: (eu) => !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: a nota da lente agora sai pelo sistema!</b> Em <b>Vendas da orientação</b>, na venda “só a lente”, clique em
+      <b> 🧾 Nota da lente</b>, digite o <b>nº de série</b> e a <b>validade</b> da caixa (e a fabricação, se tiver), confira o endereço do paciente e emita.
+      Não use mais o Invistto. Cirurgia particular (pacote) continua no botão <b>🧾 Nota</b> de sempre.
+    </>,
+  },
+  {
     id: "novidade_nota_fiscal_sistema", // 29/11/2026, pedido da dona/Dr. Gelson: notas pelo sistema a partir de 30/11
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>

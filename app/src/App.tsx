@@ -79,7 +79,7 @@ const MENU: ItemMenu[] = [
   { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "admin"] },
   { para: "/repasse", rotulo: "Repasse médico", icone: "💰", funcoes: ["faturamento", "admin"] },
   { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", ve: (eu) => ["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true || !!eu?.acesso_gestao },
-  { para: "/orientacao-cirurgica/vendas", rotulo: "Vendas da orientação", icone: "💳", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || !!eu?.acesso_gestao },
+  { para: "/orientacao-cirurgica/vendas", rotulo: "Vendas da orientação", icone: "💳", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.altera_notas === true || !!eu?.acesso_gestao },
   // mapa com check de realizada (0158): orientação, faturamento, administração e os sócios (a tela confere o acesso)
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || !!eu?.acesso_gestao || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
   { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["enfermagem", "faturamento", "admin"] },
@@ -247,7 +247,7 @@ export default function App() {
             podeVerSetor(eu, "orientacao") ? <Central key="orientacao" setor="orientacao" /> : <div className="painel vazio">Você não tem acesso a esta área.</div>
           } />
           <Route path="/orientacao-cirurgica/vendas" element={
-            eu?.orientacao_cirurgica === true || eu?.funcao === "admin" ? <VendasOrientacao /> : <div className="painel vazio">Você não tem acesso a esta área.</div>
+            eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.altera_notas === true ? <VendasOrientacao /> : <div className="painel vazio">Você não tem acesso a esta área.</div>
           } />
           <Route path="/cirurgias-do-dia" element={<CirurgiasDia />} />
           <Route path="/orientacao-cirurgica/ferramentas" element={

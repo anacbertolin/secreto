@@ -2257,6 +2257,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   função `email` v10: o que chega só nele (sem setor junto) passa pela mesma separação automática (Triagem → setor, regras
   aprendidas), com origem "principal"; NÃO gera aviso de "mudamos de e-mail"; a checagem de golpe do Google continua valendo.
   Falta (no Google): criar o apelido consumedolhos@ na conta clinica@.
+- (30/11) **Nota da lente LIBERADA** (dona: "pode liberar a lente"; ICMS destacado, regime normal — confirmado pelo contador). `liberacao.nfe = true`. Aviso de novidade para a Orientação.
+- (30/11) Luciano e Soraline emitem **todas** as notas (pedido da dona): tela Vendas da orientação liberada para quem tem altera_notas (para a nota da lente); aviso de novidade para os dois.
+
 
 ### 30/11/2026 — Central: na Pausa/Almoço as conversas ficam com a atendente (migração 0260)
 - Pedido da dona: ao pausar, os pacientes continuam na lista da atendente; se algum responder enquanto ela está fora, aquele
