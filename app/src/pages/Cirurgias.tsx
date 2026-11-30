@@ -1,4 +1,5 @@
 // Centro cirúrgico: mapa, fila de indicações, injeções intravítreas e ficha da cirurgia (migração 0022)
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -367,7 +368,7 @@ export function CirurgiaDetalhe() {
               </select>
             </Campo>
             <Campo rotulo="Data e hora"><input type="datetime-local" value={dataLocal(f.data_prevista)} onChange={setData("data_prevista")} /></Campo>
-            <Campo rotulo="Sala"><input value={f.sala ?? ""} onChange={set("sala")} /></Campo>
+            <Campo rotulo="Sala"><CampoSugestao chave="cirurgias.sala" value={f.sala ?? ""} onChange={(v) => setF({ ...f, sala: v })} /></Campo>
             <Campo rotulo="Anestesia">
               <select value={f.anestesia ?? ""} onChange={set("anestesia")}><option value="">—</option>{Object.entries(ANESTESIAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             </Campo>
@@ -382,7 +383,7 @@ export function CirurgiaDetalhe() {
                 {(procs.dados ?? []).map((p) => <option key={p.id} value={p.id}>{p.codigo} · {p.descricao}</option>)}
               </select>
             </Campo>
-            <Campo rotulo="Equipe (auxiliar, anestesista…)"><input value={f.equipe ?? ""} onChange={set("equipe")} /></Campo>
+            <Campo rotulo="Equipe (auxiliar, anestesista…)"><CampoSugestao chave="cirurgias.equipe" value={f.equipe ?? ""} onChange={(v) => setF({ ...f, equipe: v })} /></Campo>
             <Campo rotulo="Observações" className="inteiro"><input value={f.observacoes ?? ""} onChange={set("observacoes")} /></Campo>
           </div>
         </div>
@@ -397,8 +398,8 @@ export function CirurgiaDetalhe() {
             <Campo rotulo="ACD (mm)"><input inputMode="decimal" value={f.acd ?? ""} onChange={set("acd")} /></Campo>
             <Campo rotulo="Fórmula"><input list="formulas" value={f.formula ?? ""} onChange={set("formula")} /><datalist id="formulas"><option value="Barrett Universal II" /><option value="SRK/T" /><option value="Hoffer Q" /><option value="Holladay 1" /><option value="Haigis" /><option value="Kane" /></datalist></Campo>
             <Campo rotulo="Refração alvo (D)"><input inputMode="decimal" value={f.refracao_alvo ?? ""} onChange={set("refracao_alvo")} /></Campo>
-            <Campo rotulo="Fabricante"><input value={f.lio_fabricante ?? ""} onChange={set("lio_fabricante")} /></Campo>
-            <Campo rotulo="Modelo"><input value={f.lio_modelo ?? ""} onChange={set("lio_modelo")} /></Campo>
+            <Campo rotulo="Fabricante"><CampoSugestao chave="cirurgias.lio_fabricante" value={f.lio_fabricante ?? ""} onChange={(v) => setF({ ...f, lio_fabricante: v })} /></Campo>
+            <Campo rotulo="Modelo"><CampoSugestao chave="cirurgias.lio_modelo" value={f.lio_modelo ?? ""} onChange={(v) => setF({ ...f, lio_modelo: v })} /></Campo>
             <Campo rotulo="Dioptria (D)"><input inputMode="decimal" value={f.lio_dioptria ?? ""} onChange={set("lio_dioptria")} /></Campo>
             <Campo rotulo="Constante A"><input inputMode="decimal" value={f.constante_a ?? ""} onChange={set("constante_a")} /></Campo>
             <Campo rotulo="Lote"><input value={f.lio_lote ?? ""} onChange={set("lio_lote")} /></Campo>

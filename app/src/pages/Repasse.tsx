@@ -1,6 +1,7 @@
 // Repasse médico (área do Luciano, administrador) — migrações 0060–0062.
 // Regra geral (0070): bruto − imposto − taxa do cartão − custos (sala, instrumentação, auxiliar, insumos) = honorários;
 // 20% clínica e 80% médico.
+import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
@@ -436,7 +437,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
         </Campo>
       )}
       {premium && <p className="muted pequeno" style={{ marginTop: -6 }}>Valor da cirurgia + {fmtMoeda(premium.acrescimo)} (venda da lente premium − custo da lente simples). O custo da lente passa a ser o da premium.</p>}
-      <Campo rotulo="Descrição do procedimento"><input value={f.procedimento} onChange={set("procedimento")} placeholder="ex.: Blefaroplastia superior AO" /></Campo>
+      <Campo rotulo="Descrição do procedimento"><CampoSugestao chave="repasse.procedimento" value={f.procedimento} onChange={(v) => setF({ ...f, procedimento: v })} placeholder="ex.: Blefaroplastia superior AO" /></Campo>
       <div className="campo">
         Paciente (opcional)
         {pac ? (
@@ -688,7 +689,7 @@ function CancelarRepasse({ venda, aoFechar, aoConfirmar }: {
               (se o caixa daquele dia já foi fechado, é preciso devolver o caixa antes).</span></label>
         </div>
       )}
-      <Campo rotulo="Motivo"><input autoFocus value={m} onChange={(e) => setM(e.target.value)} placeholder="ex.: lançado com valor errado" /></Campo>
+      <Campo rotulo="Motivo"><CampoSugestao chave="repasse.motivo_cancelamento" autoFocus value={m} onChange={setM} placeholder="ex.: lançado com valor errado" /></Campo>
     </Modal>
   );
 }
@@ -922,7 +923,7 @@ function EditorCustos({ custos, medicos, aoMudar, cobranca = false }: { custos: 
             <tr key={i}>
               <td><select value={c.tipo} onChange={(e) => muda(i, "tipo", e.target.value)} aria-label="Tipo do custo">
                 {Object.entries(TIPOS_CUSTO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
-              <td><input value={c.descricao} onChange={(e) => muda(i, "descricao", e.target.value)} aria-label="Descrição do custo" /></td>
+              <td><CampoSugestao chave="repasse.custo_descricao" value={c.descricao} onChange={(v) => muda(i, "descricao", v)} aria-label="Descrição do custo" /></td>
               <td><input style={{ width: 100, textAlign: "right" }} inputMode="decimal" value={c.valor} disabled={c.direto !== undefined} onChange={(e) => muda(i, "valor", e.target.value)} aria-label="Valor do custo" />
                 {c.tipo === "anestesista" && !cobranca && (
                   <label className="pequeno" style={{ display: "block", whiteSpace: "nowrap" }}>
@@ -936,7 +937,7 @@ function EditorCustos({ custos, medicos, aoMudar, cobranca = false }: { custos: 
                   <select style={{ width: 170 }} value={c.favorecido_profissional_id} onChange={(e) => muda(i, "favorecido_profissional_id", e.target.value)} aria-label="Profissional que recebe">
                     <option value="">Outra pessoa…</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
                   </select>
-                  {!c.favorecido_profissional_id && <input style={{ width: 140 }} placeholder="nome" value={c.favorecido_nome} onChange={(e) => muda(i, "favorecido_nome", e.target.value)} aria-label="Nome de quem recebe" />}
+                  {!c.favorecido_profissional_id && <CampoSugestao chave="repasse.favorecido_nome" style={{ width: 140 }} placeholder="nome" value={c.favorecido_nome} onChange={(v) => muda(i, "favorecido_nome", v)} aria-label="Nome de quem recebe" />}
                 </div>)}</td>
               <td><button className="sutil" title="Remover" onClick={() => aoMudar(custos.filter((_, j) => j !== i))}>✕</button></td>
             </tr>
@@ -1219,7 +1220,7 @@ function LentesCatalogo() {
         <Modal titulo="Nova lente" aoFechar={() => setNova(null)} rodape={<><button onClick={() => setNova(null)}>Cancelar</button><button className="primario" onClick={incluir}>Incluir</button></>}>
           <div className="grade g3">
             <Campo rotulo="Código"><input value={nova.codigo} onChange={(e) => setNova({ ...nova, codigo: e.target.value })} /></Campo>
-            <Campo rotulo="Fabricante"><input value={nova.fabricante} onChange={(e) => setNova({ ...nova, fabricante: e.target.value })} /></Campo>
+            <Campo rotulo="Fabricante"><CampoSugestao chave="repasse.lente_fabricante" value={nova.fabricante} onChange={(v) => setNova({ ...nova, fabricante: v })} /></Campo>
             <Campo rotulo="Custo de compra (R$)"><input inputMode="decimal" value={nova.custo} onChange={(e) => setNova({ ...nova, custo: e.target.value })} /></Campo>
           </div>
           <Campo rotulo="Descrição"><input value={nova.descricao} onChange={(e) => setNova({ ...nova, descricao: e.target.value })} /></Campo>
@@ -1298,7 +1299,7 @@ function ParaConferir({ base, aoMudar }: { base: Awaited<ReturnType<typeof carre
         <Modal titulo={`Devolver a venda nº ${devolver.numero}`} aoFechar={() => setDevolver(null)}
           rodape={<><button onClick={() => setDevolver(null)}>Voltar</button><button className="perigo" disabled={!motivo.trim()} onClick={confirmarDevolucao}>Devolver</button></>}>
           <p>A venda volta para a Alessandra corrigir. Diga o que precisa mudar.</p>
-          <Campo rotulo="Motivo"><input autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="ex.: confirmar o número de parcelas" /></Campo>
+          <Campo rotulo="Motivo"><CampoSugestao chave="vendas.motivo" autoFocus value={motivo} onChange={setMotivo} placeholder="ex.: confirmar o número de parcelas" /></Campo>
         </Modal>
       )}
     </div>
