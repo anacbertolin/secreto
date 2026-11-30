@@ -2252,3 +2252,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Todos os campos de dinheiro do caixa (fundo, valor do atendimento, pagamentos, incluir, entregas, despesas, contagem da gaveta e
   conferência do dinheiro) usam `mascaraValor`: só números, os dois últimos são centavos (1 2 3 4 5 → "123,45"; "0" → "0,00").
   Valores preenchidos pelo sistema usam `valorCampo` (formato "1.234,50"). Só tela.
+- (30/11) **E-mail principal da clínica: consumedolhos@cmdolhos.com.br** (pedido do Dr. Gelson; caminho 2: apelido novo, o
+  clinica@ continua como conta "por trás"). É o endereço para divulgar (convênios, credenciamento, fornecedores). Migração 0253 +
+  função `email` v10: o que chega só nele (sem setor junto) passa pela mesma separação automática (Triagem → setor, regras
+  aprendidas), com origem "principal"; NÃO gera aviso de "mudamos de e-mail"; a checagem de golpe do Google continua valendo.
+  Falta (no Google): criar o apelido consumedolhos@ na conta clinica@.

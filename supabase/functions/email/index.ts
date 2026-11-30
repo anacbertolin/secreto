@@ -162,7 +162,8 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
   const de = cab(m, "From"), para = cab(m, "To"), cc = cab(m, "Cc");
   // E-mail antigo encaminhado (Hotmail/Gmail → clinica+hotmail@ / clinica+gmail@, 0246): vai pela regra aprendida
   // ou para a Triagem, onde o Claude separa.
-  const origem = enviada ? null : origemAntiga(m);
+  // E-mail principal (consumedolhos@, 0253): o que chega SÓ nele (sem setor junto) também passa pela separação automática
+  const origem = enviada ? null : (origemAntiga(m) ?? (paraPrincipal(m) && semSetor(m, caixas) ? "principal" : null));
   const remetenteEmail = enderecos(de)[0] ?? "";
   let alvo: Set<string>;
   let triagem: "regra" | "pendente" | null = null;
@@ -185,7 +186,7 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
     alerta = analisarGolpe({
       de, remetente, responderPara: cab(m, "Reply-To"), assunto, texto, anexos,
       // encaminhado pelo Hotmail/Gmail antigo: a checagem de origem do Google não vale (o encaminhamento quebra o SPF)
-      autenticacao: origem ? null : (cabTodos(m, "Authentication-Results").join(" ") || cab(m, "ARC-Authentication-Results")),
+      autenticacao: origem && origem !== "principal" ? null : (cabTodos(m, "Authentication-Results").join(" ") || cab(m, "ARC-Authentication-Results")),
       remetenteConhecido: await remetenteConhecido(db, remetente, caixas),
     });
   }
@@ -208,7 +209,7 @@ async function guardarMensagem(db: SupabaseClient, token: string, id: string, ca
       // Separado pela regra: já agenda o aviso do endereço novo (uma vez por remetente)
       const cx = caixas.find((c) => c.id === caixaId);
       const recente = Date.now() - new Date(quando).getTime() < 60 * 86_400_000; // histórico antigo não gera aviso
-      if (triagem === "regra" && humano && recente && cx?.tipo === "setor" && remetenteEmail && !remetenteEmail.endsWith("@cmdolhos.com.br")) {
+      if (origem !== "principal" && triagem === "regra" && humano && recente && cx?.tipo === "setor" && remetenteEmail && !remetenteEmail.endsWith("@cmdolhos.com.br")) {
         await db.from("email_avisos").upsert({ email: remetenteEmail, caixa_id: caixaId, conversa_id: conversaId },
           { onConflict: "email", ignoreDuplicates: true });
       }
@@ -226,6 +227,17 @@ function origemAntiga(m: Json): "hotmail" | "gmail" | null {
   if (destinos.includes("clinica+hotmail@cmdolhos.com.br") || destinos.includes(ANTIGO_HOTMAIL)) return "hotmail";
   if (destinos.includes("clinica+gmail@cmdolhos.com.br") || destinos.includes(ANTIGO_GMAIL)) return "gmail";
   return null;
+}
+
+const PRINCIPAL = "consumedolhos@cmdolhos.com.br";
+/** Foi mandado para o e-mail principal da clínica? (0253) */
+function paraPrincipal(m: Json): boolean {
+  return [...cabTodos(m, "Delivered-To"), cab(m, "To") ?? "", cab(m, "Cc") ?? "", cab(m, "X-Original-To") ?? ""]
+    .join(" ").toLowerCase().includes(PRINCIPAL);
+}
+/** Nenhuma caixa de setor/médico entre os destinatários (só o principal ou a conta geral)? */
+function semSetor(m: Json, caixas: Caixa[]): boolean {
+  return [...caixasAlvo(m, caixas, false)].every((id) => caixas.find((c) => c.id === id)?.tipo === "geral");
 }
 
 /** Regra aprendida para o remetente (exato) ou para o domínio dele → caixa (só caixas ativas). */

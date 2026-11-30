@@ -11,7 +11,7 @@ export interface ConversaEmail {
   ultima_mensagem_em: string | null; ultima_recebida_em: string | null; ultima_enviada_em: string | null;
   nao_lida: boolean; arquivada: boolean; responsavel_id: string | null; qtd_mensagens: number; tem_anexo: boolean;
   alerta: "alto" | "atencao" | null;
-  origem?: "hotmail" | "gmail" | null; triagem?: "pendente" | "regra" | "claude" | "manual" | null; triagem_motivo?: string | null;
+  origem?: "hotmail" | "gmail" | "principal" | null; triagem?: "pendente" | "regra" | "claude" | "manual" | null; triagem_motivo?: string | null;
 }
 export interface AnexoEmail { nome: string; tipo: string; tamanho: number }
 export interface MensagemEmail {
