@@ -232,7 +232,7 @@ function AvisosEnderecoNovo() {
   const conta = (s: string) => (avisos.dados ?? []).filter((a) => a.situacao === s).length;
   async function salvar(extra: Record<string, unknown> = {}) {
     setErro(""); setMsg("");
-    if (!texto!.includes("{email}")) return setErro("O texto precisa ter {email} (onde entra o endereço novo do setor).");
+    if (!texto!.includes("{email}") && !texto!.includes("@cmdolhos.com.br")) return setErro("Coloque no texto o e-mail novo (consumedolhos@cmdolhos.com.br) ou {email} (endereço do setor).");
     const { error } = await supabase.from("email_config").update({ texto_aviso: texto, ...extra }).eq("id", 1);
     if (error) return setErro(msgErro(error));
     setMsg("Salvo ✓"); cfg.recarregar();
@@ -247,7 +247,7 @@ function AvisosEnderecoNovo() {
       </div>
       <p className="muted pequeno">
         Quem escrever para o Hotmail ou o Gmail antigos recebe <b>uma vez</b> este aviso, enviado pela caixa do setor que cuidou
-        do e-mail. Não vai para propaganda nem para "não responda". {"{setor}"} vira o nome do setor e {"{email}"} o endereço novo.
+        do e-mail. Não vai para propaganda nem para "não responda". Se quiser, {"{setor}"} vira o nome do setor e {"{email}"} o endereço do setor (hoje o texto usa só o e-mail principal, consumedolhos@).
         A assinatura com o logo entra sozinha.
       </p>
       <Aviso>{erro}</Aviso>
