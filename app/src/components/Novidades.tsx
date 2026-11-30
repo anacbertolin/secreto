@@ -8,6 +8,15 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_repetida", // 30/11/2026, pedido da dona/Dr. Gelson: notas duplicadas na recepção
+    para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: o sistema agora avisa e não deixa emitir nota repetida.</b> Ao digitar o CPF, aparecem as notas dele dos últimos
+      7 dias; se já houver uma com o <b>mesmo valor</b>, a nota não sai. Se for mesmo outro atendimento, fale com a Soraline ou com o Luciano.
+      Dica: emita pelo botão <b>🧾 Nota no Caixa</b> (no atendimento pago) e <b>não use mais o portal da prefeitura</b> — nota feita lá o sistema não enxerga.
+    </>,
+  },
+  {
     id: "novidade_pausa_mantem_conversas", // 30/11/2026, pedido da dona (Central: pausa/almoço)
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>
