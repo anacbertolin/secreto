@@ -2272,3 +2272,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Testado no banco real em transação desfeita (pausa devolve só a que esperava; resposta durante o almoço vai para a fila;
   importada não mexe; com a colega disponível a conversa fica com ela; ao voltar, as que ficaram continuam com a atendente).
 - (30/11) **Repasse: imposto da venda de lente separada = 28%** (dona/Dr. Gelson; ~28,7% de impostos menos o crédito do ICMS da compra). Migração 0243: repasse_config.imposto_lente_pct (28) e imposto_lente_desde (só vendas NOVAS da Orientação tipo 'lente' ou lente escolhida no catálogo no lançamento manual); repasses.lente_avulsa. Cirurgia particular (mesmo com premium) segue 15%. Campo editável em Repasse → Regras e taxas. Testado no banco (lente 28% = R$ 812; cirurgia 15%).
+
+## 30/11/2026 — Recepção e faturamento na mesma pessoa
+- Pedido da dona: Victoria (recepção) também no faturamento. Usa a mesma marcação do sócio (`acesso_gestao`, migração 0245), que dá os poderes de recepção + faturamento, nunca administração. Na tela Equipe a marcação aparece para recepção/faturamento como "Recepção e faturamento". Victoria marcada no banco em 30/11.
