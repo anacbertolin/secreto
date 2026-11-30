@@ -38,6 +38,11 @@ export default function Email() {
   const [busca, setBusca] = useState("");
   const [conversas, setConversas] = useState<ConversaEmail[] | null>(null);
   const [aberta, setAberta] = useState<ConversaEmail | null>(null);
+  // "📤 Passar" direto na lista (pedido do Dr. Gelson, 30/11), sem precisar abrir o e-mail
+  const [destinosLista, setDestinosLista] = useState<{ id: string; nome: string }[]>([]);
+  const [passarDe, setPassarDe] = useState<ConversaEmail | null>(null);
+  useEffect(() => { supabase.rpc("email_caixas_destino").then(({ data }) => setDestinosLista((data ?? []) as { id: string; nome: string }[])); }, []);
+  const [erroPassar, setErroPassar] = useState("");
   const [escrever, setEscrever] = useState<Rascunho | null>(null);
   const [erro, setErro] = useState("");
   const [buscando, setBuscando] = useState(false);
@@ -155,6 +160,14 @@ export default function Email() {
               </button>
             ))}
           </div>
+          <Aviso>{erroPassar}</Aviso>
+          {passarDe && <PassarSetor destinos={destinosLista.filter((d) => d.id !== passarDe.caixa_id)} remetente={nomeContato(passarDe.contato)}
+            sugerirRegra={!!passarDe.origem} aoFechar={() => setPassarDe(null)}
+            aoPassar={async (destino, aprender, nota) => {
+              const { error } = await supabase.rpc("email_mover", { p_conversa: passarDe.id, p_caixa: destino, p_aprender: aprender, p_nota: nota || null });
+              if (error) { setErroPassar(msgErro(error)); return; }
+              setPassarDe(null); lerConversas(); lerCaixas();
+            }} />}
           {filtro === "spam" ? <ListaSpam aoMudar={() => { lerCaixas(); }} /> : <>
           <input placeholder="Procurar por assunto ou pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
           {!conversas ? <Carregando /> : conversas.length === 0 ? <p className="muted">Nenhum e-mail aqui.</p> : (
@@ -172,7 +185,11 @@ export default function Email() {
                     {c.tem_anexo && "📎 "}{c.assunto || "(sem assunto)"}{c.qtd_mensagens > 1 && <span className="muted"> ({c.qtd_mensagens})</span>}
                   </div>
                   <div className="muted pequeno" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.previa}</div>
-                  <div className="linha" style={{ gap: 4, marginTop: 2 }}>
+                  <div className="linha" style={{ gap: 4, marginTop: 2, alignItems: "center" }}>
+                    {destinosLista.length > 0 && (
+                      <button className="mini" style={{ marginLeft: "auto", order: 99 }} title="Não é com você? Passe para o setor certo"
+                        onClick={(e) => { e.stopPropagation(); setErroPassar(""); setPassarDe(c); }}>📤 Passar</button>
+                    )}
                     {c.responsavel_id && <Etiqueta cor="azul">👤 {primeiroNome(nomePessoa(c.responsavel_id))}</Etiqueta>}
                     {semResposta(c) && c.ultima_recebida_em! < new Date(Date.now() - 2 * 864e5).toISOString() && <Etiqueta cor="amarelo">sem resposta</Etiqueta>}
                     {c.alerta === "alto" && <Etiqueta cor="vermelho">🚩 possível golpe</Etiqueta>}
