@@ -12,7 +12,7 @@ import {
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
 } from "../lib/email";
 
-type Filtro = "entrada" | "enviados" | "sem_resposta" | "arquivadas" | "spam";
+type Filtro = "entrada" | "enviados" | "rascunhos" | "sem_resposta" | "arquivadas" | "spam";
 interface Pessoa { id: string; nome: string }
 interface Situacao { credenciais: boolean; conectado: boolean; conta: string | null; ultima_sinc: string | null; ultimo_erro: string | null }
 
@@ -44,6 +44,7 @@ export default function Email() {
   useEffect(() => { supabase.rpc("email_caixas_destino").then(({ data }) => setDestinosLista((data ?? []) as { id: string; nome: string }[])); }, []);
   const [erroPassar, setErroPassar] = useState("");
   const [escrever, setEscrever] = useState<Rascunho | null>(null);
+  const [versaoRasc, setVersaoRasc] = useState(0); // recarrega a aba Rascunhos quando um e-mail é fechado
   const [erro, setErro] = useState("");
   const [buscando, setBuscando] = useState(false);
 
@@ -68,7 +69,7 @@ export default function Email() {
   }, []);
 
   async function lerConversas() {
-    if (!caixaId || filtro === "spam") return;
+    if (!caixaId || filtro === "spam" || filtro === "rascunhos") return;
     // Entrada: só conversas que receberam e-mail. Enviados: tudo que a clínica mandou (ordenado pelo último envio).
     let q = supabase.from("email_conversas").select("*").eq("caixa_id", caixaId).limit(300);
     if (filtro === "enviados") q = q.not("ultima_enviada_em", "is", null).order("ultima_enviada_em", { ascending: false });
@@ -154,9 +155,9 @@ export default function Email() {
         {!aberta && <div className="painel" style={{ padding: 8, minWidth: 0 }}>
           {caixa && <div className="muted pequeno" style={{ marginBottom: 6 }}>{caixa.endereco}{caixa.descricao ? ` · ${caixa.descricao}` : ""}</div>}
           <div className="linha" style={{ gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
-            {(["entrada", "enviados", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
+            {(["entrada", "enviados", "rascunhos", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
               <button key={f} className={"mini " + (filtro === f ? "primario" : "")} onClick={() => setFiltro(f)}>
-                {f === "entrada" ? "Entrada" : f === "enviados" ? "📤 Enviados" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : "🚫 Spam"}
+                {f === "entrada" ? "Entrada" : f === "enviados" ? "📤 Enviados" : f === "rascunhos" ? "📝 Rascunhos" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : "🚫 Spam"}
               </button>
             ))}
           </div>
@@ -168,7 +169,8 @@ export default function Email() {
               if (error) { setErroPassar(msgErro(error)); return; }
               setPassarDe(null); lerConversas(); lerCaixas();
             }} />}
-          {filtro === "spam" ? <ListaSpam aoMudar={() => { lerCaixas(); }} /> : <>
+          {filtro === "rascunhos" ? <ListaRascunhos caixaId={caixaId} aoAbrir={setEscrever} versao={versaoRasc} /> :
+           filtro === "spam" ? <ListaSpam aoMudar={() => { lerCaixas(); }} /> : <>
           <input placeholder="Procurar por assunto ou pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
           {!conversas ? <Carregando /> : conversas.length === 0 ? <p className="muted">Nenhum e-mail aqui.</p> : (
             <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
@@ -218,7 +220,7 @@ export default function Email() {
       {escrever && (
         <Escrever r={escrever} caixas={caixas}
           aoFechar={(conversaId) => {
-            setEscrever(null);
+            setEscrever(null); setVersaoRasc((x) => x + 1);
             if (conversaId) { lerConversas(); lerCaixas(); }
           }} />
       )}
@@ -500,6 +502,40 @@ function PassarSetor({ destinos, remetente, sugerirRegra, aoFechar, aoPassar }: 
   );
 }
 
+// ---------- Aba "📝 Rascunhos" (0256): só os rascunhos de quem está usando, desta caixa ----------
+function ListaRascunhos({ caixaId, aoAbrir, versao }: { caixaId: string | null; aoAbrir: (r: Rascunho) => void; versao: number }) {
+  type Linha = { id: string; caixa_id: string; modo: Rascunho["modo"]; conversa_id: string | null; responde_a: string | null;
+    para: string; cc: string; assunto: string; texto: string; encaminhar_anexos: boolean; anexos_originais: string[]; atualizado_em: string };
+  const [lista, setLista] = useState<Linha[] | null>(null);
+  useEffect(() => {
+    if (!caixaId) return;
+    setLista(null);
+    supabase.from("email_rascunhos").select("*").eq("caixa_id", caixaId).order("atualizado_em", { ascending: false })
+      .then(({ data }) => setLista((data ?? []) as Linha[]));
+  }, [caixaId, versao]);
+  if (!lista) return <Carregando />;
+  if (!lista.length) return <p className="muted">Nenhum rascunho. O que você escrever e não enviar fica guardado aqui sozinho.</p>;
+  return (
+    <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
+      {lista.map((x) => (
+        <div key={x.id} style={{ padding: "8px 6px", borderBottom: "1px solid var(--borda, #ddd)", cursor: "pointer" }}
+          onClick={() => aoAbrir({ rascunho_id: x.id, modo: x.modo, caixa_id: x.caixa_id, conversa_id: x.conversa_id ?? undefined,
+            responde_a: x.responde_a ?? undefined, para: x.para, cc: x.cc, assunto: x.assunto, texto: x.texto,
+            encaminhar_anexos: x.encaminhar_anexos, anexos_originais: x.anexos_originais })}>
+          <div className="linha entre">
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <Etiqueta cor="amarelo">📝 rascunho</Etiqueta> {x.para ? nomeContato(x.para) : <span className="muted">(sem destinatário)</span>}
+            </span>
+            <span className="muted pequeno" style={{ whiteSpace: "nowrap" }}>{fmtQuando(x.atualizado_em)}</span>
+          </div>
+          <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.assunto || "(sem assunto)"}</div>
+          <div className="muted pequeno" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.texto.slice(0, 160)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ---------- Sugestão de endereços (0251, pedido do Dr. Gelson): quem já trocou e-mail com as caixas que a pessoa vê ----------
 interface Contato { nome: string | null; email: string; vezes: number }
 let contatosCache: Promise<Contato[]> | null = null;
@@ -558,6 +594,7 @@ function CampoEnderecos({ valor, aoMudar, placeholder }: { valor: string; aoMuda
 
 // ---------- Escrever / responder / encaminhar ----------
 interface Rascunho {
+  rascunho_id?: string;
   modo: "novo" | "responder" | "encaminhar"; caixa_id: string; conversa_id?: string; responde_a?: string;
   para: string; cc: string; assunto: string; texto: string; encaminhar_anexos?: boolean; anexos_originais?: string[];
 }
@@ -569,6 +606,40 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
   const [enviando, setEnviando] = useState(false);
   const caixa = caixas.find((c) => c.id === v.caixa_id);
   const total = arquivos.reduce((s, f) => s + f.size, 0);
+
+  // Rascunho automático (0256): salva 1,5 s depois de cada mudança e ao fechar, se algo foi escrito
+  const rascId = useRef<string | undefined>(r.rascunho_id);
+  const inicial = useRef(JSON.stringify(r));
+  const ultimoSalvo = useRef(JSON.stringify(r));
+  async function salvarRascunho(atual: Rascunho) {
+    const json = JSON.stringify(atual);
+    if (json === ultimoSalvo.current) return;
+    if (!rascId.current && json === inicial.current) return; // nada escrito ainda
+    if (!rascId.current && !atual.para.trim() && !atual.assunto.trim() && !atual.texto.trim()) return;
+    ultimoSalvo.current = json;
+    const dados = {
+      caixa_id: atual.caixa_id, modo: atual.modo, conversa_id: atual.conversa_id ?? null, responde_a: atual.responde_a ?? null,
+      para: atual.para, cc: atual.cc, assunto: atual.assunto, texto: atual.texto, encaminhar_anexos: !!atual.encaminhar_anexos,
+      anexos_originais: atual.anexos_originais ?? [], atualizado_em: new Date().toISOString(),
+    };
+    if (rascId.current) await supabase.from("email_rascunhos").update(dados).eq("id", rascId.current);
+    else {
+      const { data } = await supabase.from("email_rascunhos").insert(dados).select("id").single();
+      if (data) rascId.current = data.id;
+    }
+  }
+  useEffect(() => {
+    if (enviando) return;
+    const t = setTimeout(() => { salvarRascunho(v); }, 1500);
+    return () => clearTimeout(t);
+  }, [v, enviando]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function fechar() { if (!enviando) { await salvarRascunho(v); aoFechar(); } }
+  async function descartar() {
+    if (rascId.current && !confirm("Apagar este rascunho?")) return;
+    if (rascId.current) await supabase.from("email_rascunhos").delete().eq("id", rascId.current);
+    ultimoSalvo.current = JSON.stringify(v); rascId.current = undefined;
+    aoFechar();
+  }
 
   async function enviar() {
     setErro("");
@@ -582,6 +653,7 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
         ...(v.conversa_id ? { conversa_id: v.conversa_id } : {}), ...(v.responde_a ? { responde_a: v.responde_a } : {}),
         ...(v.encaminhar_anexos ? { encaminhar_anexos: "1" } : {}),
       }, arquivos);
+      if (rascId.current) await supabase.from("email_rascunhos").delete().eq("id", rascId.current);
       aoFechar(res.conversa_id);
     } catch (e) {
       setErro((e as Error).message);
@@ -591,9 +663,10 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
 
   const titulo = v.modo === "responder" ? "Responder" : v.modo === "encaminhar" ? "Encaminhar" : "Novo e-mail";
   return (
-    <Modal titulo={titulo} largo aoFechar={() => !enviando && aoFechar()}
+    <Modal titulo={titulo} largo aoFechar={fechar}
       rodape={<>
-        <button onClick={() => aoFechar()} disabled={enviando}>Cancelar</button>
+        <button onClick={descartar} disabled={enviando} title="Fecha sem guardar">🗑️ Descartar</button>
+        <button onClick={fechar} disabled={enviando} title="Fecha e guarda em Rascunhos">Fechar (fica em Rascunhos)</button>
         <button className="primario" onClick={enviar} disabled={enviando}>{enviando ? "Enviando…" : "Enviar"}</button>
       </>}>
       <Aviso>{erro}</Aviso>
