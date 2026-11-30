@@ -10,7 +10,8 @@ export interface NotaFiscal {
   id: string; tipo?: "nfse" | "nfe"; chave_nfe?: string | null; valor_icms?: number; ambiente: string; origem: string; origem_id: string | null; paciente_id: string | null;
   tomador_documento: string; tomador_nome: string; tomador_email: string | null; descricao: string; valor: number;
   retem_federais: boolean; valor_irrf: number; valor_csrf: number; valor_iss: number;
-  status: "processando" | "autorizada" | "erro" | "cancelada"; numero_nfse: string | null; url: string | null; url_pdf: string | null;
+  status: "processando" | "autorizada" | "erro" | "cancelada" | "substituida";
+  substitui_id?: string | null; substituida_por?: string | null; motivo_substituicao?: string | null; numero_nfse: string | null; url: string | null; url_pdf: string | null;
   mensagem: string | null; emitida_por: string | null; criado_em: string; cancelada_em: string | null; motivo_cancelamento: string | null;
   numero_dps: number;
 }
@@ -20,6 +21,7 @@ export const STATUS_NOTA: Record<string, { rotulo: string; cor: string }> = {
   autorizada: { rotulo: "✔ autorizada", cor: "verde" },
   erro: { rotulo: "⚠ erro", cor: "vermelho" },
   cancelada: { rotulo: "cancelada", cor: "cinza" },
+  substituida: { rotulo: "🔁 substituída", cor: "cinza" },
 };
 
 export function fmtDocumento(t: string): string {

@@ -2242,3 +2242,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   acompanhamento de uso indevido. Seção 3 e Anthropic (seção 5): leitura das conversas por IA para aprender as dúvidas
   comuns, com dados mascarados, sem responder pacientes. Data: 30/11/2026. (Avisar a aba "Proteção de dados (LGPD)".)
 - (30/11) **Notas de fornecedor antigas** (decisão da dona/Dr. Gelson: caminho 2). A Receita só aceita a ciência da operação até 10 dias após a emissão (rejeição 596, achada com a ação testar_nota da focus-nfe). Migração 0241: situação 'antiga' (51 notas de 31/08 a 02/10 saíram da lista de espera); focus-nfe v4 marca sozinha as que chegarem com mais de 10 dias. Se precisar de alguma no estoque: importar o XML do fornecedor. Não usar 'confirmação da operação' em lote.
+- (30/11) **🔁 Substituir nota de serviço** (pedido da dona/Dr. Gelson). Migração 0242 (status 'substituida', substitui_id,
+  substituida_por, chave_substituida, motivo; `nota_substituir`, `nota_marcar_substituida`) + notas-emitir v10 (chave da nota
+  original + motivo; competência = a da original, regra E0059). Tela: botão na nota autorizada (Notas fiscais), corrige valor,
+  descrição, nome, e-mail e retenção; CPF/CNPJ fixo. Testado em homologação. Prazos em docs/sistema/notas-fiscais.md.

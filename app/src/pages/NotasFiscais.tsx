@@ -7,7 +7,7 @@ import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../c
 import { fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
 import { ResumoFiscal } from "../components/ResumoFiscal";
 import { NovidadesFiscais } from "../components/NovidadesFiscais";
-import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, fmtDocumento, type NotaFiscal } from "../components/EmitirNota";
+import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, emitirEAcompanhar, fmtDocumento, mascaraValor, type NotaFiscal } from "../components/EmitirNota";
 
 interface Situacao { ambiente: string; token_producao: boolean; token_homologacao: boolean; altera: boolean; processando: number }
 
@@ -94,6 +94,7 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState("");
   const [trab, setTrab] = useState(false);
+  const [substituir, setSubstituir] = useState(false);
   async function conferir() {
     setTrab(true); const r = await chamarNotas({ acao: "consultar", id: n.id }); setTrab(false);
     if (r.erro) return setErro(r.erro);
@@ -109,6 +110,7 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
   return (
     <Modal titulo="Nota fiscal" aoFechar={aoFechar} rodape={<>
       {n.status === "processando" && <button disabled={trab} onClick={conferir}>🔄 Conferir agora</button>}
+      {n.status === "autorizada" && n.tipo !== "nfe" && <button onClick={() => setSubstituir(true)}>🔁 Substituir nota</button>}
       {n.status === "autorizada" && <button className="perigo" onClick={() => setCancelar(true)}>✕ Cancelar nota</button>}
       <span style={{ marginLeft: "auto" }} /><button onClick={aoFechar}>Fechar</button>
     </>}>
@@ -116,8 +118,11 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
       <ResumoNota n={n} />
       <p className="pequeno muted">Emitida em {fmtDataHora(n.criado_em)} · ISS {fmtMoeda(n.valor_iss)}
         {n.retem_federais && <> · retidos IR {fmtMoeda(n.valor_irrf)} + PIS/COFINS/CSLL {fmtMoeda(n.valor_csrf)}</>}
-        {n.status === "cancelada" && <><br />Cancelada em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}</p>
+        {n.status === "cancelada" && <><br />Cancelada em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}
+        {n.status === "substituida" && <><br />🔁 Substituída por outra nota em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}
+        {n.substitui_id && <><br />🔁 Esta nota substitui uma nota anterior ({n.motivo_substituicao}).</>}</p>
       {n.status === "erro" && <Aviso tipo="info">Nota com erro não vale e não precisa cancelar. Corrija os dados e emita de novo pelo mesmo lugar.</Aviso>}
+      {substituir && <SubstituirNota n={n} altera={altera} aoFechar={() => setSubstituir(false)} aoMudar={aoMudar} />}
       {cancelar && (
         <Modal titulo="Cancelar nota fiscal" aoFechar={() => setCancelar(false)}
           rodape={<><button onClick={() => setCancelar(false)}>Voltar</button>{altera && <button className="perigo" disabled={trab} onClick={() => motivo.trim().length < 15
@@ -160,6 +165,61 @@ function Configuracao({ s, aoFechar }: { s: Situacao | null; aoFechar: () => voi
           ? <button onClick={() => salvar("homologacao")}>Voltar para o modo de TESTE</button>
           : <button className="perigo" disabled={!s?.token_producao} onClick={() => salvar("producao")}>Passar a emitir VALENDO (produção)</button>}
       </div>
+    </Modal>
+  );
+}
+
+// Substituir nota de serviço (0242): a nova leva a chave da antiga; a pessoa (CPF/CNPJ) não pode mudar (regra nacional)
+function SubstituirNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: boolean; aoFechar: () => void; aoMudar: () => void }) {
+  const [f, setF] = useState({ nome: n.tomador_nome, email: n.tomador_email ?? "", descricao: n.descricao,
+    valor: mascaraValor(String(Math.round(Number(n.valor) * 100))), retem: n.retem_federais, codigo: "99", motivo: "" });
+  const [erro, setErro] = useState("");
+  const [trab, setTrab] = useState(false);
+  const [fim, setFim] = useState<string | null>(null);
+  const empresa = n.tomador_documento.length === 14;
+  async function enviar() {
+    setErro("");
+    if (f.motivo.trim().length < 15) return setErro(`Escreva o motivo com pelo menos 15 letras (faltam ${15 - f.motivo.trim().length}).`);
+    const valor = Number(f.valor.replace(/\D/g, "")) / 100;
+    if (!(valor > 0)) return setErro("Informe o valor.");
+    setTrab(true);
+    const { data: id, error } = await supabase.rpc("nota_substituir", { p_id: n.id, p: { tomador_nome: f.nome, tomador_email: f.email || null,
+      descricao: f.descricao, valor, retem_federais: empresa && f.retem, motivo_codigo: f.codigo, motivo: f.motivo } });
+    if (error) { setTrab(false); return setErro(msgErro(error)); }
+    await emitirEAcompanhar(String(id), (status, msg) => {
+      setTrab(false);
+      if (status === "autorizada") setFim("✔ Nota substituída. A nota antiga ficou marcada como “substituída”.");
+      else if (status === "processando") setFim("⏳ A prefeitura ainda está processando. O sistema confere sozinho; acompanhe na lista.");
+      else setErro(`A prefeitura não aceitou a substituição: ${msg ?? "veja a nota nova na lista"}`);
+      aoMudar();
+    });
+  }
+  return (
+    <Modal titulo="🔁 Substituir nota fiscal" aoFechar={aoFechar} rodape={fim ? <button onClick={aoFechar}>Fechar</button> : <>
+      <button onClick={aoFechar}>Voltar</button>
+      {altera && <button className="primario" disabled={trab} onClick={enviar}>{trab ? "Enviando… (até 1 minuto)" : "Substituir a nota"}</button>}</>}>
+      {!altera ? <Aviso tipo="info">Só <b>Ana Carolina, Luciano, Soraline e Dr. Gelson</b> podem substituir nota fiscal.</Aviso> : fim ? <Aviso tipo="ok">{fim}</Aviso> : <>
+        <Aviso tipo="info">A nota nova <b>substitui</b> esta (não precisa cancelar). Dá para corrigir valor, descrição, nome, e-mail e retenção.
+          <b> A pessoa (CPF/CNPJ) não pode mudar</b> — para trocar a pessoa, cancele e emita outra nota.</Aviso>
+        <Aviso>{erro}</Aviso>
+        <p className="pequeno"><b>CPF/CNPJ:</b> {fmtDocumento(n.tomador_documento)} (fixo)</p>
+        <div className="grade g3">
+          <Campo rotulo="Nome" className="span2"><input value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} /></Campo>
+          <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
+          <Campo rotulo="O que foi feito" className="span2"><input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} /></Campo>
+          <Campo rotulo="E-mail (opcional)"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
+        </div>
+        {empresa && <label className="check"><input type="checkbox" checked={f.retem} onChange={(e) => setF({ ...f, retem: e.target.checked })} /> Empresa/convênio que <b>retém impostos</b></label>}
+        <Campo rotulo="Por que está substituindo">
+          <select value={f.codigo} onChange={(e) => setF({ ...f, codigo: e.target.value })}>
+            <option value="99">Correção de dados (valor, descrição, etc.)</option>
+            <option value="05">O convênio/paciente recusou a nota</option>
+          </select>
+        </Campo>
+        <Campo rotulo="Explique em poucas palavras (vai na nota; pelo menos 15 letras)"><input value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} placeholder="ex.: valor da consulta estava errado" /></Campo>
+        <p className="pequeno muted">{f.motivo.trim().length < 15 ? `Faltam ${15 - f.motivo.trim().length} letras.` : "✔ Motivo ok."} Prazo: a prefeitura de Nova Iguaçu aceita
+          substituir/cancelar por pouco tempo depois da emissão — quanto antes, melhor.</p>
+      </>}
     </Modal>
   );
 }
