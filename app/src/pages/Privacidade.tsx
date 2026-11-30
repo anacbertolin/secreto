@@ -10,7 +10,7 @@ const CANAL = {
   email: "" as string,
   telefone: CLINICA.telefone,
 };
-const ATUALIZADA_EM = "24 de novembro de 2026";
+const ATUALIZADA_EM = "30 de novembro de 2026";
 /** Encarregada pelo tratamento de dados pessoais (LGPD, art. 41) — definida pela dona em 24/11/2026 */
 const ENCARREGADA = "Ana Carolina Bertolin Moura Brasil";
 
@@ -71,6 +71,11 @@ export default function Privacidade() {
             <li>Manter o prontuário e o histórico do atendimento, como exige a lei.</li>
             <li>Faturar o atendimento junto ao seu convênio, quando for o caso.</li>
             <li>Responder às suas dúvidas, pedidos e reclamações.</li>
+            <li>
+              Melhorar o atendimento: as conversas pelo WhatsApp são lidas por um assistente de inteligência artificial, com
+              nomes, telefones e documentos escondidos, para conhecer as dúvidas mais comuns e preparar respostas, sempre
+              revisadas pela nossa equipe. Esse assistente não responde pacientes sozinho.
+            </li>
           </ul>
           <p>Não vendemos seus dados e não os usamos para publicidade de terceiros.</p>
         </Secao>
@@ -92,7 +97,7 @@ export default function Privacidade() {
             <li><b>Supabase</b>, onde ficam guardados o sistema e os dados da clínica, em servidores em São Paulo (Brasil).</li>
             <li><b>Railway</b>, que hospeda as telas do sistema e o site (não guarda dados de pacientes).</li>
             <li><b>OpenAI</b>, que transforma os áudios do WhatsApp em texto. <b>Esse processamento é feito nos Estados Unidos</b>.</li>
-            <li><b>Anthropic (Claude)</b>, assistente que lê as conversas do WhatsApp, com nome, telefone e documentos mascarados, para ajudar a marcar consultas. Processamento nos Estados Unidos.</li>
+            <li><b>Anthropic (Claude)</b>, assistente de inteligência artificial que lê as conversas do WhatsApp, com nome, telefone e documentos mascarados, para organizar o atendimento e aprender as dúvidas mais comuns (não responde pacientes sozinho). Processamento nos Estados Unidos.</li>
             <li><b>Memed</b>, para a receita digital, e o serviço de <b>telefonia</b> da clínica.</li>
             <li><b>Autoridades</b>, quando a lei exigir.</li>
           </ul>
@@ -117,6 +122,12 @@ export default function Privacidade() {
             sua função; a administração usa também verificação em duas etapas. Os dados ficam em servidores protegidos, com
             criptografia, e cada abertura, impressão ou alteração do prontuário fica registrada (quem e quando). A equipe assina
             termo de confidencialidade.
+          </p>
+          <p>
+            Cuidamos da segurança não só dos seus dados, mas de <b>todo o sistema da clínica</b>: as conexões são protegidas
+            por criptografia (o cadeado do navegador), cada tela e cada informação seguem regras de acesso conforme a função de
+            quem usa, o sistema é atualizado e revisado com frequência, guardamos cópias de segurança diárias e acompanhamos
+            sinais de uso indevido para agir rápido se algo acontecer.
           </p>
         </Secao>
 

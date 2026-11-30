@@ -2237,3 +2237,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   primeira rodada disparada em 30/11. Tela /whatsapp/assistente: filtro por número, etiqueta de alerta, respostas reais;
   médicos entram só na aba "Preparação do robô" (Orientação).
 - Pendente: ver com a aba "Proteção de dados (LGPD)" se a Política de Privacidade precisa de uma linha sobre a leitura por IA.
+- (30/11) **Política de Privacidade** (pedido da dona): seção 7 ganhou parágrafo sobre proteger todo o sistema (não só
+  os dados): conexões criptografadas, regras de acesso por função, atualização/revisão, cópias de segurança diárias,
+  acompanhamento de uso indevido. Seção 3 e Anthropic (seção 5): leitura das conversas por IA para aprender as dúvidas
+  comuns, com dados mascarados, sem responder pacientes. Data: 30/11/2026. (Avisar a aba "Proteção de dados (LGPD)".)
