@@ -168,3 +168,5 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 4. ICMS das notas antigas de lente: lançado por ajuste no SPED Fiscal (pago). Daqui para frente destacado na NF-e (já está). ✔
 5. SPED Fiscal: entregue. ✔
 6. Configuração da NF-e de lente (ICMS 20% + FECP 2%, CST 00, CFOP 5102, NCM 9021.39.20, série 2): confirmada. ✔
+7–10. (Júnior, 30/11, complemento ICMS) Gerar ICMS já nas próximas notas; destacar o ICMS na nota de comércio; total de 22%.
+     ✔ É o que o sistema faz: ICMS 20% + FECP 2% (o RJ exige o fundo de pobreza em campo separado), CST 00, regime normal.
