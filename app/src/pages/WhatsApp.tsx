@@ -484,6 +484,34 @@ export function Chat(props: {
   gravacaoAtual.current = gravacao;
   useEffect(() => () => gravacaoAtual.current?.cancelar(), []);
 
+  // Print colado (Ctrl+V) ou arrastado: pega a imagem da área de transferência mesmo quando ela não vem em "files"
+  // (Win+Shift+S, Print Screen, Ferramenta de Captura) e dá um nome legível (pedido da dona, 01/12).
+  function arquivoDe(dt: DataTransfer | null): File | null {
+    if (!dt) return null;
+    let f: File | null = Array.from(dt.files ?? [])[0] ?? null;
+    if (!f) for (const it of Array.from(dt.items ?? [])) { if (it.kind === "file") { f = it.getAsFile(); if (f) break; } }
+    if (f && f.type.startsWith("image/") && (!f.name || /^image\.\w+$/i.test(f.name))) {
+      const h = new Date(); const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg");
+      f = new File([f], `print-${String(h.getHours()).padStart(2, "0")}h${String(h.getMinutes()).padStart(2, "0")}.${ext}`, { type: f.type });
+    }
+    return f;
+  }
+  const [arrastando, setArrastando] = useState(false);
+  // Ctrl+V em qualquer lugar da conversa (não só dentro da caixa de texto) também cola o print
+  const colarRef = useRef<(f: File) => void>(() => {});
+  colarRef.current = (f: File) => { escolherArquivo(f); caixa.current?.focus(); };
+  useEffect(() => {
+    const aoColar = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return;
+      const alvo = e.target as HTMLElement | null;
+      if (alvo && alvo !== caixa.current && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return;
+      const f = arquivoDe(e.clipboardData);
+      if (f) { e.preventDefault(); colarRef.current(f); }
+    };
+    document.addEventListener("paste", aoColar);
+    return () => document.removeEventListener("paste", aoColar);
+  }, []);
+
   function limparAnexo() {
     setAnexo(null);
     setAnexoUrl(null);
@@ -701,12 +729,15 @@ export function Chat(props: {
               <button className="primario" onClick={pararGravacao}>⏹ Parar</button>
             </div>
           ) : (
-            <div className="wa-escrever">
+            <div className={"wa-escrever" + (arrastando ? " wa-arrastando" : "")}
+              onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setArrastando(true); } }}
+              onDragLeave={() => setArrastando(false)}
+              onDrop={(e) => { const f = arquivoDe(e.dataTransfer); setArrastando(false); if (f) { e.preventDefault(); escolherArquivo(f); } }}>
               <input ref={seletor} type="file" hidden
                 accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,audio/*,video/mp4,video/3gpp"
                 onChange={(e) => { escolherArquivo(e.target.files?.[0]); e.target.value = ""; }} />
               <div className="wa-botoes-anexo">
-                <button className="mini" title="Anexar foto ou documento" disabled={enviando || preparando} onClick={() => seletor.current?.click()}>📎</button>
+                <button className="mini" title="Anexar foto ou documento (ou cole um print com Ctrl+V, ou arraste o arquivo para cá)" disabled={enviando || preparando} onClick={() => seletor.current?.click()}>📎</button>
                 <button className="mini" title="Gravar áudio" disabled={enviando || preparando} onClick={comecarGravacao}>🎤</button>
                 <button className="mini" title="Respostas rápidas (ou digite / na caixa de texto)" disabled={enviando || preparando}
                   onClick={() => { setRapFechado(false); setTexto("/"); caixa.current?.focus(); }}>⚡</button>
@@ -761,14 +792,14 @@ export function Chat(props: {
                 autoCorrect="on"
                 autoCapitalize="sentences"
                 value={texto}
-                placeholder={preparando ? "Preparando o áudio…" : anexo && !anexoAudio ? "Legenda (opcional)…" : "Escreva a resposta… (Enter envia, Shift+Enter pula linha)"}
+                placeholder={preparando ? "Preparando o áudio…" : anexo && !anexoAudio ? "Legenda (opcional)…" : "Escreva a resposta… (Enter envia · Shift+Enter pula linha · Ctrl+V cola print)"}
                 onChange={(e) => {
                   // Correção automática ao apertar espaço/pontuação (só quando digita no fim do texto)
                   const v = e.target.selectionEnd === e.target.value.length ? autocorrigir(e.target.value) : e.target.value;
                   setTexto(v); setRapIdx(0); if (!v.startsWith("/")) setRapFechado(false);
                 }}
                 onPaste={(e) => {
-                  const f = Array.from(e.clipboardData.files)[0];
+                  const f = arquivoDe(e.clipboardData);
                   if (f) { e.preventDefault(); escolherArquivo(f); }
                 }}
                 onKeyDown={(e) => {
