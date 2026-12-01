@@ -2345,3 +2345,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Lista "Atendimentos do caixa" ganhou "Mostrar:" Todos / Dinheiro / PIX / Débito / Crédito à vista / Crédito parcelado / Cortesia /
   Guia Rosa. Mostra só os pacientes daquele jeito, com quantidade e total (igual ao quadro da forma), destaca a parte do pagamento
   daquela forma e, no PIX, o nome de quem pagou. Imprimir sai com o filtro. Só tela. Aviso de novidade para recepção/conferentes.
+- 01/12: conversa interna aceita print/arquivo (migração 0276: colunas `arquivo_*` em `interno_mensagens`, bucket privado `interno`, só participantes leem/enviam). Ctrl+V/arrastar/📎 no WhatsApp e na conversa interna (`app/src/lib/colar.ts`).
