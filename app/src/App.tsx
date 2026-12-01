@@ -62,6 +62,7 @@ interface ItemMenu {
 // Menu enxuto por função (pedido da dona, 29/11/2026: "cada um só vê o que é importante para ele").
 // Só esconde do menu; as permissões continuam as mesmas. Para devolver um item a alguém, acrescente a função aqui.
 // Administração (Ana Carolina) vê tudo.
+const veCentral = (eu: Profissional | null) => ["recepcao", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || !!eu?.acesso_gestao;
 const MENU: ItemMenu[] = [
   { para: "/", rotulo: "Início", icone: "🏠" },
   { para: "/agenda", rotulo: "Agenda", icone: "📅" },
@@ -72,7 +73,9 @@ const MENU: ItemMenu[] = [
   { para: "/exames/importar", rotulo: "Arquivos dos aparelhos", icone: "📥", funcoes: ["enfermagem"] },
   { para: "/cirurgias", rotulo: "Centro cirúrgico", icone: "🏥", funcoes: ["medico", "enfermagem"] },
   // Central de atendimento: quem atende (recepção) — WhatsApp + telefone + conversa interna
-  { para: "/central", rotulo: "Agendamento telefônico e WhatsApp", icone: "🎧", ve: (eu) => ["recepcao", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || !!eu?.acesso_gestao },
+  { para: "/central", rotulo: "Agendamento telefônico e WhatsApp", icone: "🎧", ve: veCentral },
+  // Conversa interna: toda a equipe (pedido da dona, 01/12); quem não atende pacientes vê só a aba Interno da Central
+  { para: "/central", rotulo: "Conversa interna", icone: "💬", ve: (eu) => !!eu && !veCentral(eu) },
   { para: "/orientacao-cirurgica", rotulo: "Orientação cirúrgica (WhatsApp)", icone: "🩹", ve: (eu) => eu?.funcao === "admin" },
   { para: "/busca-ativa", rotulo: "Busca ativa", icone: "📞", funcoes: ["recepcao", "admin"] },
   { para: "/email", rotulo: "E-mail", icone: "✉️", funcoes: ["recepcao", "faturamento", "admin"] },
