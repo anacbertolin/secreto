@@ -9,6 +9,7 @@ import { pendencias } from "../pages/Faturamento";
 import type { Agendamento, Convenio } from "../lib/dados";
 import { CLINICA } from "../lib/marca";
 import { conferirCarteirinha } from "../lib/carteirinha";
+import { useAuth, podeExcluirFaturamento } from "../lib/auth";
 import { fmtData, fmtHora, fmtMoeda, nomeExibicao } from "../lib/util";
 
 const TIPO_GUIA: Record<string, string> = { consulta: "Guia de consulta", sadt: "Guia SP/SADT", honorarios: "Honorários", particular: "Particular" };
@@ -142,6 +143,7 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
   ag: Agendamento; convenios: Convenio[]; aoFechar: () => void; aoMudar: () => void; aoProcedim: () => void;
 }) {
   const { dados, erro, carregando, recarregar } = useCarregar(() => carregarGuias(ag.id), [ag.id]);
+  const exclui = podeExcluirFaturamento(useAuth().eu);
   const [e2, setE2] = useState("");
   const [tiss, setTiss] = useState<Guia | null>(null);
   const [caixa, setCaixa] = useState<Guia | null>(null);
@@ -193,7 +195,7 @@ export function ContaPacienteAgenda({ ag, convenios, aoFechar, aoMudar, aoProced
               <div className="linha" style={{ gap: 6 }}>
                 {particular ? (aberta
                   ? <button className="mini primario" onClick={() => setCaixa(g)}>💵 Faturar e mandar ao caixa</button>
-                  : g.status === "paga" && <button className="mini" onClick={() => desfazerParticular(g)}>↩ Desfazer</button>
+                  : g.status === "paga" && (exclui ? <button className="mini" onClick={() => desfazerParticular(g)}>↩ Desfazer</button> : <span className="muted pequeno" title="Só Soraline, Luciano e a administração desfazem">desfazer: pedir autorização</span>)
                 ) : <>
                   <button className="mini" onClick={() => setTiss(g)}>TISS</button>
                   {aberta

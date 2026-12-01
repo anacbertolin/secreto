@@ -63,7 +63,7 @@ export default function Agenda() {
   const [ocupado, setOcupado] = useState(false);
   const [busca, setBusca] = useState<{ paciente: PacienteResumo; ags: Agendamento[] } | null>(null);
   const { pode } = useAuth();
-  const podeWhats = pode("recepcao", "admin");
+  const podeWhats = pode("recepcao", "admin") && (eu?.funcao === "admin" || eu?.atende_central !== false);
   // Procedim. e Fatura: funcionários que faturam (médicos não) — migração 0230
   const podeFaturar = pode("recepcao", "faturamento", "admin");
   const [janelaConta, setJanelaConta] = useState<"" | "procedim" | "conta">("");

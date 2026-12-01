@@ -31,7 +31,7 @@ export function CentralProvider({ children }: { children: ReactNode }) {
   const { eu } = useAuth();
   const tel = useTelefone();
   const setor: SetorWA = eu?.orientacao_cirurgica ? "orientacao" : "clinica";
-  const atende = !!eu && (eu.orientacao_cirurgica === true || eu.funcao === "recepcao" || eu.funcao === "admin");
+  const atende = !!eu && eu.atende_central !== false && (eu.orientacao_cirurgica === true || eu.funcao === "recepcao" || eu.funcao === "admin");
   const [status, setStatus] = useState<StatusCentral>("disponivel");
   const [desde, setDesde] = useState<string | null>(null);
   const [erro, setErro] = useState("");

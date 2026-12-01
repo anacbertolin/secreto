@@ -2,7 +2,7 @@ import { CampoSugestao } from "../components/CampoSugestao";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
-import { useAuth } from "../lib/auth";
+import { useAuth, podeExcluirFaturamento } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo, BuscaPaciente, type PacienteResumo } from "../components/ui";
 import { listaConvenios, listaPlanos, listaProcedimentos, nomePor, type Convenio, type Plano, type Procedimento } from "../lib/dados";
 import {
@@ -230,7 +230,7 @@ function NovaConta({ convenios, aoFechar, aoCriar }: { convenios: Convenio[]; ao
 // ------------------------------------------------------------------ detalhe da conta
 export function ContaDetalhe() {
   const { id } = useParams();
-  const { pode } = useAuth();
+  const { pode, eu } = useAuth();
   const fat = pode("faturamento", "admin");
   const [erro, setErro] = useState("");
   const [okMsg, setOkMsg] = useState("");
@@ -273,7 +273,7 @@ export function ContaDetalhe() {
   const editavel = ["aberta", "pronta"].includes(c.status) && !c.lote_id && !arquivada;
   // particular já paga também pode ser cancelada (estorno/erro de lançamento), desde que não tenha repasse ativo
   const pagaParticular = c.status === "paga" && !c.convenio_id && !c.lote_id && !arquivada;
-  const podeCancelar = editavel || pagaParticular;
+  const podeCancelar = (editavel || pagaParticular) && podeExcluirFaturamento(eu);
   const pend = pendencias({ ...c, conta_itens: itens }, conv);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setCab({ ...cab, [k]: e.target.value });
 
