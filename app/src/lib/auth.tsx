@@ -3,6 +3,8 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import type { Funcao } from "./util";
 
+/** Só Soraline, Luciano e a administração excluem faturamento (pedido da dona, 01/12; o banco confere — 0274). */
+export const podeExcluirFaturamento = (eu: Profissional | null) => !!eu && (eu.funcao === "admin" || !!eu.exclui_faturamento);
 export interface Profissional {
   id: string;
   nome: string;
@@ -28,6 +30,10 @@ export interface Profissional {
   altera_notas?: boolean;
   /** Sócio (migração 0245): além da própria função, acessos do faturamento e da recepção — não é administração */
   acesso_gestao?: boolean;
+  /** fala com pacientes por telefone/WhatsApp (0274); falso = só conversa interna */
+  atende_central?: boolean;
+  /** pode cancelar conta/guia e desfazer faturamento particular (0274) */
+  exclui_faturamento?: boolean;
   /** Atende pacientes sem ser médico: aparece no caixa como profissional (migração 0167) */
   atende_pacientes?: boolean;
   /** Coluna de setor da agenda, não é uma pessoa (migração 0152) */

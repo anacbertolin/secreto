@@ -2321,3 +2321,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Darlene também é técnica de enfermagem, mas ficou como atendente (a dona só pediu centro cirúrgico/estoque para o Guilherme).
 - Menu: todos que não atendem pacientes ganharam "💬 Conversa interna" (a Central abre só na aba Interno).
 - Pendente: a dona vai mandar quem fala no WhatsApp/telefone com pacientes.
+
+## 01/12/2026 — Central só para quem atende pacientes; excluir faturamento só com autorização
+- Migração 0274: `profissionais.atende_central` (padrão ligado; desligado para Claudia, Luana, Maria Alice, Mayara, Tiago e Viviane: ficam só com a conversa interna, sem telefone/WhatsApp de atendimento e da orientação) e `exclui_faturamento` (Soraline e Luciano; admin sempre).
+- Gatilho `excluir_faturamento` em `contas`: cancelar conta/guia com itens exige a marcação (automáticos continuam: guia vazia; agendamento cancelado/falta com guia aberta). `conta_particular_desfazer` também exige.
+- Telas: botão "Cancelar conta" e "↩ Desfazer" só para quem pode; marcações na tela Equipe.

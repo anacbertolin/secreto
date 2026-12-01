@@ -62,7 +62,7 @@ interface ItemMenu {
 // Menu enxuto por função (pedido da dona, 29/11/2026: "cada um só vê o que é importante para ele").
 // Só esconde do menu; as permissões continuam as mesmas. Para devolver um item a alguém, acrescente a função aqui.
 // Administração (Ana Carolina) vê tudo.
-const veCentral = (eu: Profissional | null) => ["recepcao", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || !!eu?.acesso_gestao;
+const veCentral = (eu: Profissional | null) => eu?.funcao === "admin" || (eu?.atende_central !== false && (eu?.funcao === "recepcao" || eu?.orientacao_cirurgica === true || !!eu?.acesso_gestao));
 const MENU: ItemMenu[] = [
   { para: "/", rotulo: "Início", icone: "🏠" },
   { para: "/agenda", rotulo: "Agenda", icone: "📅" },
