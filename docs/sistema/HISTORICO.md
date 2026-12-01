@@ -2331,3 +2331,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 ## 01/12/2026 — Aba CRM (v1)
 - Migração 0275: `whatsapp_conversas.origem/campanha/cidade`; funções `crm_desempenho(mes)` e `crm_origem(mes)` (só admin e médico sócio, `interno.pode_ver_crm`) e `crm_meu_mes(mes)` (só a própria linha). Tela `/crm` (menu 📈, Início com atalho) com abas Origem dos contatos e Desempenho da equipe; Início mostra "Meu mês" a cada funcionária.
 - Indicadores v1: conversas/mensagens/nota/1ª resposta (WhatsApp), marcações e quantas vieram, chegadas, lançamentos no caixa, guias conferidas, particulares faturados. Faltam: pesos/pontos da premiação, estrelas do Google, clique "pré-exame feito", preenchimento automático da origem pelos anúncios.
+
+## 01/12/2026 — Número do WhatsApp da Central
+- Número oficial (API da Meta) da Central de atendimento: **(21) 97873-4616** ("Central Telefonica Consumed Clinica de Olhos"). O botão de WhatsApp do site da agência (e da nossa cópia em `site/public`) ainda aponta para (21) 97294-4307: trocar quando a dona aprovar (anúncios do Google Ads levam para esse botão).
