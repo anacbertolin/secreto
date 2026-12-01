@@ -8,6 +8,15 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_filtro_pagamento", // 01/12/2026, pedido da recepção (achar as notas por forma de pagamento)
+    para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir,
+    texto: (nome) => <>
+      <b>🆕 Novidade no caixa, {nome}:</b> acima da lista de pacientes agora tem <b>“Mostrar:”</b> com botões <b>Dinheiro, PIX, Débito,
+      Crédito à vista, Crédito parcelado, Cortesia e Guia Rosa</b>. Clique em um deles para ver <b>só</b> quem pagou daquele jeito, com o
+      total em cima — fica fácil bater com a maquininha, o extrato do PIX e as notas. Para voltar, clique em <b>“Todos”</b>.
+    </>,
+  },
+  {
     id: "novidade_nota_repetida", // 30/11/2026, pedido da dona/Dr. Gelson: notas duplicadas na recepção
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>
