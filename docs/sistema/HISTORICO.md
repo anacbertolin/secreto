@@ -2314,3 +2314,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (01/12) **Guilherme Pontes** passou para o setor **Exames** com folga fixa sáb/dom (papel "fixo": trabalha seg–sex, conta no mínimo do dia, fora do rodízio de sábado).
 - Thiago = "Tiago Oliveira da Silva" (confirmado). Eveline, João Junior, Marcio e Rafael são prestadores de serviço: fora da escala.
 - Ponto: decisão e cotação em `docs/sistema/ponto-eletronico.md`.
+
+## 01/12/2026 — Função "Atendente (pré-exame)"
+- Pedido da dona: Gabrielle, Juliany, Priscila e Darlene saem da recepção e viram **atendente** (migrações 0272–0273): veem agenda e prontuário (só leitura; a leitura fica registrada em Acessos), agendam/encaixam/excluem como toda a equipe, mexem no cadastro do paciente; não veem WhatsApp, telefone, caixa, notas nem estoque.
+- Guilherme virou **Enfermagem / Técnico(a)** (técnico de enfermagem; centro cirúrgico e estoque). Atenção: enfermagem preenche pré-consulta e refração no atendimento.
+- Darlene também é técnica de enfermagem, mas ficou como atendente (a dona só pediu centro cirúrgico/estoque para o Guilherme).
+- Menu: todos que não atendem pacientes ganharam "💬 Conversa interna" (a Central abre só na aba Interno).
+- Pendente: a dona vai mandar quem fala no WhatsApp/telefone com pacientes.

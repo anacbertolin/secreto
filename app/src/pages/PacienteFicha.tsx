@@ -28,7 +28,7 @@ export default function PacienteFicha() {
   const nav = useNavigate();
   const clinico = pode("medico", "enfermagem");
   // prontuário: toda a equipe VÊ (migração 0088); só médico/enfermagem alteram
-  const veProntuario = pode("medico", "enfermagem", "recepcao", "admin", "faturamento");
+  const veProntuario = pode("medico", "enfermagem", "atendente", "recepcao", "admin", "faturamento");
   const [aba, setAba] = useState(veProntuario ? "prontuario" : "dados");
   const [agendar, setAgendar] = useState(false);
   const [erro, setErro] = useState("");

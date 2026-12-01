@@ -1,10 +1,11 @@
 // Utilidades de formatação e rótulos em português
 
-export type Funcao = "medico" | "enfermagem" | "recepcao" | "admin" | "faturamento";
+export type Funcao = "medico" | "enfermagem" | "atendente" | "recepcao" | "admin" | "faturamento";
 
 export const FUNCOES: Record<Funcao, string> = {
   medico: "Médico(a)",
   enfermagem: "Enfermagem / Técnico(a)",
+  atendente: "Atendente (pré-exame)",
   recepcao: "Recepção",
   faturamento: "Faturamento",
   admin: "Administração",
