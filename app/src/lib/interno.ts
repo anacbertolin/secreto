@@ -18,6 +18,9 @@ export interface MensagemInterna {
   texto: string;
   criado_em: string;
   editado_em?: string | null;
+  arquivo_caminho?: string | null;
+  arquivo_nome?: string | null;
+  arquivo_tipo?: string | null;
 }
 
 export const SELECT_INTERNA = "id, tipo, nome, ultima_mensagem_em, participantes:interno_participantes(profissional_id, lida_em, profissionais(nome, funcao))";
