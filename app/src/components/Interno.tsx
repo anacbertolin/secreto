@@ -7,6 +7,7 @@ import { FUNCOES, fmtData, isoDia, type Funcao } from "../lib/util";
 import { SELECT_INTERNA, tituloInterna, type ConversaInterna, type MensagemInterna } from "../lib/interno";
 import { EMOJIS, iniciais } from "../pages/WhatsApp";
 import { autocorrigir } from "../lib/autocorretor";
+import { arquivoDaTransferencia, ouvirColar } from "../lib/colar";
 
 interface Pessoa { id: string; nome: string; funcao: Funcao }
 
@@ -132,6 +133,20 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
   const [enviando, setEnviando] = useState(false);
   const [acrescentar, setAcrescentar] = useState(false);
   const fim = useRef<HTMLDivElement>(null);
+  // Print/arquivo (migração 0276): Ctrl+V, arrastar ou 📎; vai para o bucket privado "interno"
+  const [anexo, setAnexo] = useState<File | null>(null);
+  const [anexoUrl, setAnexoUrl] = useState<string | null>(null);
+  const [arrastando, setArrastando] = useState(false);
+  const seletor = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (anexoUrl) URL.revokeObjectURL(anexoUrl); }, [anexoUrl]);
+  function escolher(f: File | null) {
+    if (!f) return;
+    if (f.size > 25 * 1024 * 1024) return setErro("Arquivo grande demais: até 25 MB.");
+    setErro(""); setEditando(null); setAnexo(f); setAnexoUrl(URL.createObjectURL(f)); caixaInt.current?.focus();
+  }
+  const escolherRef = useRef(escolher);
+  escolherRef.current = escolher;
+  useEffect(() => ouvirColar(() => caixaInt.current, (f) => escolherRef.current(f)), []);
   const conversa = useCarregar(async () => ok(await supabase.from("interno_conversas").select(SELECT_INTERNA).eq("id", props.conversaId).single()) as unknown as ConversaInterna, [props.conversaId]);
   const msgs = useCarregar(async () => (ok(await supabase.from("interno_mensagens").select("*").eq("conversa_id", props.conversaId)
     .order("criado_em", { ascending: false }).limit(300)) as MensagemInterna[]).reverse(), [props.conversaId]);
@@ -155,9 +170,23 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
 
   async function enviar() {
     const t = texto.trim();
-    if (!t) return;
+    if (!t && !anexo) return;
     setEnviando(true);
     setErro("");
+    if (anexo && !editando) {
+      const nomeSeguro = anexo.name.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80) || "arquivo";
+      const caminho = `${props.conversaId}/${crypto.randomUUID()}-${nomeSeguro}`;
+      const up = await supabase.storage.from("interno").upload(caminho, anexo, { contentType: anexo.type || undefined });
+      if (up.error) { setEnviando(false); return setErro(msgErro(up.error)); }
+      const r = await supabase.from("interno_mensagens").insert({ conversa_id: props.conversaId, texto: t,
+        arquivo_caminho: caminho, arquivo_nome: anexo.name, arquivo_tipo: anexo.type || null });
+      setEnviando(false);
+      if (r.error) return setErro(msgErro(r.error));
+      setTexto(""); setAnexo(null); setAnexoUrl(null);
+      msgs.recarregar();
+      return;
+    }
+    if (!t) { setEnviando(false); return; }
     const { error } = editando
       ? await supabase.from("interno_mensagens").update({ texto: t }).eq("id", editando.id)
       : await supabase.from("interno_mensagens").insert({ conversa_id: props.conversaId, texto: t });
@@ -194,11 +223,12 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
           return [sep, (
             <div key={m.id} className={"wa-balao " + (minha ? "enviada" : "recebida")}>
               {!minha && <div className="ct-autor">{nomeDe(m.autor_id)}</div>}
-              <div className="wa-texto">{m.texto}</div>
+              {m.arquivo_caminho && <AnexoInterno caminho={m.arquivo_caminho} nome={m.arquivo_nome} tipo={m.arquivo_tipo} />}
+              {m.texto && <div className="wa-texto">{m.texto}</div>}
               <div className="wa-rodape">
                 {new Date(m.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                 {m.editado_em && <span title={`Editada às ${new Date(m.editado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}> · editada</span>}
-                {minha && Date.now() - new Date(m.criado_em).getTime() < 86400000 && (
+                {minha && m.texto && Date.now() - new Date(m.criado_em).getTime() < 86400000 && (
                   <button className="wa-corrigir" title="Corrigir esta mensagem"
                     onClick={() => { setEditando(m); setTexto(m.texto); window.setTimeout(() => caixaInt.current?.focus(), 0); }}>✏️ Editar</button>
                 )}
@@ -209,7 +239,22 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
         <div ref={fim} />
       </div>
       <Aviso>{erro}</Aviso>
-      <div className="wa-escrever">
+      {anexo && anexoUrl && (
+        <div className="wa-anexo">
+          <div className="linha" style={{ gap: 8, alignItems: "center" }}>
+            {anexo.type.startsWith("image/") ? <img src={anexoUrl} alt="Pré-visualização" className="wa-midia" style={{ maxHeight: 160 }} /> : <div>📄 <b>{anexo.name}</b></div>}
+            <span className="muted pequeno">{anexo.name}</span>
+            <button className="mini sutil" onClick={() => { setAnexo(null); setAnexoUrl(null); }} title="Tirar o anexo">✕</button>
+          </div>
+          <div className="muted pequeno">O texto escrito abaixo vai junto.</div>
+        </div>
+      )}
+      <div className={"wa-escrever" + (arrastando ? " wa-arrastando" : "")}
+        onDragOver={(e) => { if (Array.from(e.dataTransfer.types).includes("Files")) { e.preventDefault(); setArrastando(true); } }}
+        onDragLeave={() => setArrastando(false)}
+        onDrop={(e) => { const f = arquivoDaTransferencia(e.dataTransfer); setArrastando(false); if (f) { e.preventDefault(); escolher(f); } }}>
+        <input ref={seletor} type="file" hidden onChange={(e) => { escolher(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+        <button className="mini" title="Anexar print ou arquivo (ou cole com Ctrl+V, ou arraste para cá)" onClick={() => seletor.current?.click()}>📎</button>
         {/* Emojis e corretor em português, como no WhatsApp (pedido da dona, 25/11) */}
         <button className="mini" title="Emojis" onClick={() => setEmojis(!emojis)}>😊</button>
         {editando && (
@@ -230,10 +275,11 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
           </div>
         )}
         <textarea ref={caixaInt} spellCheck lang="pt-BR" autoCapitalize="sentences"
-          value={texto} placeholder="Mensagem para a equipe… (Enter envia, Shift+Enter pula linha)"
+          value={texto} placeholder={anexo ? "Legenda (opcional)…" : "Mensagem para a equipe… (Enter envia · Shift+Enter pula linha · Ctrl+V cola print)"}
+          onPaste={(e) => { const f = arquivoDaTransferencia(e.clipboardData); if (f) { e.preventDefault(); escolher(f); } }}
           onChange={(e) => setTexto(e.target.selectionEnd === e.target.value.length ? autocorrigir(e.target.value) : e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void enviar(); } }} />
-        <button className="primario" disabled={enviando || !texto.trim()} onClick={() => void enviar()}>{editando ? "Salvar" : "Enviar"}</button>
+        <button className="primario" disabled={enviando || (!texto.trim() && !anexo)} onClick={() => void enviar()}>{enviando ? "Enviando…" : editando ? "Salvar" : "Enviar"}</button>
       </div>
       {acrescentar && c && (
         <EscolherPessoas titulo="Acrescentar pessoas ao grupo" jaEstao={c.participantes.map((p) => p.profissional_id)} aoFechar={() => setAcrescentar(false)}
@@ -246,4 +292,17 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
       )}
     </div>
   );
+}
+
+/** Print/arquivo de uma mensagem interna: link temporário do bucket privado (só participantes conseguem gerar) */
+function AnexoInterno({ caminho, nome, tipo }: { caminho: string; nome?: string | null; tipo?: string | null }) {
+  const url = useCarregar(async () => {
+    const r = await supabase.storage.from("interno").createSignedUrl(caminho, 3600);
+    if (r.error) throw r.error;
+    return r.data.signedUrl;
+  }, [caminho]);
+  if (!url.dados) return <div className="muted pequeno">{url.erro ? "Arquivo indisponível" : "Carregando arquivo…"}</div>;
+  return (tipo ?? "").startsWith("image/")
+    ? <a href={url.dados} target="_blank" rel="noreferrer" title="Abrir em tamanho grande"><img src={url.dados} alt={nome ?? "Imagem"} className="wa-midia" /></a>
+    : <a href={url.dados} target="_blank" rel="noreferrer">📄 {nome ?? "Arquivo"}</a>;
 }

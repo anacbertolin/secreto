@@ -11,6 +11,7 @@ import {
 import { BotaoLigar } from "../components/Telefone";
 import { BotoesStatus, STATUS_CENTRAL, fmtEsperando, useCentral, type StatusCentral } from "../lib/central";
 import { gravarAudio, type Gravacao } from "../lib/gravador";
+import { arquivoDaTransferencia, ouvirColar } from "../lib/colar";
 import { autocorrigir } from "../lib/autocorretor";
 
 const ICONE_SITUACAO: Record<string, string> = { enviando: "🕓", enviada: "✓", entregue: "✓✓", lida: "✓✓", falhou: "⚠️" };
@@ -486,31 +487,12 @@ export function Chat(props: {
 
   // Print colado (Ctrl+V) ou arrastado: pega a imagem da área de transferência mesmo quando ela não vem em "files"
   // (Win+Shift+S, Print Screen, Ferramenta de Captura) e dá um nome legível (pedido da dona, 01/12).
-  function arquivoDe(dt: DataTransfer | null): File | null {
-    if (!dt) return null;
-    let f: File | null = Array.from(dt.files ?? [])[0] ?? null;
-    if (!f) for (const it of Array.from(dt.items ?? [])) { if (it.kind === "file") { f = it.getAsFile(); if (f) break; } }
-    if (f && f.type.startsWith("image/") && (!f.name || /^image\.\w+$/i.test(f.name))) {
-      const h = new Date(); const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg");
-      f = new File([f], `print-${String(h.getHours()).padStart(2, "0")}h${String(h.getMinutes()).padStart(2, "0")}.${ext}`, { type: f.type });
-    }
-    return f;
-  }
+  const arquivoDe = arquivoDaTransferencia;
   const [arrastando, setArrastando] = useState(false);
   // Ctrl+V em qualquer lugar da conversa (não só dentro da caixa de texto) também cola o print
   const colarRef = useRef<(f: File) => void>(() => {});
   colarRef.current = (f: File) => { escolherArquivo(f); caixa.current?.focus(); };
-  useEffect(() => {
-    const aoColar = (e: ClipboardEvent) => {
-      if (e.defaultPrevented) return;
-      const alvo = e.target as HTMLElement | null;
-      if (alvo && alvo !== caixa.current && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return;
-      const f = arquivoDe(e.clipboardData);
-      if (f) { e.preventDefault(); colarRef.current(f); }
-    };
-    document.addEventListener("paste", aoColar);
-    return () => document.removeEventListener("paste", aoColar);
-  }, []);
+  useEffect(() => ouvirColar(() => caixa.current, (f) => colarRef.current(f)), []);
 
   function limparAnexo() {
     setAnexo(null);
