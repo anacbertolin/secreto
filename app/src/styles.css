@@ -250,6 +250,7 @@ table.tabela { width: 100%; border-collapse: collapse; }
 .wa-midia { max-width: 260px; max-height: 260px; border-radius: 6px; display: block; }
 .wa-escrever { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
 .wa-escrever textarea { min-height: 44px; height: 60px; flex: 1; }
+.wa-escrever.wa-arrastando { outline: 2px dashed var(--primaria); outline-offset: 4px; border-radius: 8px; }
 .wa-chat .aviso { margin: 10px 0 0; }
 .wa.com-conversa { grid-template-columns: 300px minmax(0, 1fr) 270px; }
 .wa-filtros { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
