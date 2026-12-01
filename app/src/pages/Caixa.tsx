@@ -356,6 +356,8 @@ export function CaixaDetalhe() {
   const [notaAt, setNotaAt] = useState<Atendimento | null>(null);
   // lista de atendimentos: ordem (hora ou nome) e busca pelo nome do paciente (pedido da recepção, 26/11)
   const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
+  // filtro por forma de pagamento (pedido da recepção, 01/12): ajuda a bater com a maquininha, o extrato do PIX e as notas
+  const [filtroPag, setFiltroPag] = useState<"todos" | Forma | "cortesia" | "guia_rosa">("todos");
   const [busca, setBusca] = useState("");
   const [erroAcao, setErroAcao] = useState("");
 
@@ -387,10 +389,19 @@ export function CaixaDetalhe() {
   const atsValidos = ats.filter((a) => !a.cancelado);
   const cortesias = atsValidos.filter((a) => a.cortesia).length;
   const faltaReceber = n2(atsValidos.reduce((s, a) => s + saldoDe(a), 0));
+  const pagouCom = (a: Atendimento, f: Forma) => a.caixa_pagamentos.some((p) => p.forma === f && !p.cancelado && p.caixa_id === cx.id);
+  const passaFiltro = (a: Atendimento) => filtroPag === "todos" ? true
+    : filtroPag === "cortesia" ? a.cortesia && !a.cancelado
+    : filtroPag === "guia_rosa" ? a.tabela === "guia_rosa" && !a.cancelado
+    : pagouCom(a, filtroPag);
+  const filtroForma = filtroPag !== "todos" && filtroPag !== "cortesia" && filtroPag !== "guia_rosa" ? filtroPag : null;
   const atsVisiveis = ats
+    .filter(passaFiltro)
     .filter((a) => !busca.trim() || semAcento(a.paciente_nome).includes(semAcento(busca.trim())))
     .sort((x, y) => (ordem === "nome" ? semAcento(x.paciente_nome).localeCompare(semAcento(y.paciente_nome)) : x.criado_em.localeCompare(y.criado_em)));
-  const pagsSaldoAnterior = pags.filter((p) => p.caixa_atendimentos && p.caixa_atendimentos.caixa_id !== cx.id);
+  const pagsSaldoAnterior = pags.filter((p) => p.caixa_atendimentos && p.caixa_atendimentos.caixa_id !== cx.id && (!filtroForma || p.forma === filtroForma));
+  const totalFiltro = filtroForma ? porForma[filtroForma]
+    : filtroPag === "guia_rosa" ? n2(atsVisiveis.reduce((t, a) => t + pagoDe(a), 0)) : 0;
 
   async function cancelar(tabela: "caixa_atendimentos" | "caixa_pagamentos" | "caixa_saidas", linha: string, oque: string) {
     setErroAcao("");
@@ -505,7 +516,24 @@ export function CaixaDetalhe() {
             </div>
           )}
         </div>
-        {ats.length === 0 ? <div className="vazio">Nenhum atendimento lançado.</div> : atsVisiveis.length === 0 ? <div className="vazio">Nenhum paciente com “{busca}” neste caixa.</div> : (
+        {ats.length > 0 && (
+          <div className="linha nao-imprimir" style={{ flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            <span className="pequeno muted">Mostrar:</span>
+            {([["todos", "Todos"], ...ORDEM_FORMAS.map((f) => [f, FORMAS_CAIXA[f]]), ["cortesia", "🎁 Cortesia"], ["guia_rosa", "🩷 Guia Rosa"]] as [typeof filtroPag, string][]).map(([k, r]) => (
+              <button key={k} className={"mini-l" + (filtroPag === k ? " primario" : "")} onClick={() => setFiltroPag(k)}>{r}</button>
+            ))}
+          </div>
+        )}
+        {filtroPag !== "todos" && (
+          <div className="aviso info" style={{ marginBottom: 8 }}>
+            Mostrando só <b>{filtroPag === "cortesia" ? "cortesias" : filtroPag === "guia_rosa" ? "Guia Rosa" : FORMAS_CAIXA[filtroPag]}</b>: {atsVisiveis.length} paciente(s)
+            {filtroPag !== "cortesia" && <> · total <b>{fmtMoeda(totalFiltro)}</b></>}
+            {filtroForma === "pix" && <> · confira os nomes de quem pagou com o extrato do banco</>}
+            {(filtroForma === "debito" || filtroForma === "credito_vista" || filtroForma === "credito_parcelado") && <> · confira com o relatório da maquininha</>}
+            {" "}<button className="mini nao-imprimir" onClick={() => setFiltroPag("todos")}>Ver todos</button>
+          </div>
+        )}
+        {ats.length === 0 ? <div className="vazio">Nenhum atendimento lançado.</div> : atsVisiveis.length === 0 ? <div className="vazio">{busca.trim() ? <>Nenhum paciente com “{busca}”</> : "Nenhum paciente"}{filtroPag !== "todos" ? " neste filtro" : ""} neste caixa.</div> : (
           <table className="tabela">
             <thead><tr><th>Hora</th><th>Paciente</th><th>Médico / profissional</th><th>O que foi feito</th><th style={num}>Valor</th><th>Pagamento</th><th style={num}>Falta</th><th>Lançou</th><th className="nao-imprimir"></th></tr></thead>
             <tbody>
@@ -523,9 +551,9 @@ export function CaixaDetalhe() {
                       {a.cortesia && <div className="pequeno muted">{a.motivo_cortesia}{a.cortesia_autorizada_por ? ` · autorizou: ${a.cortesia_autorizada_por}` : ""}</div>}</td>
                     <td>
                       {a.caixa_pagamentos.map((p) => (
-                        <div key={p.id} className="pequeno" style={{ opacity: p.cancelado ? 0.5 : 1, textDecoration: p.cancelado ? "line-through" : undefined }}>
+                        <div key={p.id} className="pequeno" style={{ opacity: p.cancelado || (filtroForma && p.forma !== filtroForma) ? 0.45 : 1, textDecoration: p.cancelado ? "line-through" : undefined, fontWeight: filtroForma && p.forma === filtroForma ? 700 : undefined }}>
                           {FORMAS_CAIXA[p.forma]}{p.forma === "credito_parcelado" ? ` ${p.parcelas}x` : ""} {fmtMoeda(p.valor)}
-                          {p.pagador ? <span className="muted"> · {p.pagador}</span> : null}
+                          {p.pagador ? <span className={filtroForma === "pix" ? "" : "muted"}> · {filtroForma === "pix" ? <>pagou: <b>{p.pagador}</b></> : p.pagador}</span> : null}
                           {p.caixa_id !== cx.id && <span className="muted"> · em outro dia</span>}
                           {podeLancar && !p.cancelado && p.caixa_id === cx.id && !a.venda_id && <button className="mini nao-imprimir" style={{ marginLeft: 6 }} onClick={() => cancelar("caixa_pagamentos", p.id, "este pagamento")}>✕</button>}
                         </div>

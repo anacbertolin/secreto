@@ -2334,3 +2334,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 
 ## 01/12/2026 — Número do WhatsApp da Central
 - Número oficial (API da Meta) da Central de atendimento: **(21) 97873-4616** ("Central Telefonica Consumed Clinica de Olhos"). O botão de WhatsApp do site da agência (e da nossa cópia em `site/public`) ainda aponta para (21) 97294-4307: trocar quando a dona aprovar (anúncios do Google Ads levam para esse botão).
+
+## 01/12/2026 — Pesquisa de notas fiscais
+- Tela 🧾 Notas fiscais ganhou a caixa "🔎 Pesquisar nota" (pedido da dona/Dr. Gelson): CPF/CNPJ (inteiro ou pedaço),
+  nome de quem recebeu (sem ligar para acento) ou nº da nota, em **todas as datas** (até 300 resultados).
+  Sem mudança no banco: a consulta usa a mesma regra de leitura (RLS `pode_emitir_nota`). Nome: o banco filtra com curinga
+  nas letras que podem ter acento e a tela confere sem acento (`buscarNotas` em `app/src/pages/NotasFiscais.tsx`).
+
+### 01/12 — Caixa: filtro por forma de pagamento (pedido da recepção)
+- Lista "Atendimentos do caixa" ganhou "Mostrar:" Todos / Dinheiro / PIX / Débito / Crédito à vista / Crédito parcelado / Cortesia /
+  Guia Rosa. Mostra só os pacientes daquele jeito, com quantidade e total (igual ao quadro da forma), destaca a parte do pagamento
+  daquela forma e, no PIX, o nome de quem pagou. Imprimir sai com o filtro. Só tela. Aviso de novidade para recepção/conferentes.
