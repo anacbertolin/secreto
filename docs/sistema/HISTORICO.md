@@ -2327,3 +2327,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Gatilho `excluir_faturamento` em `contas`: cancelar conta/guia com itens exige a marcação (automáticos continuam: guia vazia; agendamento cancelado/falta com guia aberta). `conta_particular_desfazer` também exige.
 - Telas: botão "Cancelar conta" e "↩ Desfazer" só para quem pode; marcações na tela Equipe.
 - 01/12: João (contatólogo) e Rafael (enfermeiro, dias de cirurgia) passaram a Enfermagem, como a Eveline (tecnóloga): leem o prontuário e escrevem só a parte deles (pré-consulta, refração, exames, adendos assinados); o atendimento do médico só o médico responsável altera. Ainda sem login (a dona libera depois). Márcio (TI) marcado "sem acesso" até a dona decidir.
+
+## 01/12/2026 — Aba CRM (v1)
+- Migração 0275: `whatsapp_conversas.origem/campanha/cidade`; funções `crm_desempenho(mes)` e `crm_origem(mes)` (só admin e médico sócio, `interno.pode_ver_crm`) e `crm_meu_mes(mes)` (só a própria linha). Tela `/crm` (menu 📈, Início com atalho) com abas Origem dos contatos e Desempenho da equipe; Início mostra "Meu mês" a cada funcionária.
+- Indicadores v1: conversas/mensagens/nota/1ª resposta (WhatsApp), marcações e quantas vieram, chegadas, lançamentos no caixa, guias conferidas, particulares faturados. Faltam: pesos/pontos da premiação, estrelas do Google, clique "pré-exame feito", preenchimento automático da origem pelos anúncios.

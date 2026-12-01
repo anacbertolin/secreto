@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Carregando, Aviso } from "../components/ui";
+import { MeuMes, veCrm } from "./Crm";
 import { fmtDataLonga, inicioDoDia, somaDias } from "../lib/util";
 
 export default function Inicio() {
@@ -53,6 +54,8 @@ export default function Inicio() {
               <Link to="/exames?aba=laudos" className="cartao"><div className="num">{dados?.laudos}</div><div className="rot">Laudos pendentes</div></Link>
             </div>
           )}
+          <MeuMes />
+          {veCrm(eu) && <div className="linha" style={{ marginTop: 8 }}><Link className="botao" to="/crm">📈 Abrir o CRM: origem dos pacientes e desempenho da equipe</Link></div>}
           <h2>Atalhos</h2>
           <div className="linha">
             <Link className="botao primario" to="/agenda">📅 Abrir agenda</Link>
