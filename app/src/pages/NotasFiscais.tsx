@@ -11,6 +11,24 @@ import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, emitirEAcompanhar, fm
 
 interface Situacao { ambiente: string; token_producao: boolean; token_homologacao: boolean; altera: boolean; processando: number }
 
+type NotaLista = NotaFiscal & { profissionais: { nome: string } | null };
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Pesquisa em todas as datas. Só números → CPF/CNPJ (inteiro ou pedaço) ou nº da nota. Texto → nome, sem ligar para acento
+// (no banco as letras que podem ter acento viram curinga "_"; aqui conferimos de verdade sem acento).
+async function buscarNotas(q: string): Promise<NotaLista[]> {
+  const sel = supabase.from("notas_fiscais").select("*, profissionais:emitida_por(nome)").order("criado_em", { ascending: false });
+  const dig = q.replace(/\D/g, "");
+  if (dig && /^[\d\s.\/-]+$/.test(q)) {
+    const filtro = dig.length === 11 || dig.length === 14 ? `tomador_documento.eq.${dig}` : `tomador_documento.like.*${dig}*,numero_nfse.eq.${dig}`;
+    return ok(await sel.or(filtro).limit(300)) as NotaLista[];
+  }
+  const alvo = semAcento(q).replace(/\s+/g, " ").trim();
+  const padrao = alvo.replace(/[aeiouc]/g, "_").replace(/[^a-z0-9_]/g, "_");
+  const r = ok(await sel.ilike("tomador_nome", `%${padrao}%`).limit(1000)) as NotaLista[];
+  return r.filter((n) => semAcento(n.tomador_nome ?? "").replace(/\s+/g, " ").includes(alvo)).slice(0, 300);
+}
+
 export default function NotasFiscais() {
   const { pode } = useAuth();
   const admin = pode("admin");
@@ -25,9 +43,14 @@ export default function NotasFiscais() {
   const notas = useCarregar(async () => ok(await supabase.from("notas_fiscais")
     .select("*, profissionais:emitida_por(nome)").gte("criado_em", desde + "T00:00:00-03:00")
     .order("criado_em", { ascending: false }).limit(500)) as (NotaFiscal & { profissionais: { nome: string } | null })[], [desde, versao]);
+  // pesquisa (01/12/2026): CPF/CNPJ, nome (sem ligar para acento) ou nº da nota, em TODAS as datas
+  const [busca, setBusca] = useState("");
+  const [termo, setTermo] = useState("");
+  const achadas = useCarregar(async () => termo ? buscarNotas(termo) : null, [termo, versao]);
+  const buscando = termo !== "";
 
   const s = sit.dados;
-  const lista = notas.dados ?? [];
+  const lista = (buscando ? achadas.dados : notas.dados) ?? [];
   const autorizadas = lista.filter((n) => n.status === "autorizada");
   const total = autorizadas.reduce((a, n) => a + Number(n.valor), 0);
 
@@ -54,14 +77,21 @@ export default function NotasFiscais() {
         <div className="cartao"><div className="num" style={{ color: lista.some((n) => n.status === "erro") ? "var(--perigo)" : undefined }}>{lista.filter((n) => n.status === "erro").length}</div><div className="rot">Com erro (corrigir)</div></div>
         <div className="cartao"><div className="num">{lista.filter((n) => n.status === "processando").length}</div><div className="rot">Processando</div></div>
       </div>
-      <div className="abas">
+      <form className="linha" style={{ marginBottom: 8 }} onSubmit={(e) => { e.preventDefault(); setTermo(busca.trim()); }}>
+        <input style={{ flex: 1, minWidth: 220 }} placeholder="🔎 Pesquisar nota por CPF/CNPJ, nome ou nº da nota (todas as datas)" value={busca}
+          onChange={(e) => { setBusca(e.target.value); if (!e.target.value.trim()) setTermo(""); }} />
+        <button type="submit" className="primario">Pesquisar</button>
+        {buscando && <button type="button" onClick={() => { setBusca(""); setTermo(""); }}>✕ Limpar</button>}
+      </form>
+      {!buscando && <div className="abas">
         {([["hoje", "Hoje"], ["7", "Últimos 7 dias"], ["90", "Últimos 90 dias"]] as const).map(([k, r]) => (
           <button key={k} className={periodo === k ? "ativa" : ""} onClick={() => setPeriodo(k)}>{r}</button>
         ))}
-      </div>
-      <Aviso>{notas.erro || sit.erro}</Aviso>
+      </div>}
+      {buscando && !achadas.carregando && <p className="sub">Resultado da pesquisa por <b>"{termo}"</b>: {lista.length} nota(s){lista.length >= 300 ? " (mostrando as 300 mais recentes — refine a pesquisa)" : ""}. Os quadros acima contam só estas notas.</p>}
+      <Aviso>{(buscando ? achadas.erro : notas.erro) || sit.erro}</Aviso>
       <div className="painel rolagem">
-        {notas.carregando && !notas.dados ? <Carregando /> : lista.length === 0 ? <div className="vazio">Nenhuma nota no período.</div> : (
+        {(buscando ? achadas.carregando && !achadas.dados : notas.carregando && !notas.dados) ? <Carregando /> : lista.length === 0 ? <div className="vazio">{buscando ? "Nenhuma nota encontrada. Confira o CPF/CNPJ, o nome ou o número." : "Nenhuma nota no período."}</div> : (
           <table className="tabela">
             <thead><tr><th>Quando</th><th>Para quem</th><th>O que</th><th style={{ textAlign: "right" }}>Valor</th><th>Situação</th><th>Emitiu</th><th></th></tr></thead>
             <tbody>
