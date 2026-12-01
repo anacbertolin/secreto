@@ -22,6 +22,7 @@ import VendasOrientacao from "./pages/VendasOrientacao";
 import CirurgiasDia from "./pages/CirurgiasDia";
 import Caixa, { CaixaDetalhe, papelCaixa } from "./pages/Caixa";
 import Relatorios from "./pages/Relatorios";
+import Crm, { veCrm } from "./pages/Crm";
 import Acessos from "./pages/Acessos";
 import Escala from "./pages/Escala";
 import { VerificarCodigo, AtivarDuasEtapas } from "./pages/DuasEtapas";
@@ -65,6 +66,7 @@ interface ItemMenu {
 const veCentral = (eu: Profissional | null) => eu?.funcao === "admin" || (eu?.atende_central !== false && (eu?.funcao === "recepcao" || eu?.orientacao_cirurgica === true || !!eu?.acesso_gestao));
 const MENU: ItemMenu[] = [
   { para: "/", rotulo: "Início", icone: "🏠" },
+  { para: "/crm", rotulo: "CRM", icone: "📈", ve: veCrm },
   { para: "/agenda", rotulo: "Agenda", icone: "📅" },
   { para: "/recepcao", rotulo: "Recepção", icone: "🛎️", funcoes: ["recepcao", "admin"] },
   { para: "/consultorio", rotulo: "Consultório", icone: "🩺", funcoes: ["medico", "enfermagem"] },
@@ -246,6 +248,7 @@ export default function App() {
             ? <NotasFiscais /> : <div className="painel vazio">Você não tem acesso a esta área.</div>}</Protegida>} />
           <Route path="/repasse/:id" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseDetalhe /></Protegida>} />
           <Route path="/relatorios" element={<Relatorios />} />
+          <Route path="/crm" element={<Crm />} />
           <Route path="/escala" element={<Escala />} />
           <Route path="/acessos" element={<Protegida funcoes={["admin"]}><Acessos /></Protegida>} />
           <Route path="/whatsapp" element={<Protegida funcoes={["medico", "enfermagem", "recepcao", "admin", "faturamento"]}><WhatsApp key="clinica" /></Protegida>} />
