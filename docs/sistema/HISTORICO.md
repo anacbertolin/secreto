@@ -2538,6 +2538,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   o ajuste. Componente `app/src/components/EscalaCalendario.tsx`. Impressão da tabela corrigida (antes cortava os últimos dias; agora cabe
   no A4 deitado) e Minha escala ganhou botão Imprimir.
 
+## 02/12/2026 — Login a cada abertura do navegador
+- Pedido da dona: em computador compartilhado, quem abria o sistema (ou o link de outra pessoa) entrava na conta de quem usou antes. `auth.tsx`: a conta só continua aberta enquanto houver uma janela do sistema aberta (marca na sessionStorage + BroadcastChannel entre abas: F5, atualização automática e abas novas seguem logadas); fechou tudo, pede usuário e senha. Link `?u=` de outra pessoa sai da conta aberta. Senha guardada pelo navegador é do computador (Chrome), não do sistema.
 ## 02/12/2026 — E-mail: agenda de endereços comum
 - Pedido da dona: o Max aparecia nas sugestões dela mas não nas da Soraline. A sugestão (0251) só olhava as caixas que a
   pessoa vê. Migração 0297: `email_contatos()` vira agenda comum (security definer) — quem tem acesso a alguma caixa recebe
