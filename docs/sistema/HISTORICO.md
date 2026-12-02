@@ -2443,3 +2443,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   demais vem de `caixa_esperado_dinheiro`. Orientação Cirúrgica sem mudança. "Caminho do caixa" recolhido. Aviso de novidade.
 - Observado (02/12): caixa de hoje tem R$ 12.505 de "despesas" (segurança 6.777, estacionamento 1.200, Dra. Gisele cirurgia 4.176) com
   só R$ 1.200 de dinheiro na gaveta → gaveta esperada negativa. Parecem pagamentos feitos fora da gaveta — avisar a dona.
+
+## 02/12/2026 — 📷 Código de barras na tela (Contas a pagar)
+- Pedido da dona: enquanto o Luciano não tem a "Transmissão de arquivos" do Itaú, ele paga lendo o código com o celular.
+  Cada boleto ganhou o botão **📷 Código de barras** (`components/Boletos.tsx`: `codigoDeBarras` converte a linha de 47/48
+  números nos 44 do código; `BarrasBoleto` desenha em SVG o "Intercalado 2 de 5" da FEBRABAN, barra larga = 3x a fina).
+- Testado com leitor de código (zxing): boletos Citi (745) e Santander (033) e uma conta de arrecadação de 48 números
+  leram os 44 números certos, com o dígito verificador conferido.
