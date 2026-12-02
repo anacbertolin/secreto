@@ -200,6 +200,7 @@ async function lerEmails(db: SupabaseClient) {
   let achados = 0;
   for (const m of (msgs ?? []) as Json[]) {
     let n = 0; let erro: string | null = null;
+    const textos: { nome: string; texto: string }[] = []; // texto dos anexos, para o Claude ler se não houver boleto (0292)
     try {
       const beneficiario = nomeDe(m.de);
       // 0) Alcon: "Demonstrativo de títulos" (lista dos títulos em aberto, sem código)
@@ -223,6 +224,7 @@ async function lerEmails(db: SupabaseClient) {
         if (!bytes) continue;
         let texto = "";
         try { texto = await textoDoPdf(bytes); } catch { continue; } // PDF com senha ou só imagem
+        textos.push({ nome: a.nome, texto: texto.replace(/\s+/g, " ").slice(0, 3000) });
         const cods = candidatos(texto);
         if (!cods.length) continue;
         const caminho = `email/${m.id}/${a.parte || "1"}.pdf`;
@@ -235,7 +237,9 @@ async function lerEmails(db: SupabaseClient) {
         const bytes = await baixarAnexo(db, m.gmail_id, a);
         if (!bytes) continue;
         const XLSX = await import("npm:xlsx@0.18.5");
-        const r = reciboAluguel(XLSX, XLSX.read(bytes, { type: "array" }));
+        const wb = XLSX.read(bytes, { type: "array" });
+        textos.push({ nome: a.nome, texto: XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]).replace(/,{2,}/g, ",").replace(/\n,*\n/g, "\n").slice(0, 3000) });
+        const r = reciboAluguel(XLSX, wb);
         if (!r?.valor || !r.vencimento) continue;
         const { data, error } = await db.rpc("conta_email_registrar", { p: { ...r, mensagem_id: m.id } });
         if (error) throw new Error(error.message);
@@ -244,7 +248,7 @@ async function lerEmails(db: SupabaseClient) {
     } catch (e) {
       erro = (e as Error).message.slice(0, 500);
     }
-    await db.rpc("boletos_email_lido", { p_mensagem: m.id, p_achados: n, p_erro: erro });
+    await db.rpc("boletos_email_lido", { p_mensagem: m.id, p_achados: n, p_erro: erro, p_textos: n ? null : textos });
     achados += n;
   }
   return { emails: (msgs ?? []).length, boletos: achados };
@@ -273,6 +277,32 @@ Deno.serve(async (req) => {
         out.push({ nome: a.nome, aluguel: reciboAluguel(XLSX, wb), abas: wb.SheetNames.map((n: string) => ({ aba: n, csv: XLSX.utils.sheet_to_csv(wb.Sheets[n]).slice(0, 6000) })) });
       }
       return resposta(out);
+    }
+    // uma vez: guarda o texto dos anexos dos e-mails já lidos sem boleto (para o Claude revisar, 0292)
+    if (pedido?.acao === "textos") {
+      const { data: lidos } = await db.rpc("contas_email_preparar", { p_limite: 20 });
+      let feitos = 0;
+      for (const e of (lidos?.emails ?? []) as Json[]) {
+        if (e.anexos_texto) continue;
+        const { data: m } = await db.from("email_mensagens").select("id, gmail_id, anexos").eq("id", e.mensagem_id).single();
+        const textos: { nome: string; texto: string }[] = [];
+        for (const a of ((m?.anexos ?? []) as Anexo[]).filter((a) => /\.(pdf|xlsx?)$/i.test(a.nome) || /pdf/i.test(a.tipo)).slice(0, 4)) {
+          if (a.tamanho > LIMITE_PDF) continue;
+          const bytes = await baixarAnexo(db, m!.gmail_id, a).catch(() => null);
+          if (!bytes) continue;
+          if (/\.xlsx?$/i.test(a.nome)) {
+            const XLSX = await import("npm:xlsx@0.18.5");
+            const wb = XLSX.read(bytes, { type: "array" });
+            textos.push({ nome: a.nome, texto: XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]).replace(/,{2,}/g, ",").replace(/\n,*\n/g, "\n").slice(0, 3000) });
+          } else {
+            const t = await textoDoPdf(bytes).catch(() => "");
+            if (t) textos.push({ nome: a.nome, texto: t.replace(/\s+/g, " ").slice(0, 3000) });
+          }
+        }
+        await db.rpc("boletos_email_lido", { p_mensagem: e.mensagem_id, p_achados: 0, p_erro: null, p_textos: textos });
+        feitos++;
+      }
+      return resposta({ feitos });
     }
     // diagnóstico: o que o leitor enxerga no PDF de um e-mail (só trechos com muitos números)
     if (pedido?.acao === "teste" && pedido.mensagem_id) {
