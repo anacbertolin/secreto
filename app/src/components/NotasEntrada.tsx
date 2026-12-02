@@ -20,7 +20,7 @@ interface NotaLida {
 }
 interface NotaSalva {
   id: string; chave: string; numero: string; emitida_em: string | null; emitente_nome: string; valor_total: number; autorizada: boolean;
-  itens: ItemNota[]; duplicatas: Duplicata[]; importada_em: string; profissionais: { nome: string } | null;
+  itens: ItemNota[]; duplicatas: Duplicata[]; importada_em: string; profissionais: { nome: string } | null; emitente_cnpj?: string | null;
 }
 interface ItemEstoque { id: string; tipo: string; descricao: string; modelo: string | null; dioptria: number | null }
 
@@ -258,17 +258,44 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
   const [erro, setErro] = useState("");
   const [verPagos, setVerPagos] = useState(false);
   const notas = useCarregar(async () => ok(await supabase.from("notas_entrada")
-    .select("id, chave, numero, emitida_em, emitente_nome, valor_total, autorizada, itens, duplicatas, importada_em, profissionais:importada_por(nome)")
+    .select("id, chave, numero, emitida_em, emitente_nome, emitente_cnpj, valor_total, autorizada, itens, duplicatas, importada_em, profissionais:importada_por(nome)")
     .order("emitida_em", { ascending: false }).limit(300)) as unknown as NotaSalva[], [props.versao]);
   // 0277: boletos das notas que chegaram e ainda esperam a conferência dos produtos (aparecem logo, para não perder vencimento)
   const pendentes = useCarregar(async () => ok(await supabase.from("notas_recebidas")
-    .select("chave, numero, emitente_nome, duplicatas").is("nota_entrada_id", null)
-    .in("situacao", ["conferir", "erro", "aguardando_xml"])) as { chave: string; numero: string | null; emitente_nome: string | null; duplicatas: Duplicata[] }[], [props.versao]);
+    .select("chave, numero, emitente_nome, emitente_cnpj, duplicatas").is("nota_entrada_id", null)
+    .in("situacao", ["conferir", "erro", "aguardando_xml"])) as { chave: string; numero: string | null; emitente_nome: string | null; emitente_cnpj: string | null; duplicatas: Duplicata[] }[], [props.versao]);
 
   // 0278: boletos com o código (lidos do e-mail Financeiro ou colados/anexados na tela)
   const bols = useCarregar(async () => paga ? ok(await supabase.from("boletos").select("*")
     .or(`pago_em.is.null,pago_em.gte.${isoDia(somaDias(new Date(), -90))}`).order("vencimento")) as Boleto[] : [], [props.versao, paga]);
-  const [adicionar, setAdicionar] = useState<{ beneficiario: string; vencimento: string } | null | false>(false);
+  // 0279: arquivo de pagamentos para o Itaú (SISPAG) — o Luciano envia no Itaú Empresas e a Ana Carolina aprova no app
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
+  const [gerando, setGerando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const remessas = useCarregar(async () => paga ? ok(await supabase.from("itau_remessas").select("id, numero, nome_arquivo, quantidade, total, criado_em, desfeita_em, conteudo, profissionais:criado_por(nome)")
+    .order("criado_em", { ascending: false }).limit(8)) as unknown as { id: string; numero: number; nome_arquivo: string; quantidade: number; total: number; criado_em: string; desfeita_em: string | null; conteudo: string; profissionais: { nome: string } | null }[] : [], [props.versao, paga]);
+  function baixar(nome: string, conteudo: string) {
+    const url = URL.createObjectURL(new Blob([conteudo], { type: "text/plain" }));
+    const a = document.createElement("a"); a.href = url; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+  async function gerarItau() {
+    setErro(""); setAviso(""); setGerando(true);
+    const itens = linhas.filter((l) => l.b && marcados.has(l.b.id)).map((l) => ({ id: l.b!.id, beneficiario_doc: l.p?.n.emitente_cnpj ?? null }));
+    const { data, error } = await supabase.rpc("itau_gerar_remessa", { p_itens: itens });
+    setGerando(false);
+    if (error) return setErro(msgErro(error));
+    baixar(data.nome, data.conteudo);
+    setMarcados(new Set());
+    setAviso(`Arquivo ${data.nome} baixado: ${data.quantidade} boleto(s), total ${fmtMoeda(data.total)}. Agora envie no Itaú Empresas (Transmissão de arquivos) — os pagamentos ficam esperando a aprovação da Ana Carolina no app.`);
+    bols.recarregar(); remessas.recarregar();
+  }
+  async function desfazerItau(id: string) {
+    if (!confirm("Desfazer este arquivo? Use só se ele NÃO foi enviado ao Itaú (ou se o Itaú recusou). Os boletos voltam a poder ir em outro arquivo.")) return;
+    const { error } = await supabase.rpc("itau_desfazer_remessa", { p_id: id });
+    if (error) return setErro(msgErro(error));
+    bols.recarregar(); remessas.recarregar();
+  }
+  const [adicionar, setAdicionar] = useState<{ beneficiario: string; vencimento: string; doc?: string | null } | null | false>(false);
 
   async function marcarBoleto(b: Boleto, acao: "pago" | "desfazer" | "ignorar") {
     const { error } = await supabase.rpc("boleto_marcar", { p_id: b.id, p_acao: acao });
@@ -292,7 +319,7 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
 
   const hoje = isoDia(new Date());
   const em7 = isoDia(somaDias(new Date(), 7));
-  const notasPend = (pendentes.dados ?? []).map((r) => ({ id: r.chave, chave: r.chave, numero: r.numero ?? "?", emitente_nome: r.emitente_nome ?? "Fornecedor",
+  const notasPend = (pendentes.dados ?? []).map((r) => ({ id: r.chave, chave: r.chave, numero: r.numero ?? "?", emitente_nome: r.emitente_nome ?? "Fornecedor", emitente_cnpj: r.emitente_cnpj,
     duplicatas: r.duplicatas ?? [], pendente: true } as unknown as NotaSalva & { pendente?: boolean }));
   const parcelas = [...(notas.dados ?? []) as (NotaSalva & { pendente?: boolean })[], ...notasPend]
     .flatMap((n) => n.duplicatas.map((d) => ({ n, d, valor: Number(d.valor), vencimento: d.vencimento, pago: !!d.pago_em })));
@@ -303,29 +330,37 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
     ...soltos.map((b) => ({ venc: b.vencimento, pago: b.pago_em, valor: b.valor, b })),
   ].filter((l) => verPagos || !l.pago).sort((x, y) => (x.venc ?? "9999").localeCompare(y.venc ?? "9999"));
   const aPagar = linhas.filter((l) => !l.pago).reduce((s, l) => s + Number(l.valor ?? 0), 0);
+  const podeIrItau = (b?: Boleto) => !!b && !b.pago_em && !b.itau_enviado_em && Number(b.valor ?? 0) > 0;
+  const totalMarcado = linhas.filter((l) => l.b && marcados.has(l.b.id)).reduce((s, l) => s + Number(l.b!.valor ?? 0), 0);
 
   if (notas.carregando && !notas.dados) return <Carregando />;
   return (
     <div>
       <PainelFocus versao={props.versao} aoMudar={() => { notas.recarregar(); pendentes.recarregar(); props.aoMudar?.(); }} />
       <Aviso>{erro || notas.erro || bols.erro}</Aviso>
+      {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       <div className="painel rolagem">
         <div className="linha" style={{ justifyContent: "space-between", marginBottom: 8 }}>
           <h3 style={{ margin: 0 }}>🧾 Boletos a pagar {aPagar > 0 && <span className="muted pequeno">· total {fmtMoeda(aPagar)}</span>}</h3>
           <div className="linha">
             <label className="check"><input type="checkbox" checked={verPagos} onChange={(e) => setVerPagos(e.target.checked)} /> Mostrar os já pagos</label>
             {paga && <button className="mini" onClick={() => setAdicionar(null)}>➕ Adicionar boleto</button>}
+            {paga && <button className="mini primario" disabled={!marcados.size || gerando} onClick={gerarItau}
+              title="Marque os boletos na primeira coluna">{gerando ? "Gerando…" : `🏦 Gerar arquivo para o Itaú${marcados.size ? ` (${marcados.size} · ${fmtMoeda(totalMarcado)})` : ""}`}</button>}
           </div>
         </div>
         {paga && <p className="muted pequeno" style={{ marginTop: 0 }}>Os boletos em PDF que chegam no e-mail <b>Financeiro</b> entram sozinhos com o código.
           Boleto que não veio por e-mail (ex.: Alcon, que fica no portal deles): clique em “➕ Boleto” na parcela e cole o código ou anexe o PDF.</p>}
         {linhas.length === 0 ? <div className="vazio">Nenhum boleto em aberto.</div> : (
           <table className="tabela">
-            <thead><tr><th>Vencimento</th><th>Fornecedor · nota</th><th style={{ textAlign: "right" }}>Valor</th><th>Código para pagar</th><th></th></tr></thead>
+            <thead><tr>{paga && <th title="Marque para mandar ao Itaú">🏦</th>}<th>Vencimento</th><th>Fornecedor · nota</th><th style={{ textAlign: "right" }}>Valor</th><th>Código para pagar</th><th></th></tr></thead>
             <tbody>
               {linhas.map(({ venc, pago, p, b }) => (
                 <tr key={(p ? p.n.id + p.d.numero : "") + (b?.id ?? "")} style={pago ? { opacity: 0.55 } : undefined}>
+                  {paga && <td>{podeIrItau(b) && <input type="checkbox" checked={marcados.has(b!.id)}
+                    onChange={(e) => setMarcados((m) => { const n = new Set(m); if (e.target.checked) n.add(b!.id); else n.delete(b!.id); return n; })} />}</td>}
                   <td>{venc ? fmtData(venc) : "—"}{" "}
+                    {b?.itau_enviado_em && !pago && <Etiqueta cor="azul">no arquivo do Itaú {fmtData(b.itau_enviado_em)}</Etiqueta>}{" "}
                     {!pago && venc && venc < hoje && <Etiqueta cor="vermelho">vencido</Etiqueta>}
                     {!pago && venc && venc >= hoje && venc <= em7 && <Etiqueta cor="amarelo">vence esta semana</Etiqueta>}
                     {pago && <Etiqueta cor="verde">pago {fmtData(pago)}</Etiqueta>}</td>
@@ -333,9 +368,9 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
                       {p.n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no estoque</Etiqueta>}</td>
                     : <td>{b!.beneficiario ?? "Boleto"}<div className="muted pequeno">{b!.origem === "email" ? "boleto recebido no e-mail Financeiro" : "boleto cadastrado à mão"} · sem nota de fornecedor</div></td>}
                   <td style={{ textAlign: "right" }}><b>{p ? fmtMoeda(p.d.valor) : valorBoleto(b!)}</b></td>
-                  <td style={{ minWidth: 260 }}>{b ? <CodigoBoleto b={b} />
+                  <td style={{ minWidth: 260 }}>{b ? <CodigoBoleto b={b} docNota={p?.n.emitente_cnpj} aoMudar={paga ? () => bols.recarregar() : undefined} />
                     : !pago && <span className="pequeno"><Etiqueta cor="amarelo">⚠️ boleto ainda não chegou</Etiqueta>{" "}
-                      {paga && <button className="mini" onClick={() => setAdicionar({ beneficiario: p!.n.emitente_nome, vencimento: p!.d.vencimento })}>➕ Boleto</button>}</span>}</td>
+                      {paga && <button className="mini" onClick={() => setAdicionar({ beneficiario: p!.n.emitente_nome, vencimento: p!.d.vencimento, doc: p!.n.emitente_cnpj })}>➕ Boleto</button>}</span>}</td>
                   <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{paga && (p
                     ? (pago ? <button className="mini" onClick={() => marcar(p.n, p.d, false, b)}>Desfazer</button>
                       : <button className="mini" onClick={() => marcar(p.n, p.d, true, b)}>✔ Pago</button>)
@@ -348,6 +383,23 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
           </table>
         )}
       </div>
+      {paga && (remessas.dados ?? []).length > 0 && <div className="painel" style={{ marginTop: 12 }}>
+        <h3 style={{ marginTop: 0 }}>🏦 Arquivos gerados para o Itaú</h3>
+        <p className="muted pequeno" style={{ marginTop: 0 }}>Envie em Itaú Empresas → Transmissão de arquivos. Os pagamentos só saem depois da aprovação da Ana Carolina no app do Itaú.
+          Depois que o banco pagar, marque ✔ Pago nos boletos.</p>
+        <table className="tabela">
+          <thead><tr><th>Gerado</th><th>Arquivo</th><th style={{ textAlign: "right" }}>Boletos · total</th><th></th></tr></thead>
+          <tbody>{(remessas.dados ?? []).map((r) => (
+            <tr key={r.id} style={r.desfeita_em ? { opacity: 0.5 } : undefined}>
+              <td className="pequeno">{fmtDataHora(r.criado_em)}<div className="muted">{r.profissionais?.nome}</div></td>
+              <td className="pequeno">{r.nome_arquivo}{r.desfeita_em && <> <Etiqueta cor="cinza">desfeito</Etiqueta></>}</td>
+              <td style={{ textAlign: "right" }}>{r.quantidade} · <b>{fmtMoeda(r.total)}</b></td>
+              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{!r.desfeita_em && <>
+                <button className="mini" onClick={() => baixar(r.nome_arquivo, r.conteudo)}>⬇ Baixar de novo</button>{" "}
+                <button className="mini" onClick={() => desfazerItau(r.id)}>Desfazer</button></>}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>}
       {adicionar !== false && <AdicionarBoleto sugestao={adicionar ?? undefined} aoFechar={() => setAdicionar(false)}
         aoSalvar={() => { setAdicionar(false); bols.recarregar(); }} />}
       <div className="painel rolagem" style={{ marginTop: 12 }}>
