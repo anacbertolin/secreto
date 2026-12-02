@@ -83,7 +83,8 @@ async function entrar(db: SupabaseClient): Promise<{ s: Sessao; html: string }> 
     ...(nb !== null ? { "NoBot$NoBot_NoBotExtender_ClientState": nb } : {}),
   });
   if (/LoginCtrl\$Password/.test(html)) {
-    const msg = texto(html.match(/<span[^>]*(?:FailureText|lblMsg|Erro|erro)[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? "");
+    // a mensagem do portal fica entre o título de boas-vindas e o link "Desbloquear / Esqueci minha senha"
+    const msg = (texto(html).match(/FLEX!\s*[*\s]*(.*?)\s*Desbloquear/i)?.[1] ?? "").replace(/^[*\s]+/, "").slice(0, 200);
     throw new Error(`O portal não aceitou o login${msg ? `: ${msg}` : ""}. Confira a senha em Contas a pagar → Portal da Alcon.`);
   }
   return { s, html };
