@@ -2473,3 +2473,15 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - 02/12: Segurança Leitão 6.777, Estacionamento 1.200 e Dra. Gisele 4.176 cancelados no caixa da recepção e registrados como pagamentos
   no Caixa do Administrativo. Barra azul de prévia (Dinheiro/PIX/Débito/Crédito/Total/Na gaveta) no rodapé do caixa aberto e confirmação
   mais clara ao fechar. Avisos de novidade. Teste no banco (desfeito): entrada = 400 − 200 + 300 = 500 ✔; trava e saldo ✔.
+
+## 02/12/2026 — Claude lança cobranças SEM código de barras do e-mail Financeiro (migração 0292, `boletos` v9)
+- Pedido da dona: "qualquer outra situação como essa do aluguel no e-mail, pode fazer a mesma coisa".
+- `boletos` guarda o texto dos anexos (PDF/planilha) dos e-mails do Financeiro onde NÃO achou boleto
+  (`boletos_emails_lidos.anexos_texto`); ação `textos` preencheu os últimos 30 dias.
+- `contas_email_preparar(n)` / `contas_email_decidir(id, conta|nada|duvida, motivo, json)` + `interno.contas_email_revisadas`.
+  'conta' lança conta "sem boleto" (descrição com 🤖) via `conta_email_registrar`. Regras de golpe: dados bancários diferentes
+  das contas anteriores do mesmo remetente, alerta do e-mail, urgência → 'duvida' com "⚠️ POSSÍVEL GOLPE".
+- Tarefa agendada `trig_018XhweLVas7sAPjGuc1RhXE` (dias úteis 8h17/11h17/14h17/17h17), na sessão da triagem de e-mails.
+  Texto em `docs/sistema/contas-email-tarefa-agendada.md`.
+- 1ª rodada (feita nesta sessão, 38 e-mails): lançado boleto SEAMT nº 261118 (R$ 268,78, venceu 30/11; só veio link do
+  portal Omie); dúvida: conta de luz enviada pelo Dr. Gelson em 29/11 (vence dia 10) sem boleto legível; o resto não era cobrança.
