@@ -57,8 +57,9 @@ export default function ContasPagar() {
     emitente_cnpj: r.emitente_cnpj, duplicatas: r.duplicatas ?? [], pendente: true } as unknown as Nota));
   const parcelas: Parcela[] = [...(notas.dados ?? []) as Nota[], ...notasPend]
     .flatMap((n) => (n.duplicatas ?? []).map((d) => ({ n, d, valor: Number(d.valor), vencimento: d.vencimento, pago: !!d.pago_em })));
-  const { par, soltos } = juntarBoletos(parcelas, (bols.dados ?? []).filter((b) => b.tipo !== "avulsa"));
-  const avulsas = (bols.dados ?? []).filter((b) => b.tipo === "avulsa" && !b.ignorado);
+  const aguardando = (b: Boleto) => b.tipo === "avulsa" && !!b.referencia; // título da Alcon esperando o código (0282)
+  const { par, soltos } = juntarBoletos(parcelas, (bols.dados ?? []).filter((b) => b.tipo !== "avulsa" || aguardando(b)));
+  const avulsas = (bols.dados ?? []).filter((b) => b.tipo === "avulsa" && !aguardando(b) && !b.ignorado);
   const todas: Linha[] = [
     ...parcelas.map((p) => ({ venc: p.d.vencimento, pago: p.d.pago_em, valor: p.valor, p, b: par.get(p) })),
     ...soltos.map((b) => ({ venc: b.vencimento, pago: b.pago_em, valor: b.valor, b })),
@@ -125,11 +126,14 @@ export default function ContasPagar() {
     if (l.p) return <>{l.p.n.emitente_nome}<div className="muted pequeno">nota {l.p.n.numero} · parcela {l.p.d.numero}</div>
       {l.p.n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no Estoque</Etiqueta>}</>;
     const b = l.b!;
+    if (aguardando(b)) return <>{b.beneficiario}<div className="muted pequeno">título {b.referencia} · do e-mail “Demonstrativo de títulos”</div></>;
     if (b.tipo === "avulsa") return <>{b.descricao}<div className="muted pequeno">{[b.beneficiario, b.forma && FORMAS[b.forma]].filter(Boolean).join(" · ")}</div></>;
     return <>{b.beneficiario ?? "Boleto"}<div className="muted pequeno">{b.origem === "email" ? "boleto do e-mail Financeiro" : "boleto cadastrado à mão"}</div></>;
   }
   function codigo(l: Linha) {
     const b = l.b;
+    if (b && aguardando(b)) return <span className="pequeno"><Etiqueta cor="amarelo">⏳ boleto no site da Alcon</Etiqueta>
+      <div className="muted">o robô traz o código sozinho{paga ? " — ou anexe em ➕ Boleto" : ""}</div></span>;
     if (b?.tipo === "avulsa") return <span className="muted pequeno">sem código — pague pelo app e marque ✔ Pago</span>;
     if (b) return <CodigoBoleto b={b} docNota={l.p?.n.emitente_cnpj} aoMudar={paga ? recarregar : undefined} />;
     if (l.pago) return null;
