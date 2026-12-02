@@ -168,8 +168,10 @@ export default function App() {
     return (
       <div className="tela-login">
         <div className="caixa-login">
-          <h2>🔒 Computador não liberado</h2>
-          {computador === "recusado" ? (
+          <h2>🔒 {computador === "fora_do_horario" ? "Sistema travado fora do horário" : "Computador não liberado"}</h2>
+          {computador === "fora_do_horario" ? (
+            <p>Fora do <b>horário de trabalho</b> o sistema fica travado para a equipe. Ele destrava sozinho no início do expediente.</p>
+          ) : computador === "recusado" ? (
             <p>A administração <b>não liberou</b> o uso do sistema neste computador.</p>
           ) : (
             <p>O sistema da clínica só pode ser usado em computadores liberados. Este computador ainda não está.

@@ -5,7 +5,45 @@ import { supabase, msgErro } from "../lib/supabase";
 import { useCarregar, ok, Aviso, Etiqueta } from "./ui";
 import { fmtDataHora } from "../lib/util";
 
-type Situacao = { ligada: boolean; meu_ip: string | null; redes: { ip: string; descricao: string | null; criado_em: string }[] };
+type Situacao = { ligada: boolean; meu_ip: string | null; redes: { ip: string; descricao: string | null; criado_em: string }[];
+  horario_ligado: boolean; horarios: Record<string, [string, string]>; dentro_do_horario: boolean;
+  sugestoes: { ip: string; pessoas: number; computadores: number; ultimo: string }[] };
+const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+/** Horário de trabalho: fora dele, quem não tem "acesso de fora" não entra em lugar nenhum (migração 0305) */
+function Horario({ s, chamar }: { s: Situacao; chamar: (fn: string, args: Record<string, unknown>, confirmar?: string) => void }) {
+  const [h, setH] = useState<Record<string, [string, string]>>(s.horarios ?? {});
+  const mudou = JSON.stringify(h) !== JSON.stringify(s.horarios ?? {});
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+        <h3 style={{ margin: 0 }}>⏰ Só no horário de trabalho {s.horario_ligado ? <Etiqueta cor="verde">LIGADO</Etiqueta> : <Etiqueta cor="cinza">desligado</Etiqueta>}
+          {s.horario_ligado && <span className="muted pequeno"> · agora: {s.dentro_do_horario ? "dentro do horário (liberado)" : "fora do horário (travado)"}</span>}</h3>
+        {s.horario_ligado
+          ? <button onClick={() => chamar("trava_horario", { p_ligado: false, p_horarios: null }, "Desligar a trava por horário? A equipe volta a entrar a qualquer hora.")}>Desligar</button>
+          : <button className="primario" onClick={() => chamar("trava_horario", { p_ligado: true, p_horarios: h },
+              "Ligar a trava por horário? Fora dos horários abaixo, quem não tem “Pode acessar de fora” não consegue entrar (nem na clínica).")}>Ligar</button>}
+      </div>
+      <p className="muted pequeno" style={{ margin: "4px 0" }}>Fora destes horários o login da equipe fica travado em qualquer lugar; no horário, destrava sozinho. Dia em branco = fechado.</p>
+      <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: 6 }}>
+        {DIAS.map((d, i) => {
+          const f = h[String(i)];
+          return (
+            <label key={d} className="pequeno" style={{ display: "flex", gap: 4, alignItems: "center" }}>
+              <input type="checkbox" checked={!!f} onChange={(e) => { const n = { ...h }; if (e.target.checked) n[String(i)] = ["06:30", "20:00"]; else delete n[String(i)]; setH(n); }} />
+              <span style={{ width: 62 }}>{d}</span>
+              {f && <>
+                <input type="time" value={f[0]} onChange={(e) => setH({ ...h, [String(i)]: [e.target.value, f[1]] })} style={{ width: 90 }} />
+                <input type="time" value={f[1]} onChange={(e) => setH({ ...h, [String(i)]: [f[0], e.target.value] })} style={{ width: 90 }} />
+              </>}
+            </label>
+          );
+        })}
+      </div>
+      {mudou && <button className="mini primario" style={{ marginTop: 6 }} onClick={() => chamar("trava_horario", { p_ligado: null, p_horarios: h })}>Salvar horários</button>}
+    </div>
+  );
+}
 type Dispositivo = { id: string; descricao: string | null; ip: string | null; situacao: string; criado_em: string; ultimo_uso: string | null;
   profissionais: { nome: string } | null };
 
@@ -56,7 +94,16 @@ export function TravaAcesso() {
         </div>
       )}
 
+      {s && <Horario key={JSON.stringify(s.horarios)} s={s} chamar={chamar} />}
+
       <h3 style={{ marginBottom: 4 }}>Internet da clínica</h3>
+      {(s?.sugestoes ?? []).map((g) => (
+        <div key={g.ip} className="painel" style={{ padding: 8, margin: "4px 0" }}>
+          💡 A equipe está usando a internet <b>{g.ip}</b> ({g.pessoas} pessoas, {g.computadores} computadores, último uso {fmtDataHora(g.ultimo)}). Provavelmente é a da clínica.{" "}
+          <button className="mini primario" onClick={() => chamar("rede_clinica_marcar", { p_ip: g.ip, p_descricao: "Internet da clínica" },
+            `Confirmar que ${g.ip} é a internet da CLÍNICA? Os computadores dessa internet passam a entrar sem pedir liberação.`)}>É a da clínica</button>
+        </div>
+      ))}
       {(s?.redes ?? []).length === 0 && <p className="muted pequeno">Nenhuma marcada ainda.</p>}
       {(s?.redes ?? []).map((r) => (
         <div key={r.ip} className="linha" style={{ gap: 8 }}>
