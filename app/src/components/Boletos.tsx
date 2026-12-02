@@ -11,7 +11,7 @@ export interface Boleto {
   beneficiario: string | null; origem: "email" | "manual"; arquivo: string | null; pago_em: string | null; ignorado: boolean;
   beneficiario_doc: string | null; itau_remessa_id: string | null; itau_enviado_em: string | null;
   descricao: string | null; forma: string | null; referencia: string | null;
-  /** Por que pode ser golpe (0295); nulo = sem suspeita ou já confirmada. */
+  /** Por que pode ser golpe (0296); nulo = sem suspeita ou já confirmada. */
   suspeita?: string | null;
 }
 
