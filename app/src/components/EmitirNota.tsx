@@ -114,6 +114,16 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   async function buscarCNPJ(texto: string) {
     const c = soNumeros(texto);
     if (c.length !== 14) { setCnpjInfo(null); return; }
+    // empresa/convênio para quem já emitimos nota (0301): já vem com nome, endereço e "retém impostos" como da última vez
+    const { data: conhecido } = await supabase.from("notas_tomadores").select("nome, retem_federais, email, telefone, endereco").eq("documento", c).maybeSingle();
+    if (conhecido) {
+      const e = (conhecido.endereco ?? {}) as Record<string, string>;
+      setF((x) => ({ ...x, nome: conhecido.nome, email: x.email || conhecido.email || "", retem: conhecido.retem_federais }));
+      if (e.cep) setEnd((x) => ({ ...x, tel: x.tel || conhecido.telefone || "", cep: e.cep ?? "", logradouro: e.logradouro ?? "", numero: e.numero ?? "",
+        complemento: e.complemento ?? "", bairro: e.bairro ?? "", cidade: e.cidade ?? "", uf: e.uf ?? "", ibge: e.ibge ?? "" }));
+      setCnpjInfo({ tipo: "ok", texto: `✔ ${conhecido.nome} — já emitimos nota para esta empresa. ${conhecido.retem_federais ? "Ela RETÉM impostos (já marcado)." : "Ela não retém impostos."}` });
+      return;
+    }
     setCnpjInfo({ tipo: "ok", texto: "Buscando a empresa na Receita…" });
     try {
       const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
@@ -226,7 +236,10 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
     });
   }
 
-  const ret = ehEmpresa && f.retem && valor > 0 ? { irrf: Math.round(valor * 1.5) / 100, csrf: Math.round(valor * 4.65) / 100 } : null;
+  // cortado no centavo, imposto a imposto, como o portal nacional (0301)
+  const corta = (v: number, pct: number) => Math.floor(Math.round(v * 100) * Math.round(pct * 100) / 10000) / 100;
+  const ret = ehEmpresa && f.retem && valor > 0
+    ? { irrf: corta(valor, 1.5), csrf: Math.round((corta(valor, 0.65) + corta(valor, 3) + corta(valor, 1)) * 100) / 100 } : null;
 
   return (
     <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
@@ -315,8 +328,8 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           )}
           {nfe && valor > 0 && impostos && <p className="pequeno muted">ICMS {impostos.icms_aliquota ?? 0}% + fundo de pobreza {impostos.fcp_percentual ?? 0}%:
             {" "}{fmtMoeda(Math.round(valor * ((impostos.icms_aliquota ?? 0) + (impostos.fcp_percentual ?? 0))) / 100)} (destacado na nota; pago pela clínica, com desconto do ICMS da nota de compra).</p>}
-          {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(Math.round(valor * 3) / 100)} (pago pela clínica, não retido).
-            {ret && <> Retidos pelo tomador: IR {fmtMoeda(ret.irrf)} + PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} → líquido {fmtMoeda(valor - ret.irrf - ret.csrf)}.</>}</p>}
+          {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(corta(valor, 3))} (pago pela clínica, não retido).
+            {ret && <> Retidos pelo tomador: IR {fmtMoeda(ret.irrf)} + PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} → líquido {fmtMoeda(Math.round((valor - ret.irrf - ret.csrf) * 100) / 100)}.</>}</p>}
         </fieldset>
       )}
     </Modal>
