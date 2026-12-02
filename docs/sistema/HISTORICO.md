@@ -2605,3 +2605,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - `public.notas_tomadores` (RLS: lê quem emite nota): o sistema lembra cada CNPJ para quem emitiu NFS-e (gatilho em
   notas_fiscais): nome, contato, endereço e se RETÉM. Na tela, ao digitar o CNPJ, vem tudo preenchido e "retém impostos" marcado.
   Já cadastrados: CEDAE Saúde (31.934.805/0001-36, retém, dados da nota 1864) e Notre Dame Intermédica (retém).
+- 02/12 (cont.): trava destravada/desligada a pedido da dona (o pedido de desligar não chegava ao servidor: caixinha `confirm()` do navegador; trocada por confirmação na tela). Migração 0305: **trava por horário** (`horario_ligado`, `horarios` por dia da semana; fora do horário quem não tem acesso de fora não entra em lugar nenhum) e **sugestão da internet da clínica** (os computadores passam a ser registrados sempre; `trava_situacao.sugestoes` = IP mais usado pela equipe nos últimos 3 dias).
