@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { loginExibicao } from "./util";
 import type { Funcao } from "./util";
 
 /** Só Soraline, Luciano e a administração excluem faturamento (pedido da dona, 01/12; o banco confere — 0274). */
@@ -59,6 +60,30 @@ interface Ctx {
 
 const AuthCtx = createContext<Ctx>(null as unknown as Ctx);
 
+// Entrar de novo a cada vez que o navegador/ícone é aberto (pedido da dona, 02/12/2026): em computador compartilhado,
+// quem abria o sistema entrava na conta de quem usou antes. A conta continua aberta só enquanto houver uma janela do
+// sistema aberta (F5, atualização automática e abas novas seguem logadas); fechou tudo, pede usuário e senha de novo.
+const MARCA_ABA = "consumed-sessao-aberta";
+const canalAbas: BroadcastChannel | null = (() => { try { return new BroadcastChannel("consumed-abas"); } catch { return null; } })();
+if (canalAbas) canalAbas.onmessage = (e) => {
+  try { if (e.data === "alguem?" && sessionStorage.getItem(MARCA_ABA)) canalAbas.postMessage("estou"); } catch { /* sem acesso */ }
+};
+function marcarAba() { try { sessionStorage.setItem(MARCA_ABA, "1"); } catch { /* sem acesso */ } }
+async function janelaDoSistemaAberta(): Promise<boolean> {
+  try { if (sessionStorage.getItem(MARCA_ABA)) return true; } catch { /* sem acesso */ }
+  if (!canalAbas) return false;
+  let viva = false;
+  const ouvir = (e: MessageEvent) => { if (e.data === "estou") viva = true; };
+  canalAbas.addEventListener("message", ouvir);
+  canalAbas.postMessage("alguem?");
+  await new Promise((r) => setTimeout(r, 400));
+  canalAbas.removeEventListener("message", ouvir);
+  return viva;
+}
+function apagarLoginGuardado() {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch { /* sem acesso */ }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [eu, setEu] = useState<Profissional | null>(null);
@@ -89,11 +114,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
+    (async () => {
+      const continua = await janelaDoSistemaAberta();
+      let { data } = await supabase.auth.getSession();
+      // link de primeiro acesso/área de trabalho de OUTRA pessoa (…/?u=ingrid.raiol): sai da conta que estava aberta
+      const u = (new URLSearchParams(window.location.search).get("u") ?? "").trim().toLowerCase();
+      const outraPessoa = !!u && !!data.session && loginExibicao(data.session.user.email).toLowerCase() !== u;
+      if (data.session && (!continua || outraPessoa)) {
+        const { error } = await supabase.auth.signOut({ scope: "local" });
+        if (error) apagarLoginGuardado();
+        data = { session: null };
+      }
+      marcarAba();
       setSession(data.session);
       await carregarPerfil(data.session);
       setCarregando(false);
-    });
+    })();
     const { data: sub } = supabase.auth.onAuthStateChange((evento, s) => {
       setSession(s);
       if (evento === "SIGNED_IN" || evento === "SIGNED_OUT" || evento === "USER_UPDATED" || evento === "MFA_CHALLENGE_VERIFIED") {
@@ -116,7 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Sessão já encerrada no servidor: apaga o login guardado neste navegador mesmo assim (senão a tela trava em
       // "Acesso não liberado") e recarrega na tela de entrada.
       if (error) {
-        try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch { /* sem acesso */ }
+        apagarLoginGuardado();
       }
       setEu(null);
       window.location.replace("/");
