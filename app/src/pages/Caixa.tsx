@@ -41,8 +41,11 @@ interface Atendimento {
   venda_id?: string | null;
   paciente_id?: string | null;
   tabela?: TabelaPreco;
+  /** divisão do valor entre médicos (migração 0298); nula = tudo para medico_id */
+  divisao?: ParteMedico[] | null;
   caixa_pagamentos: Pagamento[];
 }
+interface ParteMedico { medico_id: string; valor: number; item?: string | null }
 interface Saida {
   id: string; caixa_id: string; valor: number; motivo: string; autorizado_por: string | null;
   cancelado: boolean; motivo_cancelamento: string | null; criado_por: string | null; criado_em: string;
@@ -145,6 +148,103 @@ export function mascaraValor(v: string): string {
 export const valorCampo = (n: number) => (n ? n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
 const pagoDe = (a: Atendimento) => n2(a.caixa_pagamentos.filter((p) => !p.cancelado).reduce((s, p) => s + Number(p.valor), 0));
 const saldoDe = (a: Atendimento) => (a.cancelado || a.cortesia ? 0 : n2(Number(a.valor) - pagoDe(a)));
+
+/* ---------- Divisão do valor entre médicos (pedido da dona e da recepção, 02/12) ----------
+   Ex.: consulta com o Dr. Pedro + campo visual com a Eveline no mesmo paciente. */
+interface LinhaParte { medico: string; valor: string; item: string }
+const parteVazia = (): LinhaParte => ({ medico: "", valor: "", item: "" });
+/** Junta partes do mesmo médico; devolve erro (texto) ou a lista pronta para gravar. */
+function validarPartes(linhas: LinhaParte[], total: number): { erro?: string; partes: ParteMedico[] } {
+  const usadas = linhas.filter((l) => l.medico || l.valor || l.item.trim());
+  if (usadas.some((l) => !l.medico)) return { erro: "Escolha o médico/profissional de cada parte da divisão.", partes: [] };
+  if (usadas.some((l) => lerValor(l.valor) === null)) return { erro: "Informe o valor de cada parte da divisão.", partes: [] };
+  const mapa = new Map<string, ParteMedico>();
+  for (const l of usadas) {
+    const v = lerValor(l.valor) ?? 0;
+    const ja = mapa.get(l.medico);
+    const item = l.item.trim() || null;
+    if (ja) { ja.valor = n2(ja.valor + v); ja.item = [ja.item, item].filter(Boolean).join(" + ") || null; }
+    else mapa.set(l.medico, { medico_id: l.medico, valor: v, item });
+  }
+  const partes = [...mapa.values()];
+  const soma = n2(partes.reduce((s, x) => s + x.valor, 0));
+  if (soma !== n2(total)) return { erro: `A divisão soma ${fmtMoeda(soma)}, mas o valor do paciente é ${fmtMoeda(total)}. Acerte os valores.`, partes: [] };
+  return { partes };
+}
+function EditorDivisao({ linhas, setLinhas, total, medicos }: {
+  linhas: LinhaParte[]; setLinhas: (l: LinhaParte[]) => void; total: number; medicos: { id: string; nome: string }[];
+}) {
+  const soma = n2(linhas.reduce((s, l) => s + (lerValor(l.valor) ?? 0), 0));
+  const falta = n2(total - soma);
+  const muda = (i: number, k: keyof LinhaParte, v: string) => setLinhas(linhas.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  return (
+    <div className="inteiro painel" style={{ padding: 10 }}>
+      <div className="pequeno" style={{ marginBottom: 6 }}><b>➗ Para quem vai cada parte do valor</b></div>
+      {linhas.map((l, i) => (
+        <div key={i} className="linha" style={{ gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+          <select value={l.medico} onChange={(e) => muda(i, "medico", e.target.value)} style={{ minWidth: 180 }}>
+            <option value="">Médico / profissional…</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+          <input placeholder="O quê (ex.: Campo visual)" value={l.item} onChange={(e) => muda(i, "item", e.target.value)} style={{ flex: 1, minWidth: 140 }} />
+          <input inputMode="decimal" placeholder="R$" value={l.valor} onChange={(e) => muda(i, "valor", mascaraValor(e.target.value))} style={{ width: 110 }} />
+          {linhas.length > 2 && <button type="button" className="mini" onClick={() => setLinhas(linhas.filter((_, j) => j !== i))}>✕</button>}
+        </div>
+      ))}
+      <div className="linha pequeno" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="mini" onClick={() => setLinhas([...linhas, { ...parteVazia(), valor: falta > 0 ? valorCampo(falta) : "" }])}>➕ Mais um médico</button>
+        {falta > 0 && <span style={{ color: "#c62828" }}>falta dividir <b>{fmtMoeda(falta)}</b></span>}
+        {falta < 0 && <span style={{ color: "#c62828" }}>passou <b>{fmtMoeda(-falta)}</b> do valor</span>}
+        {falta === 0 && total > 0 && <span>✓ dividido certinho</span>}
+      </div>
+    </div>
+  );
+}
+/** Texto da coluna Médico na lista do caixa. */
+function MedicosDoAtendimento({ a, nome }: { a: Atendimento; nome: (id: string) => string }) {
+  if (a.divisao?.length) return (
+    <>{a.divisao.map((p, i) => (
+      <div key={i} className="pequeno">{nome(p.medico_id)} · <b>{fmtMoeda(p.valor)}</b>{p.item ? <span className="muted"> ({p.item})</span> : null}</div>
+    ))}</>
+  );
+  return <>{a.medico_id ? nome(a.medico_id) : "—"}</>;
+}
+/** Dividir (ou refazer a divisão) de um paciente já lançado. */
+function DividirAtendimento({ at, medicos, aoFechar, aoSalvar }: {
+  at: Atendimento; medicos: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void;
+}) {
+  const inicio: LinhaParte[] = at.divisao?.length
+    ? at.divisao.map((p) => ({ medico: p.medico_id, valor: valorCampo(Number(p.valor)), item: p.item ?? "" }))
+    : [{ medico: at.medico_id ?? "", valor: valorCampo(Number(at.valor)), item: "" }, parteVazia()];
+  const [linhas, setLinhas] = useState<LinhaParte[]>(inicio);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  async function salvar(desfazer = false) {
+    setErro("");
+    let divisao: ParteMedico[] | null = null;
+    if (!desfazer) {
+      const v = validarPartes(linhas, Number(at.valor));
+      if (v.erro) return setErro(v.erro);
+      divisao = v.partes.length > 1 ? v.partes : null;
+    }
+    setSalvando(true);
+    const medico = divisao?.[0]?.medico_id ?? (desfazer ? at.medico_id : validarPartes(linhas, Number(at.valor)).partes[0]?.medico_id ?? at.medico_id);
+    const { error } = await supabase.from("caixa_atendimentos").update({ divisao, medico_id: medico ?? null }).eq("id", at.id);
+    if (error) { setSalvando(false); return setErro(msgErro(error)); }
+    aoSalvar();
+  }
+  return (
+    <Modal largo titulo={`Dividir o valor de ${at.paciente_nome} entre médicos`} aoFechar={aoFechar}
+      rodape={<>
+        {at.divisao?.length ? <button disabled={salvando} onClick={() => salvar(true)}>Tirar a divisão</button> : null}
+        <button onClick={aoFechar}>Cancelar</button>
+        <button className="primario" disabled={salvando} onClick={() => salvar()}>{salvando ? "Salvando…" : "Salvar divisão"}</button>
+      </>}>
+      <Aviso>{erro}</Aviso>
+      <p className="pequeno">{at.descricao ?? "Atendimento"} · valor do paciente <b>{fmtMoeda(at.valor)}</b>. O pagamento não muda: só diz para qual médico vai cada parte.</p>
+      <div className="grade"><EditorDivisao linhas={linhas} setLinhas={setLinhas} total={Number(at.valor)} medicos={medicos} /></div>
+    </Modal>
+  );
+}
 
 /** Quem pode o quê (o banco confere de novo — migrações 0066 e 0098).
  *  Sem setor: junta os dois (serve para o menu). Recepção e Orientação Cirúrgica são caixas separados. */
@@ -361,6 +461,7 @@ export function CaixaDetalhe() {
   const [modal, setModal] = useState<"" | "receber" | "cortesia" | "saida" | "entrega" | "fechar" | "dinheiro" | "conferir" | "aprovar" | "devolver">("");
   const [pagarAt, setPagarAt] = useState<Atendimento | null>(null);
   const [incluirAt, setIncluirAt] = useState<Atendimento | null>(null);
+  const [dividirAt, setDividirAt] = useState<Atendimento | null>(null);
   const [notaAt, setNotaAt] = useState<Atendimento | null>(null);
   // lista de atendimentos: ordem (hora ou nome) e busca pelo nome do paciente (pedido da recepção, 26/11)
   const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
@@ -624,7 +725,7 @@ export function CaixaDetalhe() {
                     <td><b style={{ textDecoration: a.cancelado ? "line-through" : undefined }}>{a.paciente_nome}</b>{a.tabela === "guia_rosa" && <> <Etiqueta cor="roxo">🩷 Guia Rosa</Etiqueta></>}
                       {a.cancelado && <div className="pequeno"><Etiqueta cor="cinza">cancelado</Etiqueta> {a.motivo_cancelamento}</div>}
                       {a.observacao && <div className="pequeno muted">{a.observacao}</div>}</td>
-                    <td>{a.medico_id ? nomes.nomeCompleto(a.medico_id) : "—"}</td>
+                    <td><MedicosDoAtendimento a={a} nome={nomes.nomeCompleto} /></td>
                     <td>{a.descricao ?? "—"}</td>
                     <td style={num}>{a.cortesia ? <Etiqueta cor="azul">Cortesia</Etiqueta> : fmtMoeda(a.valor)}
                       {a.cortesia && <div className="pequeno muted">{a.motivo_cortesia}{a.cortesia_autorizada_por ? ` · autorizou: ${a.cortesia_autorizada_por}` : ""}</div>}</td>
@@ -643,6 +744,7 @@ export function CaixaDetalhe() {
                     <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
                       {a.venda_id && <span className="pequeno muted">pela tela de vendas</span>}
                       {!a.cancelado && !a.cortesia && saldo <= 0 && Number(a.valor) > 0 && !a.venda_id && <button className="mini" onClick={() => setNotaAt(a)} title="Emitir a nota fiscal deste atendimento">🧾 Nota</button>}
+                      {podeCorrigir && !a.cancelado && !a.cortesia && !a.venda_id && Number(a.valor) > 0 && <button className="mini" onClick={() => setDividirAt(a)} title="Dividir o valor deste paciente entre médicos">➗ Dividir</button>}
                       {podeCorrigir && !a.cancelado && !a.cortesia && !a.venda_id && <button className="mini" onClick={() => setIncluirAt(a)} title="Incluir exames ou procedimentos neste mesmo paciente">➕ Incluir</button>}
                       {podeCorrigir && saldo > 0 && !a.venda_id && <button className="mini" onClick={() => setPagarAt(a)}>Receber</button>}
                       {podeCorrigir && !a.cancelado && !a.venda_id && <button className="mini" onClick={() => cancelar("caixa_atendimentos", a.id, `o atendimento de ${a.paciente_nome}`)}>Cancelar</button>}
@@ -772,7 +874,8 @@ export function CaixaDetalhe() {
       )}
       {notaAt && <EmitirNota origem="caixa" origemId={notaAt.id} pacienteId={notaAt.paciente_id ?? null} nome={notaAt.paciente_nome}
         descricao={notaAt.descricao ?? ""} valor={Number(notaAt.valor)} aoFechar={() => setNotaAt(null)} />}
-      {incluirAt && <IncluirNoAtendimento caixaId={cx.id} at={incluirAt} aoFechar={() => setIncluirAt(null)} aoSalvar={() => { setIncluirAt(null); recarregar(); }} />}
+      {dividirAt && <DividirAtendimento at={dividirAt} medicos={nomes.medicos} aoFechar={() => setDividirAt(null)} aoSalvar={() => { setDividirAt(null); recarregar(); }} />}
+      {incluirAt && <IncluirNoAtendimento caixaId={cx.id} at={incluirAt} medicos={nomes.medicos} aoFechar={() => setIncluirAt(null)} aoSalvar={() => { setIncluirAt(null); recarregar(); }} />}
       {pagarAt && <ReceberSaldo caixaId={cx.id} at={pagarAt} aoFechar={() => setPagarAt(null)} aoSalvar={() => { setPagarAt(null); recarregar(); }} />}
     </div>
   );
@@ -894,6 +997,13 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const valor = lerValor(f.valor) ?? 0;
+  // dividir o valor entre médicos (02/12)
+  const [dividir, setDividir] = useState(false);
+  const [partes, setPartes] = useState<LinhaParte[]>([]);
+  function ligaDivisao() {
+    setDividir(true);
+    setPartes([{ medico: f.medico, valor: valor ? valorCampo(valor) : "", item: "" }, parteVazia()]);
+  }
   const { pags } = validarLinhas(linhas);
   const pago = n2(pags.reduce((s, p) => s + p.valor, 0));
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -920,10 +1030,17 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
       if (v.erro) return setErro(v.erro);
       if (pago > valor) return setErro("O valor pago está maior que o valor do atendimento.");
     }
+    let divisao: ParteMedico[] | null = null;
+    if (dividir && !cortesia) {
+      const d = validarPartes(partes, valor);
+      if (d.erro) return setErro(d.erro);
+      divisao = d.partes.length > 1 ? d.partes : null;
+    }
+    const medicoId = divisao?.[0]?.medico_id ?? (dividir && !cortesia ? validarPartes(partes, valor).partes[0]?.medico_id : f.medico) ?? null;
     setSalvando(true);
     try {
       const r = await supabase.from("caixa_atendimentos").insert({
-        caixa_id: caixaId, paciente_nome: f.paciente.trim(), medico_id: f.medico || null, descricao, tabela: cortesia ? "particular" : tabPreco,
+        caixa_id: caixaId, paciente_nome: f.paciente.trim(), medico_id: medicoId || null, divisao, descricao, tabela: cortesia ? "particular" : tabPreco,
         valor: cortesia ? 0 : valor, cortesia: !!cortesia, motivo_cortesia: cortesia ? f.motivo.trim() : null,
         cortesia_autorizada_por: cortesia ? f.autorizou.trim() || null : null, observacao: f.obs.trim() || null,
       }).select("id").single();
@@ -955,7 +1072,10 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
         )}
         <Campo rotulo="Paciente (nome)" className="inteiro"><input value={f.paciente} onChange={set("paciente")} autoFocus /></Campo>
         <Campo rotulo="Médico / profissional">
-          <select value={f.medico} onChange={set("medico")}><option value="">—</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+          <select value={f.medico} onChange={set("medico")} disabled={dividir && !cortesia}><option value="">—</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+          {!cortesia && (dividir
+            ? <a href="#" className="pequeno" onClick={(e) => { e.preventDefault(); setDividir(false); }}>não dividir (um médico só)</a>
+            : <a href="#" className="pequeno" onClick={(e) => { e.preventDefault(); ligaDivisao(); }}>➗ Dividir o valor entre médicos</a>)}
         </Campo>
         <Campo rotulo="O que foi feito (pode marcar mais de um)">
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -1005,6 +1125,7 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
                 </span>
               )}
             </Campo>
+            {dividir && <EditorDivisao linhas={partes} setLinhas={setPartes} total={valor} medicos={medicos} />}
             <LinhasPagamento linhas={linhas} setLinhas={setLinhas} />
             <div className="inteiro">
               Pago agora: <b>{fmtMoeda(pago)}</b>
@@ -1041,7 +1162,11 @@ function ReceberSaldo({ caixaId, at, aoFechar, aoSalvar }: { caixaId: string; at
 }
 
 /** Paciente já lançado volta do médico e vai fazer exames: inclui no MESMO atendimento (soma no valor e na descrição). */
-function IncluirNoAtendimento({ caixaId, at, aoFechar, aoSalvar }: { caixaId: string; at: Atendimento; aoFechar: () => void; aoSalvar: () => void }) {
+function IncluirNoAtendimento({ caixaId, at, medicos, aoFechar, aoSalvar }: {
+  caixaId: string; at: Atendimento; medicos: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void;
+}) {
+  // quem fez o que está sendo incluído (ex.: campo visual com a Eveline num paciente do Dr. Pedro) — 02/12
+  const [medicoInc, setMedicoInc] = useState(at.medico_id ?? "");
   const tabelaBase = useTabelaParticular();
   const rosa = useGuiaRosa();
   // usa a mesma tabela do recebimento original (Particular ou Guia Rosa)
@@ -1090,9 +1215,20 @@ function IncluirNoAtendimento({ caixaId, at, aoFechar, aoSalvar }: { caixaId: st
     const v = validarLinhas(linhas);
     if (v.erro) return setErro(v.erro);
     if (pago > n2(saldoAntes + adicional)) return setErro("O valor pago está maior do que falta receber.");
+    if (at.divisao?.length && !medicoInc) return setErro("Este paciente está dividido entre médicos: escolha quem fez o que está sendo incluído.");
+    // divisão entre médicos: só quando o incluído é de outro médico (ou o paciente já estava dividido)
+    let extra: { divisao?: ParteMedico[]; medico_id?: string } = {};
+    if (medicoInc && (at.divisao?.length || (at.medico_id && medicoInc !== at.medico_id))) {
+      const base: ParteMedico[] = at.divisao?.length ? at.divisao.map((p) => ({ ...p }))
+        : [{ medico_id: at.medico_id!, valor: Number(at.valor), item: at.descricao }];
+      const ja = base.find((p) => p.medico_id === medicoInc);
+      if (ja) { ja.valor = n2(Number(ja.valor) + adicional); ja.item = [ja.item, novaDescricao].filter(Boolean).join(" + "); }
+      else base.push({ medico_id: medicoInc, valor: adicional, item: novaDescricao });
+      extra = { divisao: base };
+    } else if (medicoInc && !at.medico_id) extra = { medico_id: medicoInc };
     setSalvando(true);
     const { error } = await supabase.from("caixa_atendimentos")
-      .update({ valor: n2(Number(at.valor) + adicional), descricao: [at.descricao, novaDescricao].filter(Boolean).join(" + ") })
+      .update({ valor: n2(Number(at.valor) + adicional), descricao: [at.descricao, novaDescricao].filter(Boolean).join(" + "), ...extra })
       .eq("id", at.id);
     if (error) { setSalvando(false); return setErro(msgErro(error)); }
     try { await gravarPagamentos(caixaId, at.id, v.pags); aoSalvar(); }
@@ -1124,6 +1260,10 @@ function IncluirNoAtendimento({ caixaId, at, aoFechar, aoSalvar }: { caixaId: st
           );
         })}
         <Campo rotulo="Outro (se não estiver na lista — opcional)" className="inteiro"><input value={outros} onChange={(e) => setOutros(e.target.value)} /></Campo>
+        <Campo rotulo="Quem fez o que está sendo incluído">
+          <select value={medicoInc} onChange={(e) => setMedicoInc(e.target.value)}><option value="">—</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+          {medicoInc && at.medico_id && medicoInc !== at.medico_id && <span className="pequeno muted">o valor fica dividido entre os médicos</span>}
+        </Campo>
         <Campo rotulo="Valor do que está sendo incluído (R$)"><input inputMode="decimal" value={valor} onChange={(e) => { setValorManual(true); mudaValor(mascaraValor(e.target.value)); }} /></Campo>
         <div className="pequeno" style={{ alignSelf: "end" }}>Novo total do paciente: <b>{fmtMoeda(n2(Number(at.valor) + adicional))}</b></div>
         <LinhasPagamento linhas={linhas} setLinhas={setLinhas} />

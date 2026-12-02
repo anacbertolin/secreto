@@ -2573,3 +2573,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   contado continua) — é esperado; explicar na observação da correção.
 - 02/12 (cont.): tela de entrada lembra o usuário do dono do computador ("Este computador é meu", localStorage `consumed-usuario-deste-computador`) e mostra "Entrando como X" com campo de usuário só leitura (o Chrome preenchia login+senha da Andrea no computador do Luciano). "Não é você? Entrar com outro usuário" para a administração e colegas. Senha errada avisa que o navegador pode ter preenchido a senha de outra pessoa.
 - 02/12 (cont.): campos de senha do login e da troca de senha deixaram de ser `type=password` (texto com `-webkit-text-security: disc`, nome aleatório, `autocomplete=off`): o Chrome não oferece salvar nem preenche, cada um digita a senha toda vez (pedido da dona: "todo mundo salva no Chrome"). Navegador sem esse CSS usa o campo de senha comum. Botão 👁️ mostra a senha.
+
+### 02/12 — Caixa: dividir o valor entre médicos (migração 0298; pedido da dona/recepção)
+- Caso: paciente com consulta do Dr. Pedro + campo visual da Eveline; o caixa só aceitava um médico por paciente.
+- `caixa_atendimentos.divisao` jsonb `[{medico_id, valor, item}]` (nula = tudo para `medico_id`); restrição
+  `interno.caixa_divisao_ok`: soma das partes = valor do paciente. O pagamento não muda; só diz para quem vai cada parte.
+- Tela: "➗ Dividir o valor entre médicos" no Receber paciente; botão "➗ Dividir" na linha (paciente já lançado, refazer ou tirar
+  a divisão); "➕ Incluir" pergunta quem fez o item incluído (se outro médico, vira divisão). Coluna Médico mostra cada parte.
+  Aviso de novidade para recepção/conferentes. Teste no banco (desfeito) OK.
+- Observação: há duas Evelines ativas em profissionais ("Eveline (Campo Visual)" sem login e "Eveline Isabel Alves dos Santos").

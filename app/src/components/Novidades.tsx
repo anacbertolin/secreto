@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_divisao_medicos", // 02/12/2026, pedido da dona (pagamento de campo visual da Eveline + consulta do Pedro)
+    para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
+    texto: (nome) => <>
+      <b>🆕 Novidade no caixa, {nome}: dividir o valor entre médicos.</b> Quando um paciente faz coisas com médicos diferentes
+      (ex.: consulta com o Dr. Pedro + campo visual com a Eveline), no “Receber paciente” clique em <b>“➗ Dividir o valor entre médicos”</b>
+      e diga quanto vai para cada um. Paciente já lançado? Use o botão <b>“➗ Dividir”</b> na linha dele. No <b>“➕ Incluir”</b> agora também
+      dá para escolher quem fez o que foi incluído.
+    </>,
+  },
+  {
     id: "novidade_caixa_em_correcao", // 02/12/2026, pedido da dona (paciente Luna lançada em dois dias)
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
     texto: (nome) => <>
