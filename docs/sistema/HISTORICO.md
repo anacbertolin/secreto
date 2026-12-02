@@ -2530,3 +2530,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Tokio Marine (seguro empresarial, parcela 10/10, R$ 407,87, venc. 27/11) lançada sem aviso: a dona confirmou que o seguro existe.
   O PDF do boleto fica num site com bloqueio de robôs (Incapsula) — não dá para ler o código daqui; liberado o host
   portal.tokiomarine.com.br no ambiente, mas o site recusa acesso automático.
+
+## 02/12/2026: Escala de folgas — calendário de mesa (aba "Ponto eletrônico")
+- (02/12) **Escala em calendário de mesa** (pedido da dona): botão **📅 Calendário | 📋 Tabela** na Minha escala e no Montar e aprovar;
+  a escolha fica guardada por pessoa (`escala_preferencias`, migração 0273, RLS: cada um só a própria). Calendário do setor mostra só o que
+  muda (quem folga, quem faz 9h–18h, quem trabalha no sábado), com cor por pessoa; opção "mostrar todos com o horário"; clicar no dia abre
+  o ajuste. Componente `app/src/components/EscalaCalendario.tsx`. Impressão da tabela corrigida (antes cortava os últimos dias; agora cabe
+  no A4 deitado) e Minha escala ganhou botão Imprimir.
