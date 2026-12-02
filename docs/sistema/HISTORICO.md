@@ -2519,5 +2519,5 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Pedido da dona (a Alessandra notou a falta): **Lente intraocular nacional (monofocal)**, código `NACIONAL-MONO`, fabricante
   "Nacional", venda **R$ 700**. Entra como lente SIMPLES (não premium): `orientacao_lentes` e o "Trocar a lente por premium" do
   Repasse excluem Rayner, Hoya e Nacional. Mesma regra das outras na venda ao paciente/repasse (valor − imposto − taxa do cartão
-  − custo da lente → 20/80). **Custo de compra em branco** até a dona informar (Repasse → aba Lentes).
+  − custo da lente → 20/80). Custo de compra **R$ 90** (informado pela dona em 02/12).
 - Aviso de novidade `novidade_lente_nacional` para a orientação cirúrgica.
