@@ -1,4 +1,4 @@
-// Boletos a pagar com o código (linha digitável) dentro do sistema — migração 0278 (pedido da dona, 02/12/2026).
+// Boletos a pagar com o código (linha digitável) dentro do sistema — migrações 0278/0279 (pedido da dona, 02/12/2026).
 //
 // Ações:
 //   emails  (agendador, x-extrator-chave, a cada 10 min) → lê os e-mails novos da caixa Financeiro: procura o código do
@@ -6,7 +6,7 @@
 //   enviar  (faturamento/admin, multipart: arquivo PDF, beneficiario?) → lê o código do PDF enviado na tela.
 //
 // O banco confere os dígitos e tira valor e vencimento do próprio código (interno.boleto_decodificar). Aqui só se
-// procuram "candidatos" (sequências de 44, 47 ou 48 números) no texto.
+// procuram "candidatos" (sequências de 44, 47 ou 48 números) e o CNPJ de quem recebe no texto.
 // Publicada com verify_jwt = false: o agendador usa a chave do extrator e a tela confere o login aqui dentro.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
@@ -29,7 +29,7 @@ function resposta(corpo: unknown, status = 200) {
 
 // ---------- procurar códigos no texto ----------
 export function candidatos(texto: string): string[] {
-  const t = texto.replace(/ /g, " ");
+  const t = texto.replace(/\u00a0/g, " ");
   const achados = new Set<string>();
   const padroes = [
     // linha digitável de boleto bancário: 00000.00000 00000.000000 00000.000000 0 00000000000000
@@ -42,6 +42,21 @@ export function candidatos(texto: string): string[] {
   for (const p of padroes) for (const m of t.matchAll(p)) achados.add(m[0].replace(/\D/g, ""));
   // boleto bancário sempre tem moeda "9" (real) na 4ª posição — isso também descarta a chave de 44 números da NF-e
   return [...achados].filter((d) => (d[0] === "8" ? [44, 48].includes(d.length) : [44, 47].includes(d.length) && d[3] === "9"));
+}
+
+// CNPJ de quem recebe (o Itaú exige no arquivo de pagamento): o primeiro CNPJ válido que não seja o da clínica,
+// de preferência o que aparece depois da palavra "Beneficiário".
+const CLINICA = "05894660000187";
+function cnpjValido(c: string): boolean {
+  if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+  const dv = (n: number) => { let s = 0, w = n - 7; for (let i = 0; i < n; i++) { s += Number(c[i]) * w--; if (w < 2) w = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
+}
+export function cnpjBeneficiario(texto: string): string | null {
+  const re = /(?<![\d.\/-])\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?![\d])/g;
+  const lista = (t: string) => [...t.matchAll(re)].map((m) => m[0].replace(/\D/g, "")).filter((c) => c !== CLINICA && cnpjValido(c));
+  const i = texto.search(/benefici[aá]rio|cedente/i);
+  return (i >= 0 ? lista(texto.slice(i, i + 600))[0] : undefined) ?? lista(texto)[0] ?? null;
 }
 
 // Faturas com senha (ex.: Unimed) costumam usar o começo do CNPJ da clínica (05.894.660/0001-87).
@@ -129,7 +144,7 @@ async function lerEmails(db: SupabaseClient) {
       const beneficiario = nomeDe(m.de);
       // 1) no próprio texto do e-mail
       const corpo = `${m.texto ?? ""}\n${m.html ? semHtml(m.html) : ""}`;
-      n += (await registrar(db, candidatos(corpo), { origem: "email", mensagem_id: m.id, beneficiario })).length;
+      n += (await registrar(db, candidatos(corpo), { origem: "email", mensagem_id: m.id, beneficiario, beneficiario_doc: cnpjBeneficiario(corpo) })).length;
       // 2) nos PDFs anexados
       const anexos = ((m.anexos ?? []) as Anexo[]).filter((a) => /pdf/i.test(a.tipo) || /\.pdf$/i.test(a.nome)).slice(0, 4);
       for (const a of anexos) {
@@ -142,7 +157,7 @@ async function lerEmails(db: SupabaseClient) {
         if (!cods.length) continue;
         const caminho = `email/${m.id}/${a.parte || "1"}.pdf`;
         await db.storage.from("boletos").upload(caminho, bytes, { contentType: "application/pdf", upsert: true });
-        n += (await registrar(db, cods, { origem: "email", mensagem_id: m.id, beneficiario, arquivo: caminho })).length;
+        n += (await registrar(db, cods, { origem: "email", mensagem_id: m.id, beneficiario, arquivo: caminho, beneficiario_doc: cnpjBeneficiario(texto) })).length;
       }
     } catch (e) {
       erro = (e as Error).message.slice(0, 500);
@@ -171,7 +186,7 @@ Deno.serve(async (req) => {
       for (const a of ((m?.anexos ?? []) as Anexo[]).filter((a) => /pdf/i.test(a.tipo) || /\.pdf$/i.test(a.nome))) {
         const bytes = await baixarAnexo(db, m!.gmail_id, a);
         const t = bytes ? await textoDoPdf(bytes).catch((e) => `ERRO ${e}`) : "sem arquivo";
-        out.push({ nome: a.nome, candidatos: candidatos(t), trechos: (t.match(/\d[\d.\s-]{30,}\d/g) ?? []).slice(0, 8), tamanho: t.length, inicio: t.slice(0, 300) });
+        out.push({ nome: a.nome, candidatos: candidatos(t), cnpj: cnpjBeneficiario(t), trechos: (t.match(/\d[\d.\s-]{30,}\d/g) ?? []).slice(0, 8), tamanho: t.length, inicio: t.slice(0, 300) });
       }
       return resposta(out);
     }
@@ -203,7 +218,7 @@ Deno.serve(async (req) => {
   const { error: eUp } = await db.storage.from("boletos").upload(caminho, bytes, { contentType: "application/pdf" });
   if (eUp) return resposta({ erro: eUp.message }, 500);
   const ids = await registrar(db, cods, {
-    origem: "manual", arquivo: caminho, criado_por: prof?.id ?? null,
+    origem: "manual", arquivo: caminho, criado_por: prof?.id ?? null, beneficiario_doc: String(form?.get("beneficiario_doc") ?? "") || cnpjBeneficiario(texto),
     beneficiario: String(form?.get("beneficiario") ?? "").trim() || null,
     vencimento: String(form?.get("vencimento") ?? "") || null,
   });

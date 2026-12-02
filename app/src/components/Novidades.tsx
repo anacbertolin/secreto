@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_boletos_itau", // 02/12/2026, pedido da dona: boletos com código e arquivo de pagamentos para o Itaú
+    para: (eu) => eu?.funcao === "faturamento",
+    texto: (nome) => <>
+      <b>🆕 Boletos no sistema, {nome}:</b> em <b>📦 Estoque → Notas de fornecedor · boletos</b> os boletos que chegam no e-mail
+      <b> Financeiro</b> aparecem sozinhos com o <b>código para pagar</b> (📋 Copiar e 📄 Ver boleto). Boleto da <b>Alcon</b> (que fica no portal
+      deles): baixe o PDF e clique em <b>➕ Boleto</b> na parcela. Para pagar: marque os boletos (🏦), clique em <b>“Gerar arquivo para o Itaú”</b>
+      e envie o arquivo no Itaú Empresas → <b>Transmissão de arquivos</b>. A <b>Ana Carolina aprova</b> no app do Itaú. Depois de pago, marque ✔ Pago.
+    </>,
+  },
+  {
     id: "novidade_caixa_filtro_pagamento", // 01/12/2026, pedido da recepção (achar as notas por forma de pagamento)
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir,
     texto: (nome) => <>

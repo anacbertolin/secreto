@@ -9,7 +9,11 @@ import { fmtData, fmtMoeda } from "../lib/util";
 export interface Boleto {
   id: string; linha: string; tipo: "bancario" | "arrecadacao"; banco: string | null; valor: number | null; vencimento: string | null;
   beneficiario: string | null; origem: "email" | "manual"; arquivo: string | null; pago_em: string | null; ignorado: boolean;
+  beneficiario_doc: string | null; itau_remessa_id: string | null; itau_enviado_em: string | null;
 }
+
+export const fmtDoc = (d: string | null) => !d ? "" : d.length === 14
+  ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") : d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
 
 const BANCOS: Record<string, string> = { "001": "Banco do Brasil", "033": "Santander", "104": "Caixa", "237": "Bradesco", "341": "Itaú",
   "745": "Citibank", "077": "Inter", "260": "Nubank", "748": "Sicredi", "756": "Sicoob", "422": "Safra", "208": "BTG", "212": "Original" };
@@ -22,8 +26,15 @@ export function fmtLinha(l: string): string {
 }
 
 /** Código do boleto com 📋 Copiar e 📄 Ver boleto. */
-export function CodigoBoleto({ b }: { b: Boleto }) {
+export function CodigoBoleto({ b, aoMudar, docNota }: { b: Boleto; aoMudar?: () => void; docNota?: string | null }) {
   const [copiado, setCopiado] = useState(false);
+  async function definirDoc() {
+    const d = window.prompt(`CNPJ (ou CPF) de quem recebe este boleto — está no PDF, perto de "Beneficiário":`, docNota ?? "");
+    if (!d) return;
+    const { error } = await supabase.rpc("boleto_definir_doc", { p_id: b.id, p_doc: d, p_beneficiario: null });
+    if (error) return alert(msgErro(error));
+    aoMudar?.();
+  }
   async function copiar() {
     try { await navigator.clipboard.writeText(b.linha); setCopiado(true); setTimeout(() => setCopiado(false), 2000); }
     catch { window.prompt("Copie o código:", b.linha); }
@@ -41,15 +52,20 @@ export function CodigoBoleto({ b }: { b: Boleto }) {
         <button className="mini primario" onClick={copiar}>{copiado ? "✓ Copiado" : "📋 Copiar"}</button>
         {b.arquivo && <button className="mini" onClick={ver}>📄 Ver boleto</button>}
         <span className="muted pequeno">{nomeBanco(b.banco)}</span>
+        {b.tipo === "bancario" && (b.beneficiario_doc
+          ? <span className="muted pequeno">· CNPJ {fmtDoc(b.beneficiario_doc)}</span>
+          : docNota ? <span className="muted pequeno">· CNPJ da nota {fmtDoc(docNota)}</span>
+          : aoMudar && <button className="mini" title="O Itaú exige o CNPJ de quem recebe" onClick={definirDoc}>⚠️ CNPJ</button>)}
       </div>
     </div>
   );
 }
 
 /** Colar a linha digitável ou anexar o PDF. */
-export function AdicionarBoleto(props: { aoFechar: () => void; aoSalvar: () => void; sugestao?: { beneficiario: string; vencimento: string } }) {
+export function AdicionarBoleto(props: { aoFechar: () => void; aoSalvar: () => void; sugestao?: { beneficiario: string; vencimento: string; doc?: string | null } }) {
   const [codigo, setCodigo] = useState("");
   const [benef, setBenef] = useState(props.sugestao?.beneficiario ?? "");
+  const [doc, setDoc] = useState(props.sugestao?.doc ?? "");
   const [venc, setVenc] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState("");
@@ -63,6 +79,7 @@ export function AdicionarBoleto(props: { aoFechar: () => void; aoSalvar: () => v
       if (arquivo) {
         const f = new FormData();
         f.append("arquivo", arquivo); f.append("beneficiario", benef); if (venc) f.append("vencimento", venc);
+        if (doc.replace(/\D/g, "")) f.append("beneficiario_doc", doc.replace(/\D/g, ""));
         const { data, error } = await supabase.functions.invoke("boletos", { body: f });
         if (error) {
           let m = msgErro(error);
@@ -71,7 +88,7 @@ export function AdicionarBoleto(props: { aoFechar: () => void; aoSalvar: () => v
         }
         if (data?.erro) throw new Error(data.erro);
       } else {
-        const { error } = await supabase.rpc("boleto_adicionar", { p_codigo: codigo, p_beneficiario: benef, p_vencimento: venc || null });
+        const { error } = await supabase.rpc("boleto_adicionar", { p_codigo: codigo, p_beneficiario: benef, p_vencimento: venc || null, p_doc: doc || null });
         if (error) throw new Error(msgErro(error));
       }
       props.aoSalvar();
@@ -93,6 +110,9 @@ export function AdicionarBoleto(props: { aoFechar: () => void; aoSalvar: () => v
       </Campo>
       <Campo rotulo="De quem é o boleto (fornecedor)">
         <input value={benef} onChange={(e) => setBenef(e.target.value)} placeholder="Ex.: Alcon" />
+      </Campo>
+      <Campo rotulo="CNPJ de quem recebe (no boleto, perto de “Beneficiário”) — o Itaú exige para pagar por arquivo">
+        <input value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="00.000.000/0000-00" />
       </Campo>
       {(arrecadacao || arquivo) && <Campo rotulo="Vencimento (conta de luz, água, imposto: o código não traz a data)">
         <input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} />

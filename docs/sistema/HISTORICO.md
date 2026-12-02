@@ -2365,3 +2365,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (`juntarBoletos` em `app/src/components/Boletos.tsx`); boleto sem nota aparece sozinho (✔ Pago / 🗑). "➕ Boleto"/"➕ Adicionar
   boleto": colar a linha (`boleto_adicionar`) ou anexar o PDF (função `boletos`). A Alcon só dá boleto no portal do Citi → colar/anexar.
 - Próximo passo: mandar os boletos para o Itaú (arquivo de pagamentos SISPAG ou API) para a dona aprovar no app — depende do gerente.
+
+## 02/12/2026 — Arquivo de pagamentos para o Itaú (SISPAG CNAB 240, migração 0279)
+- Pedido da dona (sem DDA, sem falar com gerente): o sistema gera o arquivo com os boletos marcados; o faturamento envia no
+  Itaú Empresas → Transmissão de arquivos; a Ana Carolina aprova no app (alçada). Manual: "SISPAG CNAB versão 085" (out/2020),
+  download.itau.com.br/bankline/sispag_cnab.pdf (host liberado no ambiente "secreto").
+- Conta debitada: ag. 7352, c/c 13853-6 (DAC conferido) em `public.boletos_config`. Lotes: forma 30 (boleto Itaú), 31 (outros
+  bancos) com segmentos J + J-52; forma 13 (concessionária, segmento O, código de barras 44 + 4 brancos). Tipo 20 (fornecedores).
+  Data de pagamento = vencimento (ou hoje, se vencido). `public.itau_gerar_remessa(p_itens)` confere 240 posições por linha, guarda
+  em `public.itau_remessas` (baixar de novo / desfazer) e marca `boletos.itau_enviado_em` (não vai em dois arquivos).
+- J-52 exige CNPJ de quem recebe: a função `boletos` tira do PDF (perto de "Beneficiário"); se faltar, usa o CNPJ da nota do
+  fornecedor ou a tela pede (⚠️ CNPJ). Testado em transação desfeita com os 8 boletos reais (contagens conferidas).
+- Pendente: validar o 1º arquivo na área "Validação" do Itaú Empresas antes de usar; ler o arquivo de retorno do banco para marcar
+  "pago" sozinho (ainda manual).
