@@ -2493,3 +2493,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   do dia e filtros **Todas / Com colegas / Na fila / Encerradas**. Cada cartão mostra a situação: "Você", "Com <colega>",
   "⏳ Na fila", "✅ Encerrada · <quem atendeu>". Clicar abre a conversa para ler (e "Assumir", se precisar). Atualiza ao vivo.
   Código: `app/src/pages/Central.tsx` (consulta `doDia`: conversas do setor com `ultima_mensagem_em` no dia).
+
+## 02/12/2026 — E-mail com formatação (pedido da dona)
+- O campo "Mensagem" do Escrever/Responder/Encaminhar virou editor com formatação (`app/src/components/EditorRico.tsx`):
+  fonte, tamanho da letra, negrito, itálico, sublinhado, riscado, MAIÚSCULAS/minúsculas, cor da letra, marca-texto,
+  listas, alinhamento, link, desfazer/refazer e limpar formatação. Colar do Word mantém a formatação (limpa o que é perigoso).
+- O navegador manda `html` + `texto` (sem formatação); a função `email` (v11) limpa o HTML (`limparHtmlEnvio`) e envia
+  em HTML com a assinatura/logo; a mensagem enviada guarda o HTML (aparece formatada no sistema).
+- Migração 0294: `email_rascunhos.html` (rascunho guarda a formatação).

@@ -7,6 +7,7 @@ import { useAuth } from "../lib/auth";
 import { BotaoLigar } from "../components/Telefone";
 import { useTelefone, fmtNumeroTel } from "../lib/telefone";
 import { Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
+import EditorRico, { textoParaHtml } from "../components/EditorRico";
 import {
   email, enviarEmail, abrirAnexo, nomeContato, emailsDe, anexoComoDataUrl, imagensEmbutidas,
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
@@ -523,7 +524,7 @@ function PassarSetor({ destinos, remetente, sugerirRegra, aoFechar, aoPassar }: 
 // ---------- Aba "📝 Rascunhos" (0256): só os rascunhos de quem está usando, desta caixa ----------
 function ListaRascunhos({ caixaId, aoAbrir, versao }: { caixaId: string | null; aoAbrir: (r: Rascunho) => void; versao: number }) {
   type Linha = { id: string; caixa_id: string; modo: Rascunho["modo"]; conversa_id: string | null; responde_a: string | null;
-    para: string; cc: string; assunto: string; texto: string; encaminhar_anexos: boolean; anexos_originais: string[]; atualizado_em: string };
+    para: string; cc: string; assunto: string; texto: string; html: string | null; encaminhar_anexos: boolean; anexos_originais: string[]; atualizado_em: string };
   const [lista, setLista] = useState<Linha[] | null>(null);
   useEffect(() => {
     if (!caixaId) return;
@@ -538,7 +539,7 @@ function ListaRascunhos({ caixaId, aoAbrir, versao }: { caixaId: string | null; 
       {lista.map((x) => (
         <div key={x.id} style={{ padding: "8px 6px", borderBottom: "1px solid var(--borda, #ddd)", cursor: "pointer" }}
           onClick={() => aoAbrir({ rascunho_id: x.id, modo: x.modo, caixa_id: x.caixa_id, conversa_id: x.conversa_id ?? undefined,
-            responde_a: x.responde_a ?? undefined, para: x.para, cc: x.cc, assunto: x.assunto, texto: x.texto,
+            responde_a: x.responde_a ?? undefined, para: x.para, cc: x.cc, assunto: x.assunto, texto: x.texto, html: x.html ?? undefined,
             encaminhar_anexos: x.encaminhar_anexos, anexos_originais: x.anexos_originais })}>
           <div className="linha entre">
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -615,6 +616,8 @@ interface Rascunho {
   rascunho_id?: string;
   modo: "novo" | "responder" | "encaminhar"; caixa_id: string; conversa_id?: string; responde_a?: string;
   para: string; cc: string; assunto: string; texto: string; encaminhar_anexos?: boolean; anexos_originais?: string[];
+  /** Mensagem com formatação (negrito, cores…), feita no editor. `texto` é a mesma mensagem sem formatação. */
+  html?: string;
 }
 
 function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; aoFechar: (conversaId?: string) => void }) {
@@ -637,7 +640,7 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
     ultimoSalvo.current = json;
     const dados = {
       caixa_id: atual.caixa_id, modo: atual.modo, conversa_id: atual.conversa_id ?? null, responde_a: atual.responde_a ?? null,
-      para: atual.para, cc: atual.cc, assunto: atual.assunto, texto: atual.texto, encaminhar_anexos: !!atual.encaminhar_anexos,
+      para: atual.para, cc: atual.cc, assunto: atual.assunto, texto: atual.texto, html: atual.html ?? null, encaminhar_anexos: !!atual.encaminhar_anexos,
       anexos_originais: atual.anexos_originais ?? [], atualizado_em: new Date().toISOString(),
     };
     if (rascId.current) await supabase.from("email_rascunhos").update(dados).eq("id", rascId.current);
@@ -668,6 +671,7 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
     try {
       const res = await enviarEmail({
         caixa_id: v.caixa_id, modo: v.modo, para: v.para, cc: v.cc, assunto: v.assunto, texto: v.texto,
+        ...(v.html ? { html: v.html } : {}),
         ...(v.conversa_id ? { conversa_id: v.conversa_id } : {}), ...(v.responde_a ? { responde_a: v.responde_a } : {}),
         ...(v.encaminhar_anexos ? { encaminhar_anexos: "1" } : {}),
       }, arquivos);
@@ -698,9 +702,10 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
         <Campo rotulo="Cópia (cc)"><CampoEnderecos valor={v.cc} aoMudar={(cc) => setV({ ...v, cc })} /></Campo>
         <Campo rotulo="Assunto"><input value={v.assunto} onChange={(e) => setV({ ...v, assunto: e.target.value })} /></Campo>
       </div>
-      <Campo rotulo="Mensagem">
-        <textarea rows={14} value={v.texto} onChange={(e) => setV({ ...v, texto: e.target.value })} autoFocus />
-      </Campo>
+      <div className="campo">Mensagem
+        <EditorRico htmlInicial={r.html ?? textoParaHtml(r.texto)} autoFocus
+          aoMudar={(html, texto) => setV((x) => ({ ...x, html, texto }))} />
+      </div>
       {caixa?.assinatura && <div className="muted pequeno" style={{ whiteSpace: "pre-wrap" }}>Assinatura colocada no final:{"\n"}--{"\n"}{caixa.assinatura}</div>}
       {v.modo === "encaminhar" && !!v.anexos_originais?.length && (
         <label className="linha" style={{ gap: 6, marginTop: 8 }}>

@@ -459,10 +459,23 @@ async function logoClinica(): Promise<Uint8Array | null> {
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const linkar = (s: string) => s.replace(/\b(https?:\/\/[^\s<]+|www\.[^\s<]+)/g, (u) => `<a href="${u.startsWith("http") ? u : "https://" + u}">${u}</a>`);
 
-/** Corpo em HTML: o texto como foi escrito (citação do e-mail anterior em cinza) + assinatura com o logo. */
-function montarHtml(texto: string, assinatura: string, comLogo: boolean): string {
-  const corpo = texto.split("\n").map((l) => l.startsWith(">")
+/** Tira do HTML do editor o que não pode ir num e-mail (scripts, eventos, iframes, javascript:). (02/12) */
+function limparHtmlEnvio(h: string): string {
+  return h
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|iframe|object|embed|form|textarea|select|button|head|title|xml|svg|math)\b[\s\S]*?<\/\1\s*>/gi, "")
+    .replace(/<\/?(script|style|iframe|object|embed|form|input|textarea|select|button|meta|link|base|head|html|body|title|xml|svg|math)\b[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/(href|src)\s*=\s*(["']?)\s*(javascript|vbscript|data:text)[^"'>\s]*\2/gi, "")
+    .replace(/expression\s*\(/gi, "");
+}
+
+/** Corpo em HTML: o texto como foi escrito (citação do e-mail anterior em cinza) + assinatura com o logo.
+ *  Com `corpoHtml` (editor com formatação, 02/12), usa ele no lugar do texto. Sem assinatura, vai só o corpo. */
+function montarHtml(texto: string, assinatura: string | null, comLogo: boolean, corpoHtml?: string | null): string {
+  const corpo = corpoHtml ? limparHtmlEnvio(corpoHtml) : texto.split("\n").map((l) => l.startsWith(">")
     ? `<span style="color:#777">${escHtml(l)}</span>` : linkar(escHtml(l))).join("<br>");
+  if (!assinatura) return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}</div>`;
   const ass = assinatura.split("\n").map((l, i) => i === 0 ? `<b>${escHtml(l)}</b>` : linkar(escHtml(l))).join("<br>");
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}` +
     `<br><br><table cellpadding="0" cellspacing="0" style="border-top:1px solid #ddd;padding-top:10px;margin-top:6px"><tr><td style="padding-top:10px">` +
@@ -725,6 +738,8 @@ Deno.serve(async (req) => {
       if (caixa.tipo === "triagem") return resposta({ erro: "Mova este e-mail para o setor certo antes de responder (botão “Mover para…”)." }, 400);
       const para = String(form.get("para") ?? "").trim(), cc = String(form.get("cc") ?? "").trim();
       const assunto = String(form.get("assunto") ?? "").trim(), texto = String(form.get("texto") ?? "");
+      // Mensagem com formatação (negrito, cores…) feita no editor do sistema (02/12)
+      const corpoHtml = String(form.get("html") ?? "").slice(0, 600_000) || null;
       if (!enderecos(para).length) return resposta({ erro: "Coloque pelo menos um e-mail válido no campo “Para”." }, 400);
       if (!assunto) return resposta({ erro: "Escreva o assunto do e-mail." }, 400);
 
@@ -767,7 +782,7 @@ Deno.serve(async (req) => {
       const corpoFinal = caixa.assinatura ? `${texto.trimEnd()}\n\n--\n${caixa.assinatura}` : texto;
       // Com assinatura: vai também em HTML, com o logo da clínica embutido (0232)
       const logo = caixa.assinatura ? await logoClinica() : null;
-      const html = caixa.assinatura ? montarHtml(texto.trimEnd(), caixa.assinatura, !!logo) : null;
+      const html = caixa.assinatura || corpoHtml ? montarHtml(texto.trimEnd(), caixa.assinatura, !!logo, corpoHtml) : null;
       // Nome que quem recebe vê (0231): "Consumed Clínica de Olhos – Financeiro"
       const nomeRemetente = (caixa.remetente || caixa.nome).replace(/[<>"]/g, "");
       const de = `${cabUtf8(nomeRemetente)} <${caixa.endereco}>`;
@@ -785,7 +800,7 @@ Deno.serve(async (req) => {
       const convId = caixaDaConversa ?? await conversaDoFio(db, caixa.id, env.threadId, assunto);
       const { data: nova } = await db.from("email_mensagens").insert({
         conversa_id: convId, gmail_id: env.id, direcao: "enviada", de: `${nomeRemetente} <${caixa.endereco}>`, para, cc: cc || null,
-        assunto, texto: corpoFinal, anexos: [], quando: new Date().toISOString(), enviado_por: eu_prof.id,
+        assunto, texto: corpoFinal, html: corpoHtml ? montarHtml(texto.trimEnd(), caixa.assinatura, false, corpoHtml) : null, anexos: [], quando: new Date().toISOString(), enviado_por: eu_prof.id,
       }).select("id").single();
       // Cópia dos anexos enviados no Storage (para abrir depois sem ir ao Google)
       if (nova && arquivos.length) {
