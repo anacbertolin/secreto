@@ -160,7 +160,7 @@ export default function ContasPagar() {
             para o Itaú e só sai com a aprovação da Ana Carolina no app do banco.</p>
         </div>
         {paga && <div className="linha">
-          <button onClick={() => setPortal(true)}>🔑 Portal da Alcon</button>
+          <button onClick={() => setPortal(true)}>🔑 Boletos da Alcon</button>
           <button onClick={() => setAvulsa(true)}>➕ Conta sem boleto</button>
           <button onClick={() => setAdicionar(null)}>➕ Boleto</button>
         </div>}
@@ -306,33 +306,22 @@ function NovaContaAvulsa(props: { aoFechar: () => void; aoSalvar: () => void }) 
   );
 }
 
-// 🔑 acesso ao portal de boletos da Alcon (0281): a senha vai direto para o banco; a tela nunca mostra a senha guardada
+// 🔑 boletos da Alcon (0281/0285): o sistema entra sozinho no portal de cobrança do Citi 3x por dia e traz os boletos com código.
+// A senha do portal foi criada pelo próprio sistema e ninguém precisa digitá-la.
 function PortalAlcon(props: { aoFechar: () => void }) {
-  const sit = useCarregar(async () => ok(await supabase.rpc("alcon_situacao")) as { usuario: string | null; tem_senha: boolean; ultima_sinc: string | null; ultimo_erro: string | null } | null, []);
-  const [usuario, setUsuario] = useState("");
-  const [senha, setSenha] = useState("");
-  const [erro, setErro] = useState("");
-  const [salvo, setSalvo] = useState(false);
-  async function salvar() {
-    setErro("");
-    const { error } = await supabase.rpc("alcon_definir_acesso", { p_usuario: usuario || sit.dados?.usuario || "", p_senha: senha });
-    if (error) return setErro(msgErro(error));
-    setSenha(""); setSalvo(true); sit.recarregar();
-  }
+  const sit = useCarregar(async () => ok(await supabase.rpc("alcon_situacao")) as {
+    tem_senha: boolean; ultima_sinc: string | null; ultimo_erro: string | null;
+    resumo: { em_aberto?: number; com_codigo?: number } | null } | null, []);
   const s = sit.dados;
   return (
-    <Modal titulo="🔑 Portal de boletos da Alcon" aoFechar={props.aoFechar}
-      rodape={<><button onClick={props.aoFechar}>Fechar</button><button className="primario" disabled={!senha} onClick={salvar}>Salvar senha</button></>}>
-      <p className="sub">A Alcon só deixa os boletos no portal do Citi. Com o usuário e a senha guardados aqui, o sistema entra sozinho no portal,
-        pega os boletos e eles aparecem em Contas a pagar com o código — sem ninguém baixar nada.</p>
-      <p className="muted pequeno">A senha fica guardada no banco e só o robô lê; esta tela nunca mostra a senha de volta. Se trocarem a senha no portal, atualize aqui.</p>
-      <Aviso>{erro || sit.erro}</Aviso>
-      {salvo && <Aviso tipo="ok">✔ Senha guardada. O Claude vai testar a entrada no portal.</Aviso>}
-      {s && <p className="pequeno">Situação: {s.tem_senha ? "✔ senha guardada" : "⚠️ falta a senha"}
+    <Modal titulo="🔑 Boletos da Alcon" aoFechar={props.aoFechar} rodape={<button onClick={props.aoFechar}>Fechar</button>}>
+      <p className="sub">A Alcon deixa os boletos no portal de cobrança do Citi. <b>O sistema entra sozinho nesse portal 3 vezes por dia</b>
+        (7h, 12h e 17h), abre a 2ª via de cada boleto em aberto e ele aparece aqui em Contas a pagar com o código — sem ninguém baixar nada.</p>
+      <Aviso>{sit.erro}</Aviso>
+      {s && <p className="pequeno">Situação: {s.tem_senha ? "✔ acesso ao portal funcionando" : "⚠️ sem acesso ao portal — avise o Claude"}
         {s.ultima_sinc && <> · última busca {fmtDataHora(s.ultima_sinc)}</>}
+        {s.resumo?.em_aberto != null && <> · {s.resumo.em_aberto} boleto(s) em aberto no portal</>}
         {s.ultimo_erro && <><br /><span style={{ color: "var(--perigo)" }}>Último problema: {s.ultimo_erro}</span></>}</p>}
-      <Campo rotulo="Usuário do portal"><input value={usuario} onChange={(e) => setUsuario(e.target.value)} placeholder={s?.usuario ?? "PAG3862"} /></Campo>
-      <Campo rotulo="Senha do portal"><input type="password" autoComplete="new-password" value={senha} onChange={(e) => setSenha(e.target.value)} /></Campo>
     </Modal>
   );
 }

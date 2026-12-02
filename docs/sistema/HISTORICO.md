@@ -2389,7 +2389,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Estoque → "Notas de fornecedor" ficou só com as notas e a conferência; um aviso aponta para Contas a pagar. Novidade
   `novidade_contas_pagar` para o faturamento.
 
-## 02/12/2026 — Boletos da Alcon direto do portal do Citi (migração 0281, função `alcon-boletos`) — EM ANDAMENTO
+## 02/12/2026 — Boletos da Alcon direto do portal do Citi (migração 0281, função `alcon-boletos`) — ver "PRONTO" abaixo
 - A Alcon só dá boleto no portal https://citi.portalcobrancaflex.com.br/AlconBrasil (Guasti "Portal Cobrança Flex", ASP.NET WebForms),
   usuário PAG3862 (do e-mail "Demonstrativo de títulos"). Proteção "NoBot" = conta simples em `challengeScript` (ex.: "~682"),
   resolvida sem navegador; espera 3,5 s antes do login. Host liberado no ambiente "secreto".
@@ -2414,3 +2414,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   baixar de cada fatura traz só a DANFE (com as duplicatas: "Fat 9179281475, Dup 0001…"). O "Seu Número" do Demonstrativo
   (0257525-01) = nº da NF + parcela. O link "Invoices & Payments Portal" (SAP, alcon-ccp…hana.ondemand.com) termina em
   identity.myalcon.com/info "ação concluída" — sem acesso. FALTA descobrir onde o Luciano pega o boleto com código.
+
+## 02/12/2026 — Boletos da Alcon: PRONTO e automático pelo portal do Citi (migrações 0284/0284b/0285, `alcon-boletos` v8)
+- O caminho certo é o portal de cobrança do Citi (PAG3862). A dona pediu "Esqueci minha senha" (fez o captcha à mão — o Claude não
+  burla captcha); a senha veio por e-mail (guastitecnologia, "Login de Acesso") e `alcon_citi_capturar_senha` a guardou sem ninguém ver.
+  No 1º acesso o portal obriga a trocar a senha: a função cria uma senha aleatória, guarda ANTES de enviar (`alcon_citi_gravar_senha`)
+  e volta a anterior se o Citi recusar. Ninguém conhece a senha atual; se um dia travar, basta pedir "Esqueci minha senha" de novo.
+- `citi_sincronizar`: login (NoBot) → `OPE/OPE002_BRW.aspx` (grade `gvBRW`, até 6 páginas) → para cada título "Entrada confirmada" sem
+  valor de pagamento, postback `btnBoleto2Via` → `OPE/OPE002_BOLETO.aspx` → linha digitável → `boleto_registrar` (origem 'portal',
+  referencia = nº NF-parcela, ex. 0253535-01). Pula títulos que já têm código. ~2 min por leitura (limite de 110 s; o resto fica para a próxima).
+- Agendador `alcon-boletos-citi` (0285): 10h17/10h24, 15h17/15h24, 20h17/20h24 UTC (7h, 12h, 17h de Brasília), 2 passadas por horário.
+- Tela Contas a pagar → "🔑 Boletos da Alcon" virou só a situação (última busca, quantos em aberto, último problema); não pede senha.
+- 1ª leitura (02/12): 48 títulos em aberto no portal, inclusive vencidos de 20/11 a 02/12 sem pagamento registrado no portal —
+  pedido à dona para conferir com o Luciano.
+- O robô com navegador (`robo-alcon/`, site digital.myalcon.com) NÃO é necessário para boletos (esse site só dá a DANFE); fica guardado
+  sem publicar.
