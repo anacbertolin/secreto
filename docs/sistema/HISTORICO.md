@@ -2406,3 +2406,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Quando o código chegar (robô com `referencia`, PDF/linha colada na tela ou e-mail), `boleto_registrar`/`boleto_adicionar` completam
   a MESMA linha (`interno.titulo_aguardando`: mesmo valor, vencimento até 5 dias, mesma raiz de CNPJ) — não duplica.
 - Etapa 2 (em andamento): robô com navegador (Playwright) no Railway para entrar em digital.myalcon.com (Okta/Auth0, Angular).
+- Robô (02/12, testes daqui da sessão): `robo-alcon/robo.mjs` (Playwright) ENTRA sozinho em digital.myalcon.com: e-mail + senha
+  (guardados em `interno.alcon_portal`) + código de verificação que a Okta manda por e-mail (lido de `email_mensagens` por
+  `alcon_codigo_verificacao`; depois a Okta passou a reconhecer o robô e não pediu mais). Chave própria `interno.robo_chave`
+  (cabeçalho x-robo-chave) na função `alcon-boletos` v3 (credenciais / codigo / relatorio / registrar / erro).
+- O site lista as faturas pela API `occ/v2/alconBR/users/current/invoices/invoiceList` (docNo, docDate, dueDate, valor). O botão de
+  baixar de cada fatura traz só a DANFE (com as duplicatas: "Fat 9179281475, Dup 0001…"). O "Seu Número" do Demonstrativo
+  (0257525-01) = nº da NF + parcela. O link "Invoices & Payments Portal" (SAP, alcon-ccp…hana.ondemand.com) termina em
+  identity.myalcon.com/info "ação concluída" — sem acesso. FALTA descobrir onde o Luciano pega o boleto com código.
