@@ -2537,3 +2537,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   muda (quem folga, quem faz 9h–18h, quem trabalha no sábado), com cor por pessoa; opção "mostrar todos com o horário"; clicar no dia abre
   o ajuste. Componente `app/src/components/EscalaCalendario.tsx`. Impressão da tabela corrigida (antes cortava os últimos dias; agora cabe
   no A4 deitado) e Minha escala ganhou botão Imprimir.
+
+## 02/12/2026 — E-mail: agenda de endereços comum
+- Pedido da dona: o Max aparecia nas sugestões dela mas não nas da Soraline. A sugestão (0251) só olhava as caixas que a
+  pessoa vê. Migração 0297: `email_contatos()` vira agenda comum (security definer) — quem tem acesso a alguma caixa recebe
+  sugestões de todas as caixas de setor/médico/geral, menos a ADM (pessoal da Ana Carolina) e a Triagem. Só nome e endereço.
