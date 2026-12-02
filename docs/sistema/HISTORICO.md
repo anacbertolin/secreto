@@ -2485,3 +2485,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Texto em `docs/sistema/contas-email-tarefa-agendada.md`.
 - 1ª rodada (feita nesta sessão, 38 e-mails): lançado boleto SEAMT nº 261118 (R$ 268,78, venceu 30/11; só veio link do
   portal Omie); dúvida: conta de luz enviada pelo Dr. Gelson em 29/11 (vence dia 10) sem boleto legível; o resto não era cobrança.
+
+## 02/12/2026 — E-mail: conversa sumia da Entrada depois de separada
+- Caso: resposta da Telecall (Sergio) chegou na caixa ADM, mas não aparecia na Entrada. Causa: quando a separação
+  (triagem do Claude ou "Passar para outro setor") junta um e-mail numa conversa que já existia no setor (mesmo fio),
+  as datas da conversa não eram recalculadas — ela ficava sem "última recebida" e a Entrada a escondia.
+- Migração 0293: nova `interno.email_recalcular_conversa` (datas, contagem, prévia, contato, anexo a partir das mensagens),
+  chamada pela `email_mover_nucleo` ao juntar; consertou as 2 conversas afetadas (ADM/Telecall e Faturamento/teste).
+- Recado semanal dos e-mails antigos: tarefa agendada (segundas 8h23) com números por origem e sugestão de quando
+  desligar Hotmail/Gmail ou reduzir a frequência da separação (pedido da dona, 01–02/12).
