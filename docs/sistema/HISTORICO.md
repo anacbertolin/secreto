@@ -2396,3 +2396,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Senha em `interno.alcon_portal` (tela Contas a pagar → 🔑 Portal da Alcon; `alcon_definir_acesso`); só a função lê (`alcon_portal_ler`).
 - Função `alcon-boletos` v1: ação `reconhecer` (entra e devolve a estrutura das telas, sem senha). Falta: ação `sincronizar`
   (ler títulos e registrar em `boletos` com origem 'portal') + agendador — depois de ver as telas por dentro.
+
+## 02/12/2026 — Alcon: títulos do "Demonstrativo de títulos" (migrações 0282/0282b) e mudança de rumo do robô
+- O Luciano pega os boletos da Alcon em **digital.myalcon.com** (site de compras "Adi Store", login com e-mail
+  consumedclinicadeolhos@hotmail.com), NÃO no portal do Citi (usuário PAG3862, senha desconhecida; 2 tentativas erradas lá).
+- Etapa 1 (pronta): a função `boletos` lê o e-mail "Demonstrativo de títulos Alcon" (tabela Seu Número | Vencimento | Beneficiário |
+  Banco | Valor) e lança cada título em `boletos` como `tipo='avulsa'` + `referencia` (= aguardando o código). Em Contas a pagar aparece
+  "⏳ boleto no site da Alcon", junto da parcela da nota quando bate (valor/vencimento).
+- Quando o código chegar (robô com `referencia`, PDF/linha colada na tela ou e-mail), `boleto_registrar`/`boleto_adicionar` completam
+  a MESMA linha (`interno.titulo_aguardando`: mesmo valor, vencimento até 5 dias, mesma raiz de CNPJ) — não duplica.
+- Etapa 2 (em andamento): robô com navegador (Playwright) no Railway para entrar em digital.myalcon.com (Okta/Auth0, Angular).

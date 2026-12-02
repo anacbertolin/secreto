@@ -59,6 +59,22 @@ export function cnpjBeneficiario(texto: string): string | null {
   return (i >= 0 ? lista(texto.slice(i, i + 600))[0] : undefined) ?? lista(texto)[0] ?? null;
 }
 
+// "Demonstrativo de títulos" da Alcon (0282): tabela Seu Número | Vencimento | Beneficiário | Banco | Valor, sem código.
+// Cada título entra em Contas a pagar como "aguardando o código" e o robô do site da Alcon completa depois.
+export function titulosDemonstrativo(html: string): { referencia: string; vencimento: string; valor: number; beneficiario: string }[] {
+  const out: { referencia: string; vencimento: string; valor: number; beneficiario: string }[] = [];
+  const limpar = (h: string) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  for (const tr of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)) {
+    const c = [...tr[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => limpar(m[1]));
+    if (c.length < 5) continue;
+    const venc = c[1].match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const valor = c[4].match(/^R\$\s*([\d.]+,\d{2})$/);
+    if (!venc || !valor || !c[0]) continue;
+    out.push({ referencia: c[0], vencimento: `${venc[3]}-${venc[2]}-${venc[1]}`, valor: Number(valor[1].replace(/\./g, "").replace(",", ".")), beneficiario: c[2] });
+  }
+  return out;
+}
+
 // Faturas com senha (ex.: Unimed) costumam usar o começo do CNPJ da clínica (05.894.660/0001-87).
 const SENHAS = ["05894", "058946", "0589466", "05894660", "05894660000187", "0589466000018"];
 async function textoDoPdf(bytes: Uint8Array): Promise<string> {
@@ -142,6 +158,16 @@ async function lerEmails(db: SupabaseClient) {
     let n = 0; let erro: string | null = null;
     try {
       const beneficiario = nomeDe(m.de);
+      // 0) Alcon: "Demonstrativo de títulos" (lista dos títulos em aberto, sem código)
+      if (/demonstrativo de t[ií]tulos/i.test(m.assunto ?? "") && m.html) {
+        const doc = cnpjBeneficiario(semHtml(m.html)) ?? "32929819000124";
+        for (const t of titulosDemonstrativo(m.html)) {
+          const { data, error } = await db.rpc("titulo_registrar", { p: { ...t, beneficiario: "Alcon", beneficiario_doc: doc, mensagem_id: m.id,
+            descricao: `Alcon — título ${t.referencia} (boleto no site da Alcon)` } });
+          if (error) throw new Error(error.message);
+          if (data) n++;
+        }
+      }
       // 1) no próprio texto do e-mail
       const corpo = `${m.texto ?? ""}\n${m.html ? semHtml(m.html) : ""}`;
       n += (await registrar(db, candidatos(corpo), { origem: "email", mensagem_id: m.id, beneficiario, beneficiario_doc: cnpjBeneficiario(corpo) })).length;
