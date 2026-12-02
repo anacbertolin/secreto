@@ -2582,3 +2582,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   a divisão); "➕ Incluir" pergunta quem fez o item incluído (se outro médico, vira divisão). Coluna Médico mostra cada parte.
   Aviso de novidade para recepção/conferentes. Teste no banco (desfeito) OK.
 - Observação: há duas Evelines ativas em profissionais ("Eveline (Campo Visual)" sem login e "Eveline Isabel Alves dos Santos").
+
+### 02/12 — Luna movida para o caixa de 02/12 + trava do faturamento da agenda (migração 0299)
+- Luna (R$ 500, dinheiro) foi faturada pela agenda em 02/12 ~07h33, quando o caixa da recepção de 01/12 ainda estava aberto
+  (fechado só às 09h05) — caiu no caixa de 01/12. Por vir da agenda (`conta_id`), a recepção não conseguia cancelar no caixa
+  (gatilho `tg_caixa_conta`). A pedido da dona: cancelado no caixa de 01/12 (em correção) e relançado no caixa aberto de 02/12
+  (mesma conta, mesmo pagamento), registrado como feito pela Ana Carolina. O dinheiro foi contado no fechamento de 01/12 (R$ 666).
+- 0299: `conta_particular_faturar` só fatura no caixa da recepção de HOJE; se o aberto for de outro dia, pede para fechar e abrir o de hoje.
+- Eveline: "Eveline (Campo Visual)" é coluna da agenda (agenda_recurso, não aparece no caixa); a do login é enfermagem (tecnóloga), sem nada de recepção.
