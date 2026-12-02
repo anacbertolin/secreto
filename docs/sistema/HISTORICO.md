@@ -2560,3 +2560,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Vale para todas as formas de dar chegada na Agenda: botão 🛎️ Chegada, "Status… → Na espera" e a janela do
   agendamento (inclusive consulta particular, depois de escolher cartão ou Pix). `DetalheAgendamento.aoAlterar`
   agora recebe os campos gravados. A janela mostra "✓ Chegada registrada: confira o cadastro". A Recepção não mudou.
+
+### 02/12 — Caixa "🛠️ Em correção" (migrações 0292, 0292b, 0293; pedido da dona)
+- Caso: paciente Luna lançada nos caixas de 01/12 e 02/12; o de 01/12 não podia ser corrigido com o de 02/12 aberto (1 aberto por setor).
+- Devolver para correção e Reabrir (administração) agora levam o caixa para `em_correcao` (pode existir junto com o aberto do dia).
+  Em correção: cancelar/ajustar lançamentos, cancelar saídas, lançar pagamento de paciente DAQUELE caixa e "Incluir"; paciente/saída nova
+  não. `caixa_concluir_correcao` recalcula esperado e diferença (mantém o contado no fechamento) e volta a `fechado` → conferência e
+  aprovação de novo. Saindo de "aprovado", a entrada no Caixa do Administrativo é cancelada e refeita na nova aprovação.
+- Venda da Orientação Cirúrgica também corrige caixa em correção (0293). Tela: faixa laranja, botão "✔️ Concluir correção", caixas em
+  correção em "Esperando por você" de quem lança. Aviso de novidade. Teste (desfeito) OK.
+- Observação: ao cancelar no dia errado um paciente que pagou em DINHEIRO, o caixa daquele dia passa a mostrar "sobrou" (o dinheiro
+  contado continua) — é esperado; explicar na observação da correção.

@@ -16,7 +16,7 @@ import { EmitirNota } from "../components/EmitirNota";
 type Setor = "recepcao" | "orientacao";
 export const SETORES: Record<Setor, string> = { recepcao: "Caixa da recepção", orientacao: "Caixa da Orientação Cirúrgica" };
 interface CaixaRow {
-  id: string; data: string; setor: Setor; status: "aberto" | "fechado" | "dinheiro_conferido" | "conferido" | "aprovado" | "cancelado"; fundo_troco: number;
+  id: string; data: string; setor: Setor; status: "aberto" | "em_correcao" | "fechado" | "dinheiro_conferido" | "conferido" | "aprovado" | "cancelado"; fundo_troco: number;
   aberto_por: string | null; aberto_em: string; fechado_por: string | null; fechado_em: string | null;
   esperado_dinheiro: number | null; contado_dinheiro: number | null; diferenca_dinheiro: number | null; obs_fechamento: string | null;
   conferido_por: string | null; conferido_em: string | null; obs_conferencia: string | null;
@@ -24,6 +24,7 @@ interface CaixaRow {
   devolvido_por: string | null; devolvido_em: string | null; motivo_devolucao: string | null;
   cancelado_por?: string | null; cancelado_em?: string | null; motivo_cancelamento?: string | null;
   reaberto_por?: string | null; reaberto_em?: string | null; motivo_reabertura?: string | null;
+  correcao_concluida_por?: string | null; correcao_concluida_em?: string | null;
   dinheiro_conferido_por?: string | null; dinheiro_conferido_em?: string | null; dinheiro_recebido?: number | null; obs_dinheiro?: string | null;
   check_cartoes_em?: string | null; obs_cartoes?: string | null; check_pix_em?: string | null; obs_pix?: string | null;
   check_notas_em?: string | null; obs_notas?: string | null;
@@ -60,6 +61,7 @@ export const STATUS_CAIXA: Record<CaixaRow["status"], { rotulo: string; cor: str
   dinheiro_conferido: { rotulo: "Dinheiro conferido · conferência em andamento", cor: "amarelo" },
   conferido: { rotulo: "Conferência completa · aguardando aprovação", cor: "roxo" },
   aprovado: { rotulo: "Aprovado", cor: "verde" },
+  em_correcao: { rotulo: "🛠️ Em correção", cor: "vermelho" },
   cancelado: { rotulo: "Cancelado (aberto por engano)", cor: "cinza" },
 };
 /** A conferência em duas etapas é só do caixa da recepção (migração 0112): a orientação usa os rótulos simples. */
@@ -219,6 +221,7 @@ export default function Caixa() {
   const dados = (todos ?? []).filter((c) => (c.setor ?? "recepcao") === setor);
   const aberto = dados.find((c) => c.status === "aberto");
   const aguardando = dados.filter((c) => (c.status === "fechado" && papel.conferir) || (c.status === "conferido" && papel.aprovar)
+    || (c.status === "em_correcao" && papel.lancar)
     || (c.status === "dinheiro_conferido" && (c.dinheiro_conferido_por === eu?.id || !!eu?.caixa_corrigir)));
   function trocar(s: Setor) { setSetor(s); try { sessionStorage.setItem("caixa_setor", s); } catch { /* sem armazenamento */ } }
 
@@ -373,6 +376,9 @@ export function CaixaDetalhe() {
   const papel = papelCaixa(eu, cx.setor ?? "recepcao");
   const aberto = cx.status === "aberto";
   const podeLancar = aberto && papel.lancar;
+  // caixa de outro dia devolvido para correção (migração 0292): corrige e cancela, mas não recebe paciente novo
+  const emCorrecao = cx.status === "em_correcao";
+  const podeCorrigir = (aberto || emCorrecao) && papel.lancar;
   const souConferente = !!eu && (cx.dinheiro_conferido_por === eu.id || !!eu.caixa_corrigir);
   // Caixa simplificado (dona, 02/12): cada um vê só a sua parte.
   //  · visão completa (resumo de valores + dinheiro que saiu da gaveta): Luciano, Soraline, Andrea e administração
@@ -438,11 +444,18 @@ export function CaixaDetalhe() {
     try { await rpc("caixa_entrega_receber", { p_saida: s.id }); recarregar(); } catch (e) { setErroAcao(msgErro(e)); }
   }
 
+  async function concluirCorrecao() {
+    setErroAcao("");
+    const obs = window.prompt("Concluir a correção deste caixa? Ele volta para a conferência e a aprovação.\nO que foi corrigido? (ex.: paciente Luna estava lançada em dois dias)");
+    if (obs === null) return;
+    try { await rpc("caixa_concluir_correcao", { p_caixa: cx.id, p_obs: obs }); recarregar(); } catch (e) { setErroAcao(msgErro(e)); }
+  }
+
   async function corrigir(acao: "caixa_cancelar" | "caixa_reabrir") {
     setErroAcao("");
     const texto = acao === "caixa_cancelar"
       ? "Cancelar este caixa (aberto por engano)? Ele não é apagado: fica no histórico como cancelado. Escreva o motivo:"
-      : "Reabrir este caixa para correção? Ele volta a ficar aberto e precisa ser fechado, conferido e aprovado de novo. Escreva o motivo:";
+      : "Reabrir este caixa para correção? Ele fica “em correção” (o caixa de hoje continua aberto) e depois passa de novo pela conferência e aprovação. Escreva o motivo:";
     const motivo = window.prompt(texto);
     if (motivo === null) return;
     if (!motivo.trim()) return setErroAcao("É preciso escrever o motivo.");
@@ -468,6 +481,17 @@ export function CaixaDetalhe() {
       {fechouAgora && cx.setor === "orientacao" && cx.status !== "aberto" && <MensagemCaixaFechado data={cx.data} />}
       {cx.status === "cancelado" && (
         <Aviso tipo="info">Caixa cancelado por {nomes.nomeCompleto(cx.cancelado_por)} em {fmtDataHora(cx.cancelado_em)}: <b>{cx.motivo_cancelamento}</b>.</Aviso>
+      )}
+      {emCorrecao && (
+        <div className="aviso alerta" style={{ border: "2px solid #e65100", background: "#fff3e0" }}>
+          <b>🛠️ Você está corrigindo o caixa de {fmtData(cx.data)}.</b> O caixa de hoje continua aberto normalmente.
+          {cx.motivo_reabertura && cx.reaberto_em && (!cx.devolvido_em || cx.reaberto_em > cx.devolvido_em)
+            ? <> Reaberto por {nomes.nomeCompleto(cx.reaberto_por)}: <b>{cx.motivo_reabertura}</b>.</>
+            : cx.motivo_devolucao ? <> Devolvido por {nomes.nomeCompleto(cx.devolvido_por)}: <b>{cx.motivo_devolucao}</b>.</> : null}
+          <div className="pequeno" style={{ marginTop: 4 }}>Aqui dá para <b>cancelar</b> o que foi lançado errado, <b>acertar pagamentos</b> e <b>incluir</b> itens nos pacientes
+            deste dia. Paciente novo se lança no caixa de hoje. Terminou? Clique em <b>“✔️ Concluir correção”</b>.</div>
+          {papel.lancar && <div style={{ marginTop: 8 }}><button className="primario" onClick={() => concluirCorrecao()}>✔️ Concluir correção</button></div>}
+        </div>
       )}
       {cx.motivo_reabertura && aberto && (
         <Aviso tipo="alerta">Reaberto para correção por {nomes.nomeCompleto(cx.reaberto_por)} em {fmtDataHora(cx.reaberto_em)}: <b>{cx.motivo_reabertura}</b>. Corrija e feche de novo.</Aviso>
@@ -547,7 +571,7 @@ export function CaixaDetalhe() {
                 <tr><td>💰 Fundo de troco na gaveta</td><td style={num}>{fmtMoeda(fundoNaGaveta)}</td></tr>
                 <tr><td>💵 Dinheiro do dia na gaveta</td><td style={num}>{fmtMoeda(diaNaGaveta)}</td></tr>
               </>}
-              <tr><td><b>Total que deve estar na gaveta</b> <span className="pequeno muted">(fundo + dinheiro do dia)</span></td><td style={num}><b>{fmtMoeda(aberto ? esperadoDinheiro : cx.esperado_dinheiro)}</b></td></tr>
+              <tr><td><b>Total que deve estar na gaveta</b> <span className="pequeno muted">(fundo + dinheiro do dia)</span></td><td style={num}><b>{fmtMoeda(aberto || emCorrecao ? esperadoDinheiro : cx.esperado_dinheiro)}</b></td></tr>
               {cx.contado_dinheiro !== null && <tr><td>Contado no fechamento</td><td style={num}>{fmtMoeda(cx.contado_dinheiro)} · <Diferenca v={Number(cx.diferenca_dinheiro)} /></td></tr>}
               {cx.dinheiro_recebido != null && <tr><td>Recebido na conferência</td><td style={num}>{fmtMoeda(cx.dinheiro_recebido)} · <Diferenca v={n2(Number(cx.dinheiro_recebido) - Number(cx.esperado_dinheiro ?? 0))} /></td></tr>}
               <tr><td>Atendimentos</td><td style={num}>{atsValidos.length}{cortesias ? ` · ${cortesias} cortesia(s)` : ""}{faltaReceber > 0 ? ` · falta receber ${fmtMoeda(faltaReceber)}` : ""}</td></tr>
@@ -610,7 +634,7 @@ export function CaixaDetalhe() {
                           {FORMAS_CAIXA[p.forma]}{p.forma === "credito_parcelado" ? ` ${p.parcelas}x` : ""} {fmtMoeda(p.valor)}
                           {p.pagador ? <span className={filtroForma === "pix" ? "" : "muted"}> · {filtroForma === "pix" ? <>pagou: <b>{p.pagador}</b></> : p.pagador}</span> : null}
                           {p.caixa_id !== cx.id && <span className="muted"> · em outro dia</span>}
-                          {podeLancar && !p.cancelado && p.caixa_id === cx.id && !a.venda_id && <button className="mini nao-imprimir" style={{ marginLeft: 6 }} onClick={() => cancelar("caixa_pagamentos", p.id, "este pagamento")}>✕</button>}
+                          {podeCorrigir && !p.cancelado && p.caixa_id === cx.id && !a.venda_id && <button className="mini nao-imprimir" style={{ marginLeft: 6 }} onClick={() => cancelar("caixa_pagamentos", p.id, "este pagamento")}>✕</button>}
                         </div>
                       ))}
                     </td>
@@ -619,9 +643,9 @@ export function CaixaDetalhe() {
                     <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
                       {a.venda_id && <span className="pequeno muted">pela tela de vendas</span>}
                       {!a.cancelado && !a.cortesia && saldo <= 0 && Number(a.valor) > 0 && !a.venda_id && <button className="mini" onClick={() => setNotaAt(a)} title="Emitir a nota fiscal deste atendimento">🧾 Nota</button>}
-                      {podeLancar && !a.cancelado && !a.cortesia && !a.venda_id && <button className="mini" onClick={() => setIncluirAt(a)} title="Incluir exames ou procedimentos neste mesmo paciente">➕ Incluir</button>}
-                      {podeLancar && saldo > 0 && !a.venda_id && <button className="mini" onClick={() => setPagarAt(a)}>Receber</button>}
-                      {podeLancar && !a.cancelado && !a.venda_id && <button className="mini" onClick={() => cancelar("caixa_atendimentos", a.id, `o atendimento de ${a.paciente_nome}`)}>Cancelar</button>}
+                      {podeCorrigir && !a.cancelado && !a.cortesia && !a.venda_id && <button className="mini" onClick={() => setIncluirAt(a)} title="Incluir exames ou procedimentos neste mesmo paciente">➕ Incluir</button>}
+                      {podeCorrigir && saldo > 0 && !a.venda_id && <button className="mini" onClick={() => setPagarAt(a)}>Receber</button>}
+                      {podeCorrigir && !a.cancelado && !a.venda_id && <button className="mini" onClick={() => cancelar("caixa_atendimentos", a.id, `o atendimento de ${a.paciente_nome}`)}>Cancelar</button>}
                     </td>
                   </tr>
                 );
@@ -642,7 +666,7 @@ export function CaixaDetalhe() {
                 <td>{FORMAS_CAIXA[p.forma]}{p.forma === "credito_parcelado" ? ` ${p.parcelas}x` : ""}{p.pagador ? ` · ${p.pagador}` : ""}</td>
                 <td style={num}>{fmtMoeda(p.valor)}</td>
                 <td>{nomes.nome(p.criado_por)}</td>
-                <td className="nao-imprimir">{podeLancar && !p.cancelado && <button className="mini" onClick={() => cancelar("caixa_pagamentos", p.id, "este pagamento")}>Cancelar</button>}</td>
+                <td className="nao-imprimir">{podeCorrigir && !p.cancelado && <button className="mini" onClick={() => cancelar("caixa_pagamentos", p.id, "este pagamento")}>Cancelar</button>}</td>
               </tr>
             ))}</tbody>
           </table>
@@ -673,7 +697,7 @@ export function CaixaDetalhe() {
                 <td>{nomes.nome(s.criado_por)}</td>
                 <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
                   {ehEntrega(s) && !s.cancelado && !s.recebido_em && papel.receber && <button className="mini primario" onClick={() => receberEntrega(s)}>✔️ Recebi</button>}
-                  {podeLancar && !s.cancelado && !s.recebido_em && <button className="mini" onClick={() => cancelar("caixa_saidas", s.id, ehEntrega(s) ? "esta entrega" : "esta despesa")}>Cancelar</button>}
+                  {podeCorrigir && !s.cancelado && !s.recebido_em && <button className="mini" onClick={() => cancelar("caixa_saidas", s.id, ehEntrega(s) ? "esta entrega" : "esta despesa")}>Cancelar</button>}
                 </td>
               </tr>
             ))}</tbody>
@@ -715,6 +739,7 @@ export function CaixaDetalhe() {
           {cx.aprovado_em && <li>✅ Aprovado por <b>{nomes.nomeCompleto(cx.aprovado_por)}</b> em {fmtDataHora(cx.aprovado_em)}{cx.obs_aprovacao ? ` — ${cx.obs_aprovacao}` : ""}</li>}
           {cx.reaberto_em && <li>🔁 Reaberto para correção por <b>{nomes.nomeCompleto(cx.reaberto_por)}</b> em {fmtDataHora(cx.reaberto_em)} — {cx.motivo_reabertura}</li>}
           {cx.cancelado_em && <li>🚫 Cancelado por <b>{nomes.nomeCompleto(cx.cancelado_por)}</b> em {fmtDataHora(cx.cancelado_em)} — {cx.motivo_cancelamento}</li>}
+          {cx.correcao_concluida_em && <li>🛠️ Correção concluída por <b>{nomes.nomeCompleto(cx.correcao_concluida_por)}</b> em {fmtDataHora(cx.correcao_concluida_em)}</li>}
           {cx.devolvido_em && <li>↩️ Última devolução: {nomes.nomeCompleto(cx.devolvido_por)} em {fmtDataHora(cx.devolvido_em)} — {cx.motivo_devolucao}</li>}
         </ul>
       </details>
@@ -1309,7 +1334,7 @@ function Decisao({ tipo, cx, souQuemFechou, aoFechar, aoSalvar }: {
         ? <p>Confira o dinheiro entregue, o relatório das maquininhas e o extrato do PIX com os totais desta tela.</p>
         : <p>Dinheiro, cartões, PIX e notas fiscais conferidos. O caixa vai para a aprovação final.</p>)}
       {tipo === "aprovar" && <p>Aprovação final do caixa de {fmtData(cx.data)}.</p>}
-      {tipo === "devolver" && <p>O caixa volta a ficar <b>aberto</b> para a recepção corrigir e fechar de novo. Só dá para devolver se não houver outro caixa aberto.</p>}
+      {tipo === "devolver" && <p>O caixa fica <b>🛠️ em correção</b> para a recepção corrigir (o caixa de hoje continua aberto). Depois ele volta para a conferência e a aprovação.</p>}
       <Campo rotulo={tipo === "devolver" ? "O que precisa ser corrigido" : "Observação (opcional)"}><input value={obs} onChange={(e) => setObs(e.target.value)} autoFocus /></Campo>
     </Modal>
   );
