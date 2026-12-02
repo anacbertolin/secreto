@@ -35,6 +35,14 @@ const NOVIDADES: Novidade[] = [
     </>,
   },
   {
+    id: "novidade_lente_nacional", // 02/12/2026, pedido da dona (a Alessandra notou a falta da lente nacional)
+    para: (eu) => !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Lente nacional, {nome}:</b> em <b>Vendas da orientação</b>, a <b>“Lente intraocular nacional (monofocal)”</b> agora aparece na lista,
+      com o valor de <b>R$ 700</b>. Obrigado à <b>Alessandra</b> por avisar que ela faltava!
+    </>,
+  },
+  {
     id: "novidade_contas_pagar", // 02/12/2026, pedido da dona: boletos com código e arquivo de pagamentos para o Itaú
     para: (eu) => eu?.funcao === "faturamento",
     texto: (nome) => <>

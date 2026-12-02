@@ -2514,3 +2514,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Setores, pessoas e feriados → coluna "Licença / afastamento" (apagar a data de início quando voltar). **Priscila** de licença desde
   01/12/2026, sem data de volta. **Exames: 2 pessoas no sábado** (uma folga quinta, outra sexta) — enquanto a Priscila estiver fora,
   Darlene e Gabrielle trabalham todo sábado.
+
+## 02/12/2026 — Lente nacional no catálogo (migração 0295)
+- Pedido da dona (a Alessandra notou a falta): **Lente intraocular nacional (monofocal)**, código `NACIONAL-MONO`, fabricante
+  "Nacional", venda **R$ 700**. Entra como lente SIMPLES (não premium): `orientacao_lentes` e o "Trocar a lente por premium" do
+  Repasse excluem Rayner, Hoya e Nacional. Mesma regra das outras na venda ao paciente/repasse (valor − imposto − taxa do cartão
+  − custo da lente → 20/80). **Custo de compra em branco** até a dona informar (Repasse → aba Lentes).
+- Aviso de novidade `novidade_lente_nacional` para a orientação cirúrgica.
