@@ -2501,3 +2501,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   chamada pela `email_mover_nucleo` ao juntar; consertou as 2 conversas afetadas (ADM/Telecall e Faturamento/teste).
 - Recado semanal dos e-mails antigos: tarefa agendada (segundas 8h23) com números por origem e sugestão de quando
   desligar Hotmail/Gmail ou reduzir a frequência da separação (pedido da dona, 01–02/12).
+
+## 02/12/2026 — E-mail com formatação (pedido da dona)
+- O campo "Mensagem" do Escrever/Responder/Encaminhar virou editor com formatação (`app/src/components/EditorRico.tsx`):
+  fonte, tamanho da letra, negrito, itálico, sublinhado, riscado, MAIÚSCULAS/minúsculas, cor da letra, marca-texto,
+  listas, alinhamento, link, desfazer/refazer e limpar formatação. Colar do Word mantém a formatação (limpa o que é perigoso).
+- O navegador manda `html` + `texto` (sem formatação); a função `email` (v11) limpa o HTML (`limparHtmlEnvio`) e envia
+  em HTML com a assinatura/logo; a mensagem enviada guarda o HTML (aparece formatada no sistema).
+- Migração 0294: `email_rascunhos.html` (rascunho guarda a formatação).
