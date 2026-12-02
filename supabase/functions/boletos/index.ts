@@ -44,8 +44,19 @@ export function candidatos(texto: string): string[] {
   return [...achados].filter((d) => (d[0] === "8" ? [44, 48].includes(d.length) : [44, 47].includes(d.length) && d[3] === "9"));
 }
 
+// Faturas com senha (ex.: Unimed) costumam usar o começo do CNPJ da clínica (05.894.660/0001-87).
+const SENHAS = ["05894", "058946", "0589466", "05894660", "05894660000187", "0589466000018"];
 async function textoDoPdf(bytes: Uint8Array): Promise<string> {
-  const pdf = await getDocumentProxy(new Uint8Array(bytes));
+  let pdf;
+  try {
+    pdf = await getDocumentProxy(new Uint8Array(bytes));
+  } catch (e) {
+    if (!/password/i.test(String(e))) throw e;
+    for (const password of SENHAS) {
+      try { pdf = await getDocumentProxy(new Uint8Array(bytes), { password }); break; } catch { /* tenta a próxima */ }
+    }
+    if (!pdf) throw e;
+  }
   const { text } = await extractText(pdf, { mergePages: true });
   return Array.isArray(text) ? text.join("\n") : String(text ?? "");
 }
@@ -152,6 +163,18 @@ Deno.serve(async (req) => {
   if (chave) {
     const { data: ok } = await db.rpc("whatsapp_extrator_chave_ok", { p_chave: chave });
     if (!ok) return resposta({ erro: "Chave inválida" }, 401);
+    const pedido = await req.json().catch(() => ({}));
+    // diagnóstico: o que o leitor enxerga no PDF de um e-mail (só trechos com muitos números)
+    if (pedido?.acao === "teste" && pedido.mensagem_id) {
+      const { data: m } = await db.from("email_mensagens").select("id, gmail_id, anexos").eq("id", pedido.mensagem_id).single();
+      const out: Json[] = [];
+      for (const a of ((m?.anexos ?? []) as Anexo[]).filter((a) => /pdf/i.test(a.tipo) || /\.pdf$/i.test(a.nome))) {
+        const bytes = await baixarAnexo(db, m!.gmail_id, a);
+        const t = bytes ? await textoDoPdf(bytes).catch((e) => `ERRO ${e}`) : "sem arquivo";
+        out.push({ nome: a.nome, candidatos: candidatos(t), trechos: (t.match(/\d[\d.\s-]{30,}\d/g) ?? []).slice(0, 8), tamanho: t.length, inicio: t.slice(0, 300) });
+      }
+      return resposta(out);
+    }
     try { return resposta(await lerEmails(db)); } catch (e) { return resposta({ erro: (e as Error).message }, 500); }
   }
 
