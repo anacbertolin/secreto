@@ -664,3 +664,49 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 .ct-secao-clicavel { cursor: pointer; user-select: none; }
 .escala-grade td.lic { background: #ede9fe; color: #5b21b6; }
 @media print { .escala-grade td.lic { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* ---------- Escala: calendário de mesa e escolha de modelo (migração 0273) ---------- */
+.escala-alterna { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+.escala-alterna button { border: none; border-radius: 0; background: white; padding: 6px 12px; }
+.escala-alterna button.ativa { background: var(--primaria); color: white; font-weight: 600; }
+.escala-cal-titulo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.escala-cal-titulo span { font-size: 1.4rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; color: #1f3b2d; }
+.escala-cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border: 1px solid #c9d6cc; border-radius: 6px; overflow: hidden; }
+.escala-cal-cab { background: #2e7d3a; color: white; text-align: center; font-weight: 700; padding: 6px 2px; font-size: 0.85rem; }
+.escala-cal-cab.dom { background: #1f3b2d; }
+.escala-cal-dia { min-height: 92px; border-top: 1px solid #dfe7e1; border-left: 1px solid #dfe7e1; padding: 4px 6px 6px; background: white; display: flex; flex-direction: column; font-size: 0.8rem; }
+.escala-cal-dia:nth-child(7n + 1) { border-left: none; }
+.escala-cal-dia.vazio { background: #f6f8f6; }
+.escala-cal-dia.dom { background: #eaf4e3; }
+.escala-cal-dia.sab { background: #fbfcf8; }
+.escala-cal-dia.folga { background: #dcfce7; }
+.escala-cal-dia.fer { background: #dbeafe; }
+.escala-cal-dia.lic { background: #ede9fe; }
+.escala-cal-dia.clicavel { cursor: pointer; }
+.escala-cal-dia.clicavel:hover { outline: 2px solid var(--primaria); outline-offset: -2px; }
+.escala-cal-num { font-weight: 700; color: #6b7c70; text-align: right; font-size: 0.85rem; }
+.escala-cal-corpo { display: flex; flex-direction: column; gap: 2px; }
+.escala-cal-corpo small { color: #4b5563; }
+.escala-cal-hora { font-weight: 600; color: #1f3b2d; }
+.escala-cal-rotulo { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; font-weight: 700; margin-top: 2px; }
+.escala-cal-rotulo.folga { color: #15803d; }
+.escala-cal-pessoa { display: inline-block; border-left: 4px solid #999; padding: 0 5px; line-height: 1.35; background: #f8fafc; border-radius: 2px; }
+.escala-cal-lic { font-size: 0.72rem; color: #5b21b6; margin-top: 2px; }
+.escala-cal-total { margin-top: auto; font-size: 0.68rem; color: #9ca3af; text-align: right; }
+.escala-cal-legenda { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0; font-size: 0.82rem; }
+.so-imprimir-bloco { display: none; }
+@media (max-width: 700px) { .escala-cal-dia { min-height: 64px; font-size: 0.7rem; padding: 2px 3px; } .escala-cal-titulo span { font-size: 1.1rem; } }
+@media print {
+  .so-imprimir-bloco { display: block; }
+  .escala-cal-dia { min-height: 0; height: auto; font-size: 0.66rem; padding: 2px 4px; break-inside: avoid; }
+  .escala-cal-grade, .escala-cal-dia, .escala-cal-cab, .escala-cal-pessoa { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .escala-cal-total { display: none; }
+  /* tabela: cabe inteira na folha A4 deitada (antes cortava os últimos dias) */
+  .escala-grade { width: 100%; table-layout: fixed; font-size: 6.5pt; }
+  .escala-grade th, .escala-grade td { min-width: 0 !important; padding: 1px 0; overflow: hidden; }
+  .escala-grade .escala-nome { width: 72px; position: static; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .escala-grade th:last-child, .escala-grade td:last-child { width: 26px; }
+  .conteudo { padding: 0 !important; }
+  .painel { box-shadow: none; border: none; }
+}
+.escala-cal-rotulo.hora { text-transform: none; letter-spacing: 0; }

@@ -7,6 +7,7 @@ import {
   conferirEscala, diaSemana, emLicenca, diasDoMes, gerarEscala, horasDoDia, rotuloDia, NOMES_DIA, SIGLA_DIA, PAPEL,
   type AvisoEscala, type DiaEscala, type MembroEscala, type Papel, type RegrasEscala, type SetorEscala, type TipoDia,
 } from "../lib/escala";
+import { BotaoLayout, CalendarioPessoa, CalendarioSetor, usePreferenciaEscala } from "../components/EscalaCalendario";
 
 /**
  * Escala de folgas 5x2 (migração 0270). NÃO é ponto: diz quando cada um deve trabalhar.
@@ -105,18 +106,23 @@ function MinhaEscala() {
   const nomeFeriado = (d: string) => feriados.dados?.find((f) => f.data === d)?.nome;
   const sabados = (dados ?? []).filter((d) => diaSemana(d.data) === 6 && d.tipo === "trabalho").length;
   const folgas = (dados ?? []).filter((d) => d.tipo === "folga" && diaSemana(d.data) !== 7).length;
+  const pref = usePreferenciaEscala();
 
   return (
-    <div className="painel">
-      <div className="linha" style={{ gap: 10, alignItems: "end", flexWrap: "wrap" }}>
+    <div className="painel escala-folha">
+      <div className="linha nao-imprimir" style={{ gap: 10, alignItems: "end", flexWrap: "wrap" }}>
         <Campo rotulo="Mês"><input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Campo>
         {dados?.[0]?.escalas?.escala_setores && <span className="muted">Setor: <b>{dados[0].escalas.escala_setores.nome}</b></span>}
+        <BotaoLayout layout={pref.layout} aoMudar={pref.setLayout} />
+        {!!dados?.length && <button onClick={() => window.print()}>🖨️ Imprimir</button>}
       </div>
+      <h2 className="so-imprimir-bloco" style={{ marginTop: 0 }}>Escala de {eu?.nome}</h2>
       {carregando ? <Carregando /> : erro ? <Aviso>{erro}</Aviso> : !dados?.length ? (
         <p className="vazio">A escala de {nomeMes(mes)} ainda não foi aprovada.</p>
       ) : (
         <>
           <p className="muted">Em {nomeMes(mes)}: <b>{sabados}</b> sábado(s) de trabalho e <b>{folgas}</b> folga(s) fora do domingo.</p>
+          {pref.layout === "calendario" ? <CalendarioPessoa mes={mes} dias={dados} nomeFeriado={nomeFeriado} /> : (
           <table className="tabela">
             <thead><tr><th>Dia</th><th>Situação</th><th>Horário</th></tr></thead>
             <tbody>
@@ -131,7 +137,7 @@ function MinhaEscala() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>)}
         </>
       )}
     </div>
@@ -170,6 +176,9 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [devolver, setDevolver] = useState(false);
+  const [diaAberto, setDiaAberto] = useState<string | null>(null);
+  const pref = usePreferenciaEscala();
+  const nomeFeriado = (d: string) => base.feriados.find((f) => f.data === d)?.nome;
   useEffect(() => { setGrade(atual.dados?.dias ?? []); setMudou(false); }, [atual.dados]);
 
   const esc = atual.dados?.e ?? null;
@@ -257,6 +266,12 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
           <Campo rotulo="Mês"><input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Campo>
           {esc && <Etiqueta cor={STATUS[esc.status].cor}>{STATUS[esc.status].rotulo}</Etiqueta>}
           {mudou && <Etiqueta cor="amarelo">alterações não salvas</Etiqueta>}
+          <BotaoLayout layout={pref.layout} aoMudar={pref.setLayout} />
+          {pref.layout === "calendario" && (
+            <label className="linha" style={{ gap: 4 }}>
+              <input type="checkbox" checked={pref.mostrarTodos} onChange={(e) => pref.setMostrarTodos(e.target.checked)} /> mostrar todos com o horário
+            </label>
+          )}
         </div>
         {esc?.devolvido_motivo && esc.status === "rascunho" && <Aviso tipo="alerta">Devolvida para ajuste: {esc.devolvido_motivo}</Aviso>}
         {esc && (
@@ -282,6 +297,13 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
       ) : setor && (
         <div className="painel escala-folha">
           <h2 style={{ marginTop: 0 }}>Escala · {setor.nome} · <span style={{ textTransform: "capitalize" }}>{nomeMes(mes)}</span></h2>
+          {pref.layout === "calendario" ? (
+            <>
+              {podeEditar && <p className="muted nao-imprimir" style={{ marginTop: -6 }}>Para mudar um dia, clique nele.</p>}
+              <CalendarioSetor mes={mes} setor={setor} membros={membros} grade={grade} nomeFeriado={nomeFeriado}
+                mostrarTodos={pref.mostrarTodos} aoClicarDia={podeEditar ? setDiaAberto : undefined} />
+            </>
+          ) : (
           <div className="escala-grade-rolagem">
             <table className="escala-grade">
               <thead>
@@ -323,11 +345,11 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
                 </tr>
               </tbody>
             </table>
-          </div>
-          <p className="muted" style={{ fontSize: "0.82rem" }}>
+          </div>)}
+          {pref.layout === "tabela" && <p className="muted" style={{ fontSize: "0.82rem" }}>
             Legenda: “8–17” = trabalha das 8h às 17h (1 h de almoço) · “8–12” = sábado · F = folga · Fer = feriado (clínica fechada) · Lic = licença.
             {setor.turno2_inicio && <> Células destacadas: turno das {setor.turno2_inicio.slice(0, 5)} às {setor.turno2_fim?.slice(0, 5)}.</>}
-          </p>
+          </p>}
           <Horas setor={setor} membros={membros} grade={grade} />
           <div className="nao-imprimir">
             {avisos.length ? (
@@ -335,6 +357,30 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
             ) : <Aviso tipo="ok">Todas as regras conferidas: mínimo de pessoas, 2 descansos por semana e limite de horas.</Aviso>}
           </div>
         </div>
+      )}
+      {diaAberto && setor && (
+        <Modal titulo={`${NOMES_DIA[diaSemana(diaAberto)]}, ${diaAberto.slice(8)}/${diaAberto.slice(5, 7)}`} aoFechar={() => setDiaAberto(null)}
+          rodape={<button className="primario" onClick={() => setDiaAberto(null)}>Pronto</button>}>
+          <table className="tabela">
+            <tbody>
+              {membros.map((m) => {
+                const c = celula(m.profissional_id, diaAberto);
+                return (
+                  <tr key={m.profissional_id}>
+                    <td>{m.nome.split(" ").slice(0, 2).join(" ")}{m.papel === "coordenadora" && <span className="muted"> (coord.)</span>}</td>
+                    <td>
+                      <select value={valorDe(c)} onChange={(e) => mudarCelula(m.profissional_id, diaAberto, e.target.value)}>
+                        {!c && <option value="">—</option>}
+                        {opcoes(diaAberto, c).map((o) => <option key={o.v} value={o.v}>{o.v.startsWith("trabalho") ? `Trabalha ${o.r}` : o.r}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="muted" style={{ fontSize: "0.85rem" }}>As mudanças entram na hora na escala. Depois clique em “💾 Salvar rascunho”.</p>
+        </Modal>
       )}
       {devolver && esc && (
         <DevolverModal aoFechar={() => setDevolver(false)} reabrir={esc.status === "aprovada"}

@@ -2521,3 +2521,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Repasse excluem Rayner, Hoya e Nacional. Mesma regra das outras na venda ao paciente/repasse (valor − imposto − taxa do cartão
   − custo da lente → 20/80). Custo de compra **R$ 90** (informado pela dona em 02/12).
 - Aviso de novidade `novidade_lente_nacional` para a orientação cirúrgica.
+- (02/12) **Escala em calendário de mesa** (pedido da dona): botão **📅 Calendário | 📋 Tabela** na Minha escala e no Montar e aprovar;
+  a escolha fica guardada por pessoa (`escala_preferencias`, migração 0273, RLS: cada um só a própria). Calendário do setor mostra só o que
+  muda (quem folga, quem faz 9h–18h, quem trabalha no sábado), com cor por pessoa; opção "mostrar todos com o horário"; clicar no dia abre
+  o ajuste. Componente `app/src/components/EscalaCalendario.tsx`. Impressão da tabela corrigida (antes cortava os últimos dias; agora cabe
+  no A4 deitado) e Minha escala ganhou botão Imprimir.
