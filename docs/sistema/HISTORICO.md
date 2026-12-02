@@ -2388,3 +2388,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   não entra no arquivo do Itaú (a função recusa).
 - Estoque → "Notas de fornecedor" ficou só com as notas e a conferência; um aviso aponta para Contas a pagar. Novidade
   `novidade_contas_pagar` para o faturamento.
+
+## 02/12/2026 — Boletos da Alcon direto do portal do Citi (migração 0281, função `alcon-boletos`) — EM ANDAMENTO
+- A Alcon só dá boleto no portal https://citi.portalcobrancaflex.com.br/AlconBrasil (Guasti "Portal Cobrança Flex", ASP.NET WebForms),
+  usuário PAG3862 (do e-mail "Demonstrativo de títulos"). Proteção "NoBot" = conta simples em `challengeScript` (ex.: "~682"),
+  resolvida sem navegador; espera 3,5 s antes do login. Host liberado no ambiente "secreto".
+- Senha em `interno.alcon_portal` (tela Contas a pagar → 🔑 Portal da Alcon; `alcon_definir_acesso`); só a função lê (`alcon_portal_ler`).
+- Função `alcon-boletos` v1: ação `reconhecer` (entra e devolve a estrutura das telas, sem senha). Falta: ação `sincronizar`
+  (ler títulos e registrar em `boletos` com origem 'portal') + agendador — depois de ver as telas por dentro.
