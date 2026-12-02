@@ -2509,3 +2509,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - O navegador manda `html` + `texto` (sem formatação); a função `email` (v11) limpa o HTML (`limparHtmlEnvio`) e envia
   em HTML com a assinatura/logo; a mensagem enviada guarda o HTML (aparece formatada no sistema).
 - Migração 0294: `email_rascunhos.html` (rascunho guarda a formatação).
+- (02/12) **Licença na escala** (migração 0272, pedido da dona): `escala_membros.licenca_inicio/licenca_fim/licenca_motivo`; no período a
+  pessoa aparece como "Lic" (novo tipo `licenca` em `escala_dias`), sai do rodízio de sábado e dos turnos e não conta no mínimo. Na tela
+  Setores, pessoas e feriados → coluna "Licença / afastamento" (apagar a data de início quando voltar). **Priscila** de licença desde
+  01/12/2026, sem data de volta. **Exames: 2 pessoas no sábado** (uma folga quinta, outra sexta) — enquanto a Priscila estiver fora,
+  Darlene e Gabrielle trabalham todo sábado.
