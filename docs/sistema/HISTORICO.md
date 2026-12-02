@@ -2521,6 +2521,17 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Repasse excluem Rayner, Hoya e Nacional. Mesma regra das outras na venda ao paciente/repasse (valor − imposto − taxa do cartão
   − custo da lente → 20/80). Custo de compra **R$ 90** (informado pela dona em 02/12).
 - Aviso de novidade `novidade_lente_nacional` para a orientação cirúrgica.
+
+## 02/12/2026 — Contas suspeitas aparecem em Contas a pagar (pedido da dona)
+- Antes, cobrança com sinal de golpe ficava só "em dúvida" (não aparecia). Agora entra em 💸 Contas a pagar com o quadro
+  vermelho "⚠️ Possível golpe: <motivo>" e não pode ir no arquivo do Itaú até o faturamento/admin clicar "✔ É verdadeira".
+- Migração 0296 (aplicada como "0295_contas_suspeitas"): `boletos.suspeita`, `conta_email_registrar`/`contas_email_decidir` aceitam "suspeita", nova
+  `boleto_confirmar_verdadeira(id)`. Tarefa agendada das contas (trig_018XhweLVas7sAPjGuc1RhXE) atualizada.
+- Tokio Marine (seguro empresarial, parcela 10/10, R$ 407,87, venc. 27/11) lançada sem aviso: a dona confirmou que o seguro existe.
+  O PDF do boleto fica num site com bloqueio de robôs (Incapsula) — não dá para ler o código daqui; liberado o host
+  portal.tokiomarine.com.br no ambiente, mas o site recusa acesso automático.
+
+## 02/12/2026: Escala de folgas — calendário de mesa (aba "Ponto eletrônico")
 - (02/12) **Escala em calendário de mesa** (pedido da dona): botão **📅 Calendário | 📋 Tabela** na Minha escala e no Montar e aprovar;
   a escolha fica guardada por pessoa (`escala_preferencias`, migração 0273, RLS: cada um só a própria). Calendário do setor mostra só o que
   muda (quem folga, quem faz 9h–18h, quem trabalha no sábado), com cor por pessoa; opção "mostrar todos com o horário"; clicar no dia abre

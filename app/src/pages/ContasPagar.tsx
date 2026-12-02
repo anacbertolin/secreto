@@ -101,7 +101,7 @@ export default function ContasPagar() {
     try { await marcarBoleto(b, "ignorar"); } catch (e) { setErro((e as Error).message); }
     recarregar();
   }
-  const podeIrItau = (b?: Boleto) => !!b && b.tipo !== "avulsa" && !b.pago_em && !b.itau_enviado_em && Number(b.valor ?? 0) > 0;
+  const podeIrItau = (b?: Boleto) => !!b && b.tipo !== "avulsa" && !b.pago_em && !b.itau_enviado_em && Number(b.valor ?? 0) > 0 && !b.suspeita;
   const totalMarcado = aPagar.filter((l) => l.b && marcados.has(l.b.id)).reduce((s, l) => s + Number(l.b!.valor ?? 0), 0);
   async function gerarItau() {
     setErro(""); setAviso(""); setGerando(true);
@@ -122,7 +122,25 @@ export default function ContasPagar() {
   }
 
   // ---------- uma linha da tabela ----------
+  async function confirmarVerdadeira(b: Boleto) {
+    if (!confirm("Confirmou (por telefone ou com quem já conhece) que esta cobrança é verdadeira? O aviso de golpe sai.")) return;
+    const { error } = await supabase.rpc("boleto_confirmar_verdadeira", { p_id: b.id });
+    if (error) setErro(msgErro(error));
+    recarregar();
+  }
+  function alertaGolpe(b?: Boleto) {
+    if (!b?.suspeita || b.pago_em) return null;
+    return <div style={{ marginTop: 4, padding: "4px 6px", borderRadius: 6, background: "var(--perigo-claro)", color: "var(--perigo)" }}
+      className="pequeno">
+      <b>⚠️ Possível golpe:</b> {b.suspeita}
+      <div>Antes de pagar, confirme por telefone (no número que vocês já têm, não no do e-mail).
+        {paga && <> <button className="mini" onClick={() => confirmarVerdadeira(b)}>✔ É verdadeira</button></>}</div>
+    </div>;
+  }
   function quem(l: Linha) {
+    return <>{quemTexto(l)}{alertaGolpe(l.b)}</>;
+  }
+  function quemTexto(l: Linha) {
     if (l.p) return <>{l.p.n.emitente_nome}<div className="muted pequeno">nota {l.p.n.numero} · parcela {l.p.d.numero}</div>
       {l.p.n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no Estoque</Etiqueta>}</>;
     const b = l.b!;
