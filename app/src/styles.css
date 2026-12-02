@@ -660,3 +660,5 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
   .escala-grade-rolagem { overflow: visible; }
   .escala-grade td.folga, .escala-grade .fer, .escala-grade td.t2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+.ct-tag.colega { background: var(--azul-claro); color: var(--azul); }
+.ct-secao-clicavel { cursor: pointer; user-select: none; }
