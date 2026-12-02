@@ -22,6 +22,7 @@ import NotasFiscais from "./pages/NotasFiscais";
 import VendasOrientacao from "./pages/VendasOrientacao";
 import CirurgiasDia from "./pages/CirurgiasDia";
 import Caixa, { CaixaDetalhe, papelCaixa } from "./pages/Caixa";
+import CaixaAdministrativo from "./pages/CaixaAdministrativo";
 import Relatorios from "./pages/Relatorios";
 import Crm, { veCrm } from "./pages/Crm";
 import Acessos from "./pages/Acessos";
@@ -82,6 +83,7 @@ const MENU: ItemMenu[] = [
   { para: "/orientacao-cirurgica", rotulo: "Orientação cirúrgica (WhatsApp)", icone: "🩹", ve: (eu) => eu?.funcao === "admin" },
   { para: "/busca-ativa", rotulo: "Busca ativa", icone: "📞", funcoes: ["recepcao", "admin"] },
   { para: "/email", rotulo: "E-mail", icone: "✉️", funcoes: ["recepcao", "faturamento", "admin"] },
+  { para: "/caixa-administrativo", rotulo: "Caixa do administrativo", icone: "💼", ve: (eu) => !!eu?.caixa_visao_completa || eu?.funcao === "admin" },
   { para: "/caixa", rotulo: "Caixa", icone: "💵", ve: (eu) => (!!eu?.acesso_gestao || (eu?.funcao !== "medico" && eu?.funcao !== "enfermagem")) && papelCaixa(eu).ver },
   { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "admin"] },
   { para: "/repasse", rotulo: "Repasse médico", icone: "💰", funcoes: ["faturamento", "admin"] },
@@ -243,6 +245,7 @@ export default function App() {
           <Route path="/faturamento" element={<Protegida funcoes={["faturamento", "recepcao", "admin"]}><Faturamento /></Protegida>} />
           <Route path="/faturamento/conta/:id" element={<Protegida funcoes={["faturamento", "recepcao", "admin"]}><ContaDetalhe /></Protegida>} />
           <Route path="/faturamento/lote/:id" element={<Protegida funcoes={["faturamento", "admin"]}><LoteDetalhe /></Protegida>} />
+          <Route path="/caixa-administrativo" element={<CaixaProtegido><CaixaAdministrativo /></CaixaProtegido>} />
           <Route path="/caixa" element={<CaixaProtegido><Caixa /></CaixaProtegido>} />
           <Route path="/caixa/:id" element={<CaixaProtegido><CaixaDetalhe /></CaixaProtegido>} />
           <Route path="/contas-pagar" element={<Protegida funcoes={["faturamento", "admin"]}><ContasPagar /></Protegida>} />
