@@ -5,6 +5,8 @@ import { useCarregar, ok, Aviso, Carregando } from "../components/ui";
 import { NovoAgendamento, DetalheAgendamento, type ModoAgendamento } from "../components/AgendamentoModais";
 import { BuscaPaciente, type PacienteResumo } from "../components/ui";
 import { Lembretes } from "./WhatsApp";
+import { FormPaciente } from "./Pacientes";
+import { Link } from "react-router-dom";
 import { CirurgiaVendidaAgenda } from "./VendasOrientacao";
 import { whatsapp } from "../lib/whatsapp";
 import { MiniCalendario, ResumoAgendamento } from "../components/AgendaTopo";
@@ -139,6 +141,9 @@ export default function Agenda() {
     doDia.recarregar();
   }
   const [mostrarCancelados, setMostrarCancelados] = useState(false);
+
+  // Dois cliques no paciente = cadastro do paciente numa janela (pedido da dona, 02/12/2026), em qualquer status
+  const [cadastro, setCadastro] = useState<Agendamento | null>(null);
 
   function abrir(a: Agendamento, modo: ModoAgendamento = "") {
     setModoAbrir(modo);
@@ -369,7 +374,8 @@ export default function Agenda() {
           <button disabled={!sel} onClick={() => document.getElementById("resumo-notas")?.focus()}>📝 Nota</button>
           {podeWhats && <button disabled={ocupado || !sel || sel.status !== "agendado" || sel.tipo === "orientacao"} title="Manda pelo WhatsApp o pedido para o paciente confirmar" onClick={pedirConfirmacao}>📲 Pedir confirmação</button>}
           <button disabled={!sel} onClick={() => sel && abrir(sel, ativoSel ? "remarcar" : "")}>🔁 Remarcar</button>
-          <button disabled={!sel} onClick={() => sel && abrir(sel)}>Abrir…</button>
+          <button disabled={!sel} title="Cadastro do paciente (também com dois cliques no paciente)" onClick={() => sel && setCadastro(sel)}>👤 Cadastro</button>
+          <button disabled={!sel} title="Abre o agendamento (chegada, remarcar, cancelar…)" onClick={() => sel && abrir(sel)}>Abrir agendamento…</button>
         </div>
       )}
       <AvisoCaixaOrientacao />
@@ -416,7 +422,7 @@ export default function Agenda() {
                     const a = l.ag;
                     const st = STATUS_AGENDA[a.status];
                     return (
-                      <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
+                      <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => { setSelecionado(a); setCadastro(a); }}>
                         <td><b>{fmtHora(a.inicio)}</b></td>
                         <td>
                           <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>{marcaPagamento(a)}
@@ -477,7 +483,7 @@ export default function Agenda() {
                           const st = STATUS_AGENDA[a.status];
                           return (
                             <button key={a.id} className={"ag-item " + st.cor + (sel?.id === a.id ? " sel" : "")}
-                              onClick={() => setSelecionado(a)} onDoubleClick={() => abrir(a)}>
+                              onClick={() => setSelecionado(a)} onDoubleClick={() => { setSelecionado(a); setCadastro(a); }}>
                               <b>{fmtHora(a.inicio)}</b> <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""}>{nomeExibicao(a.pacientes!)}</span>{marcaPagamento(a)}
                               {a.cirurgiao_id && <div className="ag-cirurgiao">🩺 {nomeDe(a.cirurgiao_id)}</div>}
                               <div className="pequeno muted">
@@ -520,6 +526,18 @@ export default function Agenda() {
           aoFechar={() => { setAberto(null); doDia.recarregar(); }}
           aoAlterar={() => { setAberto(null); recarregar(); }}
         />
+      )}
+      {cadastro && (
+        <Modal largo titulo={`Cadastro — ${nomeExibicao(cadastro.pacientes!)}`} aoFechar={() => setCadastro(null)}>
+          <div className="linha pequeno muted" style={{ marginBottom: 8 }}>
+            Pront. {cadastro.pacientes!.numero_prontuario} · na agenda às {fmtHora(cadastro.inicio)} ({STATUS_AGENDA[cadastro.status]?.rotulo})
+            <button type="button" className="mini" onClick={() => { const a = cadastro; setCadastro(null); abrir(a); }}>Abrir o agendamento</button>
+            <Link to={`/pacientes/${cadastro.paciente_id}`}>Ficha completa →</Link>
+          </div>
+          <FormPaciente id={cadastro.paciente_id} emJanela
+            aoCancelar={() => setCadastro(null)}
+            aoSalvar={() => { setCadastro(null); setAviso({ tipo: "ok", texto: "Cadastro do paciente salvo." }); doDia.recarregar(); }} />
+        </Modal>
       )}
       {confirmacoes && <Lembretes dataInicial={diaConfirmacoes} aoFechar={() => setConfirmacoes(false)} aoEnviar={recarregar} />}
       {janelaConta === "procedim" && sel && base.dados && (

@@ -2544,3 +2544,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Pedido da dona: o Max aparecia nas sugestões dela mas não nas da Soraline. A sugestão (0251) só olhava as caixas que a
   pessoa vê. Migração 0297: `email_contatos()` vira agenda comum (security definer) — quem tem acesso a alguma caixa recebe
   sugestões de todas as caixas de setor/médico/geral, menos a ADM (pessoal da Ana Carolina) e a Triagem. Só nome e endereço.
+
+## 02/12/2026 — Agenda: dois cliques no paciente abrem o CADASTRO
+- Pedido da dona: na agenda, em qualquer status (agendado, na espera, atendido…), dois cliques no paciente abrem o
+  cadastro para alterar na hora (CPF, carteirinha, nascimento…).
+- `FormPaciente` (em `app/src/pages/Pacientes.tsx`) separado de `PacienteEditar`: o mesmo formulário da tela
+  Pacientes, agora também numa janela larga por cima da Agenda (`emJanela`), com Salvar/Cancelar no topo.
+- Agenda (grade e lista): dois cliques → cadastro. O agendamento abre pelo botão "Abrir agendamento…" da barra
+  rápida, pelo botão do quadro de resumo ou pelo link "Abrir o agendamento" dentro da janela do cadastro.
+  Barra rápida ganhou "👤 Cadastro". Sem mudança de banco.

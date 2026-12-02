@@ -79,6 +79,15 @@ const VAZIO: Record<string, string> = {
 export function PacienteEditar() {
   const { id } = useParams();
   const nav = useNavigate();
+  return <FormPaciente id={id} aoSalvar={(novo) => nav(`/pacientes/${novo}`)} aoCancelar={() => nav(-1)} />;
+}
+
+/**
+ * Formulário do cadastro do paciente. Usado na tela Pacientes e numa janela por cima da Agenda
+ * (dois cliques no paciente, pedido da dona em 02/12/2026), sem sair da agenda.
+ */
+export function FormPaciente(props: { id?: string; emJanela?: boolean; aoSalvar: (id: string) => void; aoCancelar: () => void }) {
+  const { id } = props;
   const [f, setF] = useState<Record<string, string>>(VAZIO);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -130,22 +139,32 @@ export function PacienteEditar() {
       : await supabase.from("pacientes").insert(dados).select("id").single();
     setSalvando(false);
     if (r.error) return setErro(msgErro(r.error));
-    nav(`/pacientes/${(r.data as { id: string }).id}`);
+    props.aoSalvar((r.data as { id: string }).id);
   }
 
   if (id && pac.carregando) return <Carregando />;
   return (
-    <form onSubmit={salvar}>
-      <div className="cabecalho">
-        <div>
-          <h1>{id ? "Editar cadastro" : "Novo paciente"}</h1>
-          <p className="sub" style={{ margin: 0 }}>Campos com * são obrigatórios. O resto pode ser completado depois.</p>
+    <form onSubmit={salvar} className={props.emJanela ? "form-paciente-janela" : undefined}>
+      {props.emJanela ? (
+        <div className="linha entre form-paciente-barra">
+          <span className="muted pequeno">Campos com * são obrigatórios. O resto pode ser completado depois.</span>
+          <span className="linha">
+            <button type="button" onClick={props.aoCancelar}>Cancelar</button>
+            <button className="primario" disabled={salvando}>{salvando ? "Salvando…" : "Salvar cadastro"}</button>
+          </span>
         </div>
-        <div className="linha">
-          <button type="button" onClick={() => nav(-1)}>Cancelar</button>
-          <button className="primario" disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
+      ) : (
+        <div className="cabecalho">
+          <div>
+            <h1>{id ? "Editar cadastro" : "Novo paciente"}</h1>
+            <p className="sub" style={{ margin: 0 }}>Campos com * são obrigatórios. O resto pode ser completado depois.</p>
+          </div>
+          <div className="linha">
+            <button type="button" onClick={props.aoCancelar}>Cancelar</button>
+            <button className="primario" disabled={salvando}>{salvando ? "Salvando…" : "Salvar"}</button>
+          </div>
         </div>
-      </div>
+      )}
       <Aviso>{erro || pac.erro}</Aviso>
       <div className="painel">
         <h2>Identificação</h2>

@@ -142,7 +142,7 @@ export function ResumoAgendamento(props: {
     return (
       <div className="resumo-ag vazio pequeno">
         Clique num paciente da agenda para ver o resumo aqui (telefones, idade, notas, quem marcou).
-        Dois cliques abrem o agendamento.
+        Dois cliques abrem o cadastro do paciente (CPF, carteirinha, nascimento…).
       </div>
     );
   }
