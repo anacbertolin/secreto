@@ -2525,7 +2525,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 ## 02/12/2026 — Contas suspeitas aparecem em Contas a pagar (pedido da dona)
 - Antes, cobrança com sinal de golpe ficava só "em dúvida" (não aparecia). Agora entra em 💸 Contas a pagar com o quadro
   vermelho "⚠️ Possível golpe: <motivo>" e não pode ir no arquivo do Itaú até o faturamento/admin clicar "✔ É verdadeira".
-- Migração 0295: `boletos.suspeita`, `conta_email_registrar`/`contas_email_decidir` aceitam "suspeita", nova
+- Migração 0296 (aplicada como "0295_contas_suspeitas"): `boletos.suspeita`, `conta_email_registrar`/`contas_email_decidir` aceitam "suspeita", nova
   `boleto_confirmar_verdadeira(id)`. Tarefa agendada das contas (trig_018XhweLVas7sAPjGuc1RhXE) atualizada.
 - Tokio Marine (seguro empresarial, parcela 10/10, R$ 407,87, venc. 27/11) lançada sem aviso: a dona confirmou que o seguro existe.
   O PDF do boleto fica num site com bloqueio de robôs (Incapsula) — não dá para ler o código daqui; liberado o host

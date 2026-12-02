@@ -1,9 +1,9 @@
--- 0295 — Contas suspeitas entram em Contas a pagar com aviso (pedido da dona, 02/12/2026):
+-- 0296 — Contas suspeitas entram em Contas a pagar com aviso (pedido da dona, 02/12/2026):
 -- "esses e-mails suspeitos não têm como sempre serem lançados, mas aparecer no sistema que pode ser golpe?"
 -- Antes a cobrança suspeita ficava só como 'duvida' (não aparecia). Agora o Claude lança e marca `suspeita` (o porquê);
 -- a tela mostra "⚠️ possível golpe" em vermelho até alguém do faturamento/admin confirmar que é verdadeira.
 alter table public.boletos add column if not exists suspeita text;
-comment on column public.boletos.suspeita is 'Por que pode ser golpe (0295). Nulo = sem suspeita ou já confirmada como verdadeira.';
+comment on column public.boletos.suspeita is 'Por que pode ser golpe (0296). Nulo = sem suspeita ou já confirmada como verdadeira.';
 
 create or replace function public.conta_email_registrar(p jsonb)
  returns uuid
