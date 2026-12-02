@@ -4,9 +4,17 @@ import { Aviso, Campo } from "../components/ui";
 import { CLINICA } from "../lib/marca";
 import { emailDoLogin } from "../lib/util";
 
+// Usuário lembrado NESTE computador (pedido da dona, 02/12/2026): o navegador da sala do Luciano preenchia o login e a
+// senha da Andrea (senha salva pelo Chrome). Com o usuário fixo, o atalho abre sempre no login do dono do computador;
+// "Entrar com outro usuário" deixa qualquer pessoa (ex.: a administração) entrar ali sem apagar a lembrança.
+const CHAVE_USUARIO = "consumed-usuario-deste-computador";
+const lerLembrado = () => { try { return localStorage.getItem(CHAVE_USUARIO) ?? ""; } catch { return ""; } };
+
 export default function Login() {
-  // Link de primeiro acesso (tela Equipe): ?u=<usuário> já preenche o usuário
-  const [login, setLogin] = useState(() => new URLSearchParams(window.location.search).get("u") ?? "");
+  // Link pessoal/primeiro acesso (tela Equipe): ?u=<usuário>; senão, o usuário lembrado neste computador
+  const [fixo, setFixo] = useState(() => (new URLSearchParams(window.location.search).get("u") ?? "").trim() || lerLembrado());
+  const [lembrar, setLembrar] = useState(() => !!fixo || !!lerLembrado());
+  const [login, setLogin] = useState(() => fixo);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -16,8 +24,15 @@ export default function Login() {
     e.preventDefault();
     setEnviando(true);
     setErro("");
-    const { error } = await supabase.auth.signInWithPassword({ email: emailDoLogin(login), password: senha });
-    if (error) setErro(msgErro(error));
+    const usuario = (fixo || login).trim();
+    const { error } = await supabase.auth.signInWithPassword({ email: emailDoLogin(usuario), password: senha });
+    if (error) {
+      setErro(/Invalid login credentials/i.test(error.message)
+        ? "Usuário ou senha incorretos. Se o navegador preencheu a senha de outra pessoa, apague e digite a sua."
+        : msgErro(error));
+    } else {
+      try { if (lembrar) localStorage.setItem(CHAVE_USUARIO, usuario); else if (lerLembrado() === usuario) localStorage.removeItem(CHAVE_USUARIO); } catch { /* sem acesso */ }
+    }
     setEnviando(false);
   }
 
@@ -29,12 +44,26 @@ export default function Login() {
           <p className="muted" style={{ margin: "10px 0 0" }}>Sistema da clínica · acesso da equipe</p>
         </div>
         <Aviso>{erro}</Aviso>
-        <Campo rotulo="Usuário (ou e-mail da administração)">
-          <input type="text" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus={!login} />
-        </Campo>
+        {fixo ? (
+          <div className="painel" style={{ padding: "8px 12px", textAlign: "center" }}>
+            Entrando como <b>{fixo}</b>
+            {/* campo só de leitura: o navegador associa a senha salva ao usuário certo e não troca por outro */}
+            <input type="text" name="username" autoComplete="username" value={fixo} readOnly hidden />
+            <div><button type="button" className="sutil pequeno" onClick={() => { setFixo(""); setLogin(""); setSenha(""); setLembrar(false); }}>
+              Não é você? Entrar com outro usuário
+            </button></div>
+          </div>
+        ) : (
+          <Campo rotulo="Usuário (ou e-mail da administração)">
+            <input type="text" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus />
+          </Campo>
+        )}
         <Campo rotulo="Senha">
-          <input type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoFocus={!!login} />
+          <input type="password" name="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoFocus={!!fixo} />
         </Campo>
+        <label className="check pequeno">
+          <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} /> Este computador é meu: lembrar meu usuário aqui
+        </label>
         <button className="primario grande" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
         <button type="button" className="sutil" onClick={() => setEsqueci(!esqueci)}>Esqueci minha senha / primeiro acesso</button>
         {esqueci && (

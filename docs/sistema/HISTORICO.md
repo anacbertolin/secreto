@@ -2571,3 +2571,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   correção em "Esperando por você" de quem lança. Aviso de novidade. Teste (desfeito) OK.
 - Observação: ao cancelar no dia errado um paciente que pagou em DINHEIRO, o caixa daquele dia passa a mostrar "sobrou" (o dinheiro
   contado continua) — é esperado; explicar na observação da correção.
+- 02/12 (cont.): tela de entrada lembra o usuário do dono do computador ("Este computador é meu", localStorage `consumed-usuario-deste-computador`) e mostra "Entrando como X" com campo de usuário só leitura (o Chrome preenchia login+senha da Andrea no computador do Luciano). "Não é você? Entrar com outro usuário" para a administração e colegas. Senha errada avisa que o navegador pode ter preenchido a senha de outra pessoa.
