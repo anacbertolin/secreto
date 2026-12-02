@@ -74,7 +74,7 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
     uf_conselho: p.uf_conselho ?? "", especialidade: p.especialidade ?? "", rqe: p.rqe ?? "", cbo: (p as { cbo?: string | null }).cbo ?? "", ativo: p.ativo ?? true,
     orientacao_cirurgica: p.orientacao_cirurgica ?? false,
     nome_whatsapp: (p as { nome_whatsapp?: string | null }).nome_whatsapp ?? "",
-    caixa_conferir: p.caixa_conferir ?? false, caixa_aprovar: p.caixa_aprovar ?? false, atende_pacientes: p.atende_pacientes ?? false, caixa_recebe_entrega: p.caixa_recebe_entrega ?? false, acesso_gestao: p.acesso_gestao ?? false, atende_central: p.atende_central ?? true, exclui_faturamento: p.exclui_faturamento ?? false,
+    caixa_conferir: p.caixa_conferir ?? false, caixa_aprovar: p.caixa_aprovar ?? false, atende_pacientes: p.atende_pacientes ?? false, caixa_recebe_entrega: p.caixa_recebe_entrega ?? false, caixa_visao_completa: p.caixa_visao_completa ?? false, acesso_gestao: p.acesso_gestao ?? false, atende_central: p.atende_central ?? true, exclui_faturamento: p.exclui_faturamento ?? false,
   });
   // Médicos e funcionários entram com usuário; a administração com e-mail (decisão da dona, 16/11)
   const [modo, setModo] = useState<"usuario" | "email">(p.usuario ? "usuario" : p.email ? "email" : p.funcao === "admin" ? "email" : "usuario");
@@ -228,6 +228,10 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
         <label className="check inteiro">
           <input type="checkbox" checked={f.caixa_recebe_entrega as boolean} onChange={(e) => setF({ ...f, caixa_recebe_entrega: e.target.checked })} />
           <b>&nbsp;Recebe o dinheiro&nbsp;</b> que a recepção entrega ao administrativo durante o dia (dá o “Recebi”)
+        </label>
+        <label className="check inteiro">
+          <input type="checkbox" checked={f.caixa_visao_completa as boolean} onChange={(e) => setF({ ...f, caixa_visao_completa: e.target.checked })} />
+          <b>&nbsp;Vê o caixa completo&nbsp;</b> (resumo de valores e o dinheiro que saiu da gaveta)
         </label>
         {p.id && <label className="check inteiro"><input type="checkbox" checked={f.ativo as boolean} onChange={(e) => setF({ ...f, ativo: e.target.checked })} /> Ativo (desmarque quando a pessoa sair da clínica: ela perde o acesso)</label>}
       </div>

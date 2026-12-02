@@ -26,6 +26,8 @@ export interface Profissional {
   caixa_corrigir?: boolean;
   /** Recebe o dinheiro entregue pela recepção ao administrativo e dá o check (migração 0171) */
   caixa_recebe_entrega?: boolean;
+  /** Vê o caixa da recepção completo: resumo de valores e o dinheiro que saiu da gaveta (migração 0290) */
+  caixa_visao_completa?: boolean;
   /** Pode cancelar/alterar notas fiscais (migração 0220/0222: Luciano, Soraline, Dr. Gelson) */
   altera_notas?: boolean;
   /** Sócio (migração 0245): além da própria função, acessos do faturamento e da recepção — não é administração */
