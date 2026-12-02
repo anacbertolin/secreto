@@ -54,6 +54,7 @@ export default function Inicio() {
               <Link to="/exames?aba=laudos" className="cartao"><div className="num">{dados?.laudos}</div><div className="rot">Laudos pendentes</div></Link>
             </div>
           )}
+          {eu?.funcao === "admin" && <ComputadoresPendentes />}
           <MeuMes />
           {veCrm(eu) && <div className="linha" style={{ marginTop: 8 }}><Link className="botao" to="/crm">📈 Abrir o CRM: origem dos pacientes e desempenho da equipe</Link></div>}
           <h2>Atalhos</h2>
@@ -67,4 +68,11 @@ export default function Inicio() {
       )}
     </div>
   );
+}
+
+/** Aviso para a administração: computadores pedindo liberação (trava "acesso só da clínica", 0300) */
+function ComputadoresPendentes() {
+  const r = useCarregar(async () => (await supabase.from("dispositivos").select("id", { count: "exact", head: true }).eq("situacao", "pendente")).count ?? 0, []);
+  if (!r.dados) return null;
+  return <Aviso tipo="alerta">🔒 {r.dados} computador(es) pedindo liberação para usar o sistema. <Link to="/cadastros/equipe">Abrir a tela Equipe</Link></Aviso>;
 }

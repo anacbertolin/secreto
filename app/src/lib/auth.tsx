@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { loginExibicao } from "./util";
+import { codigoDoComputador, descricaoDoComputador } from "./dispositivo";
 import type { Funcao } from "./util";
 
 /** Só Soraline, Luciano e a administração excluem faturamento (pedido da dona, 01/12; o banco confere — 0274). */
@@ -33,6 +34,8 @@ export interface Profissional {
   altera_notas?: boolean;
   /** Sócio (migração 0245): além da própria função, acessos do faturamento e da recepção — não é administração */
   acesso_gestao?: boolean;
+  /** pode usar o sistema fora da clínica (0300) */
+  acesso_externo?: boolean;
   /** fala com pacientes por telefone/WhatsApp (0274); falso = só conversa interna */
   atende_central?: boolean;
   /** pode cancelar conta/guia e desfazer faturamento particular (0274) */
@@ -53,6 +56,9 @@ interface Ctx {
   carregando: boolean;
   /** Tem verificação em duas etapas ativada e ainda não digitou o código nesta sessão (migração 0089) */
   precisaCodigo: boolean;
+  /** trava "acesso só da clínica" (0300): "liberado" ou o motivo do bloqueio deste computador */
+  computador: string;
+  verificarComputador: () => Promise<void>;
   pode: (...f: Funcao[]) => boolean;
   sair: () => Promise<void>;
   recarregar: () => Promise<void>;
@@ -89,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [eu, setEu] = useState<Profissional | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [precisaCodigo, setPrecisaCodigo] = useState(false);
+  const [computador, setComputador] = useState("liberado");
 
   async function carregarPerfil(s: Session | null) {
     if (!s?.user?.email) {
@@ -101,6 +108,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const falta = !!nivel && nivel.nextLevel === "aal2" && nivel.currentLevel !== "aal2";
     setPrecisaCodigo(falta);
     if (falta) {
+      setEu(null);
+      return;
+    }
+    // computador liberado? (trava "acesso só da clínica"; sem trava ou com acesso de fora volta "liberado")
+    const { data: situacao, error: erroSit } = await supabase.rpc("dispositivo_validar", { p_token: codigoDoComputador(), p_descricao: descricaoDoComputador() });
+    const sit = erroSit ? "liberado" : String(situacao ?? "liberado");
+    setComputador(sit);
+    if (sit !== "liberado") {
       setEu(null);
       return;
     }
@@ -145,6 +160,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     eu,
     carregando,
     precisaCodigo,
+    computador,
+    verificarComputador: async () => carregarPerfil((await supabase.auth.getSession()).data.session),
     pode: (...f) => !!eu && (f.includes(eu.funcao) || (!!eu.acesso_gestao && (f.includes("faturamento") || f.includes("recepcao")))),
     sair: async () => {
       // "local": sair só deste computador (o padrão "global" derrubava a pessoa em todos os computadores, 29/11)
