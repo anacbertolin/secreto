@@ -228,7 +228,10 @@ export default function Caixa() {
         <div><h1>{SETORES[setor]}</h1><p className="sub" style={{ margin: 0 }}>{setor === "orientacao"
           ? "Dinheiro recebido pela Orientação Cirúrgica (cirurgias e lentes). Separado do caixa da recepção."
           : "Recebimentos do dia, saídas e fechamento (substitui a folha de papel)"}</p></div>
-        {papel.lancar && !aberto && !carregando && <button className="primario" onClick={() => setAbrir(true)}>🔓 Abrir caixa</button>}
+        <div className="linha" style={{ gap: 8 }}>
+          {(!!eu?.caixa_visao_completa || eu?.funcao === "admin") && <Link to="/caixa-administrativo"><button>💼 Caixa do administrativo</button></Link>}
+          {papel.lancar && !aberto && !carregando && <button className="primario" onClick={() => setAbrir(true)}>🔓 Abrir caixa</button>}
+        </div>
       </div>
       <AvisoCaixaOrientacao />
       {setores.length > 1 && (
@@ -482,7 +485,7 @@ export function CaixaDetalhe() {
           <details style={{ marginLeft: "auto" }}>
             <summary className="pequeno" style={{ cursor: "pointer" }}>⋯ Mais opções</summary>
             <div className="linha" style={{ gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-              <button className="mini" onClick={() => setModal("saida")}>🧾 Despesa paga com dinheiro do caixa</button>
+              <button className="mini" onClick={() => setModal("saida")}>🧾 Despesa pequena paga com dinheiro da gaveta</button>
               {eu?.caixa_corrigir && <button className="mini" onClick={() => corrigir("caixa_cancelar")} title="Só para caixa aberto por engano">🚫 Cancelar caixa</button>}
             </div>
           </details>
@@ -715,6 +718,23 @@ export function CaixaDetalhe() {
           {cx.devolvido_em && <li>↩️ Última devolução: {nomes.nomeCompleto(cx.devolvido_por)} em {fmtDataHora(cx.devolvido_em)} — {cx.motivo_devolucao}</li>}
         </ul>
       </details>
+
+      {/* ---------- Prévia fixa no rodapé (pedido da recepção, 02/12): vai somando a cada paciente ---------- */}
+      {aberto && (
+        <>
+          <div style={{ height: 64 }} className="nao-imprimir" />
+          <div className="nao-imprimir" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50, background: "#0d47a1", color: "white",
+            padding: "8px 16px", display: "flex", flexWrap: "wrap", gap: "6px 18px", alignItems: "center", justifyContent: "center", fontSize: "0.95rem",
+            boxShadow: "0 -2px 8px rgba(0,0,0,.2)" }}>
+            <span>💵 Dinheiro <b>{fmtMoeda(porForma.dinheiro)}</b></span>
+            <span>📲 PIX <b>{fmtMoeda(porForma.pix)}</b></span>
+            <span>💳 Débito <b>{fmtMoeda(porForma.debito)}</b></span>
+            <span>💳 Crédito <b>{fmtMoeda(n2(porForma.credito_vista + porForma.credito_parcelado))}</b></span>
+            <span>🧾 Total do dia <b>{fmtMoeda(totalRecebido)}</b></span>
+            <span style={{ background: "rgba(255,255,255,.15)", padding: "2px 8px", borderRadius: 6 }}>🗄️ Na gaveta (com o troco) <b>{fmtMoeda(esperadoDinheiro)}</b></span>
+          </div>
+        </>
+      )}
 
       {modal === "receber" && <NovoAtendimento caixaId={cx.id} medicos={nomes.medicos} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
       {modal === "cortesia" && <NovoAtendimento cortesia caixaId={cx.id} medicos={nomes.medicos} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
@@ -1153,7 +1173,8 @@ function FecharCaixa({ cx, completo = true, esperado, fundoNaGaveta, diaNaGaveta
   const v = lerValor(contado);
   async function salvar() {
     if (v === null || v < 0) return setErro("Digite quanto dinheiro você contou na gaveta.");
-    if (!window.confirm("Fechar o caixa? Depois de fechado, ninguém consegue lançar nem alterar (só se for devolvido para correção).")) return;
+    const agora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (!window.confirm(`Tem certeza que quer FECHAR o caixa agora (${agora})?\n\nDepois de fechado, ninguém consegue lançar mais nenhum paciente hoje neste caixa.\nSe ainda vai atender paciente, clique em Cancelar.`)) return;
     try { await rpc("caixa_fechar", { p_caixa: cx.id, p_contado: v, p_obs: obs }); aoSalvar(); } catch (e) { setErro(msgErro(e)); }
   }
   return (
