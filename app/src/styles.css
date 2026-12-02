@@ -710,3 +710,7 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
   .painel { box-shadow: none; border: none; }
 }
 .escala-cal-rotulo.hora { text-transform: none; letter-spacing: 0; }
+
+/* Cadastro do paciente numa janela (Agenda, 02/12/2026) */
+.form-paciente-janela .painel { box-shadow: none; border: 1px solid var(--borda); padding: 12px; margin-bottom: 10px; }
+.form-paciente-janela .form-paciente-barra { position: sticky; top: -1px; z-index: 3; background: white; padding: 6px 0 10px; margin-bottom: 6px; border-bottom: 1px solid var(--borda); flex-wrap: wrap; gap: 8px; }
