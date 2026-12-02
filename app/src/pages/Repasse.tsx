@@ -437,7 +437,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
         <Campo rotulo="Trocar a lente por premium (Alcon)">
           <select value={premium?.id ?? ""} onChange={(e) => trocarPremium(e.target.value)}>
             <option value="">Não, lente simples</option>
-            {base.lentes.filter((l) => l.fabricante !== "Rayner" && l.fabricante !== "Hoya" && l.preco_venda).map((l) =>
+            {base.lentes.filter((l) => l.fabricante !== "Rayner" && l.fabricante !== "Hoya" && l.fabricante !== "Nacional" && l.preco_venda).map((l) =>
               <option key={l.id} value={l.id}>{l.descricao} · venda {fmtMoeda(l.preco_venda)}</option>)}
           </select>
         </Campo>
