@@ -90,50 +90,29 @@ async function entrar(p) {
 }
 
 async function explorar(p) {
-  await p.waitForTimeout(6000);
-  // 1) lista de faturas do site de compras: abre o menu "Ação" da primeira linha para ver as opções (PDF, boleto…)
+  await p.waitForTimeout(4000);
   await p.goto("https://digital.myalcon.com/alconBR/pt_BR/BRL/invoices", { waitUntil: "networkidle", timeout: 90000 }).catch(() => {});
-  await p.waitForTimeout(6000);
-  await tela(p, "faturas");
-  const acoes = await p.$$eval("table tr", (trs) => trs.slice(0, 3).map((tr) => tr.innerHTML.replace(/\s+/g, " ").slice(-1500))).catch(() => []);
-  relatorio.telas.push({ nome: "html das linhas", acoes });
-  // ícone de baixar da 1ª e da 3ª fatura (a 3ª tem vencimento): guarda o arquivo para ver o que vem (nota? boleto?)
-  for (const linha of process.env.BAIXAR ? [1, 3] : []) {
-    const icone = p.locator("table tr").nth(linha).locator(".download-icon, cx-icon").last();
-    if (!(await icone.count())) continue;
-    const espera = p.waitForEvent("download", { timeout: 45000 }).catch(() => null);
-    await icone.click().catch(() => {});
-    const d = await espera;
-    if (d) {
-      const destino = `${process.env.PASTA_DOWNLOADS ?? "/tmp"}/${d.suggestedFilename()}`;
-      await d.saveAs(destino).catch(() => {});
-      passo(`baixou: ${d.suggestedFilename()}`);
-    } else {
-      await p.waitForTimeout(3000);
-      await tela(p, `depois de clicar em baixar (linha ${linha})`);
-    }
-  }
-  // 2) portal "Invoices & Payments" (SAP) — onde ficam os boletos
-  const portal = "https://alcon-ccp.ccp-sap.cfapps.us10.hana.ondemand.com/cp.portal/site?sap-ui-theme=Alcon_Global_View%40%2Fcomsapuitheming.runtime%2Fthemeroot%2Fv1";
-  const link = p.getByText(/go to invoices & payments portal|portal de faturas/i).first();
-  let nova;
-  if (await link.count()) {
-    const abriu = p.context().waitForEvent("page", { timeout: 30000 }).catch(() => null);
-    await link.click().catch(() => {});
-    nova = await abriu;
-    passo(nova ? "portal aberto pelo link" : "link do portal não abriu aba nova");
-  }
-  nova = nova ?? await p.context().newPage();
+  await p.waitForTimeout(5000);
+  const link = p.getByText(/go to invoices & payments portal/i).first();
+  const href = await link.evaluate((el) => el.closest("a")?.href ?? el.getAttribute("href") ?? "").catch(() => "");
+  passo(`link do portal: ${href}`);
+  const caminho = [];
+  const abriu = p.context().waitForEvent("page", { timeout: 30000 }).catch(() => null);
+  await link.click().catch(() => {});
+  const nova = (await abriu) ?? p;
+  nova.on("framenavigated", (f) => { if (f === nova.mainFrame()) caminho.push(f.url().replace(/(code|state|nonce|code_challenge|SAMLRequest|SAMLResponse|RelayState|sessionToken|stateToken)=[^&]+/g, "$1=…").slice(0, 300)); });
   nova.on("response", guardarApi);
-  const hosts = new Set();
-  nova.on("request", (r) => { try { hosts.add(new URL(r.url()).host); } catch { /* */ } });
-  const falhas = new Set();
-  nova.on("requestfailed", (r) => { try { falhas.add(new URL(r.url()).host); } catch { /* */ } });
-  if (nova.url() === "about:blank") await nova.goto(portal, { waitUntil: "networkidle", timeout: 120000 }).catch((e) => passo(`portal: ${String(e.message).split("\n")[0]}`));
-  else await nova.waitForLoadState("networkidle", { timeout: 120000 }).catch(() => {});
-  await nova.waitForTimeout(20000);
-  await tela(nova, "portal de faturas e pagamentos");
-  relatorio.telas.push({ nome: "hosts do portal", hosts: [...hosts], falhas: [...falhas] });
+  for (let i = 0; i < 12; i++) {
+    await nova.waitForTimeout(5000);
+    const t = (await nova.innerText("body").catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+    caminho.push(`[${i * 5}s] ${nova.url().split("?")[0]} :: ${t}`);
+    // se cair em tela de login/consentimento, tenta seguir (sem digitar nada)
+    const botao = nova.getByRole("button", { name: /continuar|continue|prosseguir|aceitar|accept|entrar|sign in|login/i });
+    if (await botao.count()) { await botao.first().click().catch(() => {}); caminho.push(`clicou: ${await botao.first().innerText().catch(() => "?")}`); }
+    if (/hana\.ondemand\.com\/cp\.portal/.test(nova.url()) && t.length > 50) break;
+  }
+  relatorio.telas.push({ nome: "caminho do portal", caminho });
+  await tela(nova, "portal — fim");
 }
 
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
