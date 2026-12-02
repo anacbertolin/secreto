@@ -12,6 +12,8 @@ type Dispositivo = { id: string; descricao: string | null; ip: string | null; si
 export function TravaAcesso() {
   const [erro, setErro] = useState("");
   const [verTodos, setVerTodos] = useState(false);
+  const [pergunta, setPergunta] = useState<{ texto: string; fn: string; args: Record<string, unknown> } | null>(null);
+  const [okMsg, setOkMsg] = useState("");
   const sit = useCarregar(async () => ok(await supabase.rpc("trava_situacao")) as Situacao, []);
   const disp = useCarregar(async () => ok(await supabase.from("dispositivos").select("id, descricao, ip, situacao, criado_em, ultimo_uso, profissionais(nome)")
     .order("criado_em", { ascending: false }).limit(300)) as unknown as Dispositivo[], []);
@@ -21,10 +23,11 @@ export function TravaAcesso() {
   const redes = new Set((s?.redes ?? []).map((r) => r.ip));
 
   async function chamar(fn: string, args: Record<string, unknown>, confirmar?: string) {
-    if (confirmar && !confirm(confirmar)) return;
-    setErro("");
+    if (confirmar) { setPergunta({ texto: confirmar, fn, args }); return; }
+    setErro(""); setOkMsg(""); setPergunta(null);
     const { error } = await supabase.rpc(fn, args);
     if (error) return setErro(msgErro(error));
+    setOkMsg("Feito.");
     sit.recarregar(); disp.recarregar();
   }
 
@@ -42,6 +45,16 @@ export function TravaAcesso() {
         Computador que entra pela <b>internet da clínica</b> é liberado sozinho; os outros aparecem abaixo para você liberar ou recusar.
       </p>
       <Aviso>{erro || sit.erro || disp.erro}</Aviso>
+      <Aviso tipo="ok">{okMsg}</Aviso>
+      {pergunta && (
+        <div className="painel" style={{ background: "var(--aviso-claro, #fffaeb)", margin: "8px 0" }}>
+          <div style={{ marginBottom: 8 }}>{pergunta.texto}</div>
+          <div className="linha" style={{ gap: 8 }}>
+            <button className="primario" onClick={() => void chamar(pergunta.fn, pergunta.args)}>Sim, confirmar</button>
+            <button onClick={() => setPergunta(null)}>Não</button>
+          </div>
+        </div>
+      )}
 
       <h3 style={{ marginBottom: 4 }}>Internet da clínica</h3>
       {(s?.redes ?? []).length === 0 && <p className="muted pequeno">Nenhuma marcada ainda.</p>}
@@ -54,10 +67,9 @@ export function TravaAcesso() {
       {s?.meu_ip && !redes.has(s.meu_ip) && (
         <div style={{ marginTop: 6 }}>
           <span className="pequeno">Sua internet agora: <b>{s.meu_ip}</b> </span>
-          <button className="mini" onClick={() => {
-            const d = prompt("Você está NA CLÍNICA agora? Se sim, dê um nome para esta internet (ex.: Internet principal).", "Internet da clínica");
-            if (d !== null) void chamar("rede_clinica_marcar", { p_ip: s.meu_ip, p_descricao: d });
-          }}>📍 Estou na clínica: esta é a internet da clínica</button>
+          <button className="mini" onClick={() => chamar("rede_clinica_marcar", { p_ip: s.meu_ip, p_descricao: "Internet da clínica" },
+            "Você está NA CLÍNICA agora, usando a internet da clínica? Todos os computadores desta internet vão entrar sem pedir liberação.")}>
+            📍 Estou na clínica: esta é a internet da clínica</button>
         </div>
       )}
 
