@@ -2354,3 +2354,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   estoque, o "pago" passa para `notas_entrada` (gatilho `notas_entrada_pagos`).
 - A NF-e só traz valor e vencimento das parcelas, NUNCA o código de barras. O código vem pelo boleto (e-mail do fornecedor) ou
   pelo DDA do banco da clínica.
+
+## 02/12/2026 — Boletos com código dentro do sistema (migração 0278, função Edge `boletos`)
+- Pedido da dona (não quer DDA): o boleto aparece no sistema com a **linha digitável**, 📋 Copiar e 📄 Ver boleto.
+- Função `boletos` (verify_jwt false; agendador `boletos-emails` a cada 10 min) lê os e-mails dos últimos 30 dias da caixa
+  **Financeiro**: procura o código no texto e nos PDFs (unpdf), guarda o PDF no bucket privado `boletos` e registra em
+  `public.boletos` (RLS: faturamento/admin). O banco confere os dígitos e tira valor/vencimento do código
+  (`interno.boleto_decodificar`; fator de vencimento com a base nova de 22/02/2025). E-mails lidos em `interno.boletos_emails_lidos`.
+- Tela Estoque → Notas de fornecedor · boletos: cada parcela de nota é ligada ao boleto de mesmo valor e vencimento até 5 dias
+  (`juntarBoletos` em `app/src/components/Boletos.tsx`); boleto sem nota aparece sozinho (✔ Pago / 🗑). "➕ Boleto"/"➕ Adicionar
+  boleto": colar a linha (`boleto_adicionar`) ou anexar o PDF (função `boletos`). A Alcon só dá boleto no portal do Citi → colar/anexar.
+- Próximo passo: mandar os boletos para o Itaú (arquivo de pagamentos SISPAG ou API) para a dona aprovar no app — depende do gerente.

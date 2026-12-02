@@ -5,6 +5,7 @@ import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Modal, Etiqueta } from "./ui";
 import { fmtData, fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
+import { AdicionarBoleto, CodigoBoleto, juntarBoletos, valorBoleto, type Boleto } from "./Boletos";
 
 interface Rastro { lote: string | null; quantidade: number; fabricacao: string | null; validade: string | null }
 interface ItemNota {
@@ -264,56 +265,91 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
     .select("chave, numero, emitente_nome, duplicatas").is("nota_entrada_id", null)
     .in("situacao", ["conferir", "erro", "aguardando_xml"])) as { chave: string; numero: string | null; emitente_nome: string | null; duplicatas: Duplicata[] }[], [props.versao]);
 
-  async function marcar(n: NotaSalva & { pendente?: boolean }, d: Duplicata, pago: boolean) {
+  // 0278: boletos com o código (lidos do e-mail Financeiro ou colados/anexados na tela)
+  const bols = useCarregar(async () => paga ? ok(await supabase.from("boletos").select("*")
+    .or(`pago_em.is.null,pago_em.gte.${isoDia(somaDias(new Date(), -90))}`).order("vencimento")) as Boleto[] : [], [props.versao, paga]);
+  const [adicionar, setAdicionar] = useState<{ beneficiario: string; vencimento: string } | null | false>(false);
+
+  async function marcarBoleto(b: Boleto, acao: "pago" | "desfazer" | "ignorar") {
+    const { error } = await supabase.rpc("boleto_marcar", { p_id: b.id, p_acao: acao });
+    if (error) throw new Error(msgErro(error));
+  }
+  async function marcar(n: NotaSalva & { pendente?: boolean }, d: Duplicata, pago: boolean, b?: Boleto) {
     setErro("");
     const { error } = n.pendente
       ? await supabase.rpc("nota_recebida_boleto", { p_chave: n.chave, p_numero: d.numero, p_pago: pago })
       : await supabase.rpc("nota_entrada_boleto", { p_nota: n.id, p_numero: d.numero, p_pago: pago });
     if (error) return setErro(msgErro(error));
-    notas.recarregar(); pendentes.recarregar();
+    try { if (b) await marcarBoleto(b, pago ? "pago" : "desfazer"); } catch (e) { setErro((e as Error).message); }
+    notas.recarregar(); pendentes.recarregar(); bols.recarregar();
+  }
+  async function marcarSolto(b: Boleto, acao: "pago" | "desfazer" | "ignorar") {
+    setErro("");
+    if (acao === "ignorar" && !confirm("Tirar este boleto da lista? (use quando não é conta da clínica ou já foi pago por fora)")) return;
+    try { await marcarBoleto(b, acao); } catch (e) { setErro((e as Error).message); }
+    bols.recarregar();
   }
 
   const hoje = isoDia(new Date());
   const em7 = isoDia(somaDias(new Date(), 7));
   const notasPend = (pendentes.dados ?? []).map((r) => ({ id: r.chave, chave: r.chave, numero: r.numero ?? "?", emitente_nome: r.emitente_nome ?? "Fornecedor",
     duplicatas: r.duplicatas ?? [], pendente: true } as unknown as NotaSalva & { pendente?: boolean }));
-  const boletos = [...(notas.dados ?? []) as (NotaSalva & { pendente?: boolean })[], ...notasPend].flatMap((n) => n.duplicatas.map((d) => ({ n, d })))
-    .filter(({ d }) => verPagos || !d.pago_em)
-    .sort((a, b) => a.d.vencimento.localeCompare(b.d.vencimento));
-  const aPagar = boletos.filter(({ d }) => !d.pago_em).reduce((s, { d }) => s + Number(d.valor), 0);
+  const parcelas = [...(notas.dados ?? []) as (NotaSalva & { pendente?: boolean })[], ...notasPend]
+    .flatMap((n) => n.duplicatas.map((d) => ({ n, d, valor: Number(d.valor), vencimento: d.vencimento, pago: !!d.pago_em })));
+  const { par, soltos } = juntarBoletos(parcelas, bols.dados ?? []);
+  type Linha = { venc: string | null; pago: string | null; valor: number | null; p?: typeof parcelas[number]; b?: Boleto };
+  const linhas: Linha[] = [
+    ...parcelas.map((p) => ({ venc: p.d.vencimento, pago: p.d.pago_em, valor: p.valor, p, b: par.get(p) })),
+    ...soltos.map((b) => ({ venc: b.vencimento, pago: b.pago_em, valor: b.valor, b })),
+  ].filter((l) => verPagos || !l.pago).sort((x, y) => (x.venc ?? "9999").localeCompare(y.venc ?? "9999"));
+  const aPagar = linhas.filter((l) => !l.pago).reduce((s, l) => s + Number(l.valor ?? 0), 0);
 
   if (notas.carregando && !notas.dados) return <Carregando />;
   return (
     <div>
       <PainelFocus versao={props.versao} aoMudar={() => { notas.recarregar(); pendentes.recarregar(); props.aoMudar?.(); }} />
-      <Aviso>{erro || notas.erro}</Aviso>
+      <Aviso>{erro || notas.erro || bols.erro}</Aviso>
       <div className="painel rolagem">
         <div className="linha" style={{ justifyContent: "space-between", marginBottom: 8 }}>
           <h3 style={{ margin: 0 }}>🧾 Boletos a pagar {aPagar > 0 && <span className="muted pequeno">· total {fmtMoeda(aPagar)}</span>}</h3>
-          <label className="check"><input type="checkbox" checked={verPagos} onChange={(e) => setVerPagos(e.target.checked)} /> Mostrar os já pagos</label>
+          <div className="linha">
+            <label className="check"><input type="checkbox" checked={verPagos} onChange={(e) => setVerPagos(e.target.checked)} /> Mostrar os já pagos</label>
+            {paga && <button className="mini" onClick={() => setAdicionar(null)}>➕ Adicionar boleto</button>}
+          </div>
         </div>
-        {boletos.length === 0 ? <div className="vazio">Nenhum boleto em aberto.</div> : (
+        {paga && <p className="muted pequeno" style={{ marginTop: 0 }}>Os boletos em PDF que chegam no e-mail <b>Financeiro</b> entram sozinhos com o código.
+          Boleto que não veio por e-mail (ex.: Alcon, que fica no portal deles): clique em “➕ Boleto” na parcela e cole o código ou anexe o PDF.</p>}
+        {linhas.length === 0 ? <div className="vazio">Nenhum boleto em aberto.</div> : (
           <table className="tabela">
-            <thead><tr><th>Vencimento</th><th>Fornecedor · nota</th><th style={{ textAlign: "right" }}>Valor</th><th></th></tr></thead>
+            <thead><tr><th>Vencimento</th><th>Fornecedor · nota</th><th style={{ textAlign: "right" }}>Valor</th><th>Código para pagar</th><th></th></tr></thead>
             <tbody>
-              {boletos.map(({ n, d }) => (
-                <tr key={n.id + d.numero} style={d.pago_em ? { opacity: 0.55 } : undefined}>
-                  <td>{fmtData(d.vencimento)}{" "}
-                    {!d.pago_em && d.vencimento < hoje && <Etiqueta cor="vermelho">vencido</Etiqueta>}
-                    {!d.pago_em && d.vencimento >= hoje && d.vencimento <= em7 && <Etiqueta cor="amarelo">vence esta semana</Etiqueta>}
-                    {d.pago_em && <Etiqueta cor="verde">pago {fmtData(d.pago_em)}</Etiqueta>}</td>
-                  <td>{n.emitente_nome}<div className="muted pequeno">nota {n.numero} · parcela {d.numero}</div>
-                    {n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no estoque</Etiqueta>}</td>
-                  <td style={{ textAlign: "right" }}><b>{fmtMoeda(d.valor)}</b></td>
-                  <td style={{ textAlign: "right" }}>{paga && (d.pago_em
-                    ? <button className="mini" onClick={() => marcar(n, d, false)}>Desfazer</button>
-                    : <button className="mini" onClick={() => marcar(n, d, true)}>✔ Pago</button>)}</td>
+              {linhas.map(({ venc, pago, p, b }) => (
+                <tr key={(p ? p.n.id + p.d.numero : "") + (b?.id ?? "")} style={pago ? { opacity: 0.55 } : undefined}>
+                  <td>{venc ? fmtData(venc) : "—"}{" "}
+                    {!pago && venc && venc < hoje && <Etiqueta cor="vermelho">vencido</Etiqueta>}
+                    {!pago && venc && venc >= hoje && venc <= em7 && <Etiqueta cor="amarelo">vence esta semana</Etiqueta>}
+                    {pago && <Etiqueta cor="verde">pago {fmtData(pago)}</Etiqueta>}</td>
+                  {p ? <td>{p.n.emitente_nome}<div className="muted pequeno">nota {p.n.numero} · parcela {p.d.numero}</div>
+                      {p.n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no estoque</Etiqueta>}</td>
+                    : <td>{b!.beneficiario ?? "Boleto"}<div className="muted pequeno">{b!.origem === "email" ? "boleto recebido no e-mail Financeiro" : "boleto cadastrado à mão"} · sem nota de fornecedor</div></td>}
+                  <td style={{ textAlign: "right" }}><b>{p ? fmtMoeda(p.d.valor) : valorBoleto(b!)}</b></td>
+                  <td style={{ minWidth: 260 }}>{b ? <CodigoBoleto b={b} />
+                    : !pago && <span className="pequeno"><Etiqueta cor="amarelo">⚠️ boleto ainda não chegou</Etiqueta>{" "}
+                      {paga && <button className="mini" onClick={() => setAdicionar({ beneficiario: p!.n.emitente_nome, vencimento: p!.d.vencimento })}>➕ Boleto</button>}</span>}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{paga && (p
+                    ? (pago ? <button className="mini" onClick={() => marcar(p.n, p.d, false, b)}>Desfazer</button>
+                      : <button className="mini" onClick={() => marcar(p.n, p.d, true, b)}>✔ Pago</button>)
+                    : (pago ? <button className="mini" onClick={() => marcarSolto(b!, "desfazer")}>Desfazer</button>
+                      : <><button className="mini" onClick={() => marcarSolto(b!, "pago")}>✔ Pago</button>{" "}
+                        <button className="mini" title="Não é conta da clínica ou já foi pago por fora" onClick={() => marcarSolto(b!, "ignorar")}>🗑</button></>))}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
+      {adicionar !== false && <AdicionarBoleto sugestao={adicionar ?? undefined} aoFechar={() => setAdicionar(false)}
+        aoSalvar={() => { setAdicionar(false); bols.recarregar(); }} />}
       <div className="painel rolagem" style={{ marginTop: 12 }}>
         <h3 style={{ marginTop: 0 }}>Notas recebidas</h3>
         {(notas.dados ?? []).length === 0 ? <div className="vazio">Nenhuma nota importada ainda. Use o botão "📄 Entrada por nota (XML)".</div> : (

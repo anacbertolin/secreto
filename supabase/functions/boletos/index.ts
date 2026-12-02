@@ -1,0 +1,189 @@
+// Boletos a pagar com o código (linha digitável) dentro do sistema — migração 0278 (pedido da dona, 02/12/2026).
+//
+// Ações:
+//   emails  (agendador, x-extrator-chave, a cada 10 min) → lê os e-mails novos da caixa Financeiro: procura o código do
+//           boleto no texto do e-mail e nos PDFs anexados; guarda o PDF no Storage "boletos" e registra o boleto.
+//   enviar  (faturamento/admin, multipart: arquivo PDF, beneficiario?) → lê o código do PDF enviado na tela.
+//
+// O banco confere os dígitos e tira valor e vencimento do próprio código (interno.boleto_decodificar). Aqui só se
+// procuram "candidatos" (sequências de 44, 47 ou 48 números) no texto.
+// Publicada com verify_jwt = false: o agendador usa a chave do extrator e a tela confere o login aqui dentro.
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
+import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
+const LIMITE_PDF = 5 * 1024 * 1024;
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+interface Anexo { nome: string; tipo: string; tamanho: number; parte: string; caminho?: string }
+
+function resposta(corpo: unknown, status = 200) {
+  return new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}
+
+// ---------- procurar códigos no texto ----------
+export function candidatos(texto: string): string[] {
+  const t = texto.replace(/ /g, " ");
+  const achados = new Set<string>();
+  const padroes = [
+    // linha digitável de boleto bancário: 00000.00000 00000.000000 00000.000000 0 00000000000000
+    /\d{5}[.\s]?\d{5}\s*\d{5}[.\s]?\d{6}\s*\d{5}[.\s]?\d{6}\s*\d\s*\d{14}/g,
+    // conta de consumo / tributo: 4 blocos de 11 + dígito
+    /8\d{10}[-\s]?\d\s*\d{11}[-\s]?\d\s*\d{11}[-\s]?\d\s*\d{11}[-\s]?\d/g,
+    // números colados (44 = código de barras, 47/48 = linha)
+    /(?<!\d)(\d{44}|\d{47}|\d{48})(?!\d)/g,
+  ];
+  for (const p of padroes) for (const m of t.matchAll(p)) achados.add(m[0].replace(/\D/g, ""));
+  // boleto bancário sempre tem moeda "9" (real) na 4ª posição — isso também descarta a chave de 44 números da NF-e
+  return [...achados].filter((d) => (d[0] === "8" ? [44, 48].includes(d.length) : [44, 47].includes(d.length) && d[3] === "9"));
+}
+
+async function textoDoPdf(bytes: Uint8Array): Promise<string> {
+  const pdf = await getDocumentProxy(new Uint8Array(bytes));
+  const { text } = await extractText(pdf, { mergePages: true });
+  return Array.isArray(text) ? text.join("\n") : String(text ?? "");
+}
+
+const semHtml = (h: string) => h.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+const nomeDe = (de: string | null) => (de ?? "").replace(/<[^>]*>/g, "").replace(/"/g, "").trim() || null;
+
+// ---------- Google (mesma conta do e-mail da clínica; o segredo fica no banco) ----------
+let tokenCache: { token: string; ate: number } | null = null;
+async function tokenGoogle(db: SupabaseClient): Promise<string> {
+  if (tokenCache && tokenCache.ate > Date.now() + 60_000) return tokenCache.token;
+  const { data: g, error } = await db.rpc("email_google_ler");
+  if (error) throw new Error(error.message);
+  if (!g?.refresh_token || !g?.client_id || !g?.client_secret) throw new Error("A conta do Google ainda não foi conectada.");
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: g.client_id, client_secret: g.client_secret, refresh_token: g.refresh_token, grant_type: "refresh_token" }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error(`Google: ${j.error_description ?? j.error ?? r.status}`);
+  tokenCache = { token: j.access_token, ate: Date.now() + (j.expires_in ?? 3600) * 1000 };
+  return j.access_token;
+}
+async function gmail(token: string, caminho: string): Promise<Json> {
+  const r = await fetch(`${GMAIL}${caminho}`, { headers: { Authorization: `Bearer ${token}` } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error?.message ?? `Gmail respondeu ${r.status}`);
+  return j;
+}
+function b64url(s: string): Uint8Array {
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+  return out;
+}
+async function baixarAnexo(db: SupabaseClient, gmailId: string, a: Anexo): Promise<Uint8Array | null> {
+  if (a.caminho) {
+    const { data } = await db.storage.from("email-anexos").download(a.caminho);
+    if (data) return new Uint8Array(await data.arrayBuffer());
+  }
+  const token = await tokenGoogle(db);
+  const m = await gmail(token, `/messages/${gmailId}?format=full`);
+  let achada: Json = null;
+  const andar = (p: Json) => { if (!p || achada) return; if (p.partId === a.parte) achada = p; for (const f of p.parts ?? []) andar(f); };
+  andar(m.payload);
+  if (!achada) return null;
+  if (achada.body?.data) return b64url(achada.body.data);
+  const j = await gmail(token, `/messages/${gmailId}/attachments/${achada.body.attachmentId}`);
+  return b64url(j.data);
+}
+
+async function registrar(db: SupabaseClient, codigos: string[], extra: Record<string, unknown>): Promise<string[]> {
+  const ids: string[] = [];
+  for (const codigo of codigos) {
+    const { data, error } = await db.rpc("boleto_registrar", { p: { codigo, ...extra } });
+    if (error) throw new Error(error.message);
+    if (data) ids.push(data as string);
+  }
+  return ids;
+}
+
+// ---------- e-mails da caixa Financeiro ----------
+async function lerEmails(db: SupabaseClient) {
+  const { data: msgs, error } = await db.rpc("boletos_emails_pendentes", { p_limite: 8 });
+  if (error) throw new Error(error.message);
+  let achados = 0;
+  for (const m of (msgs ?? []) as Json[]) {
+    let n = 0; let erro: string | null = null;
+    try {
+      const beneficiario = nomeDe(m.de);
+      // 1) no próprio texto do e-mail
+      const corpo = `${m.texto ?? ""}\n${m.html ? semHtml(m.html) : ""}`;
+      n += (await registrar(db, candidatos(corpo), { origem: "email", mensagem_id: m.id, beneficiario })).length;
+      // 2) nos PDFs anexados
+      const anexos = ((m.anexos ?? []) as Anexo[]).filter((a) => /pdf/i.test(a.tipo) || /\.pdf$/i.test(a.nome)).slice(0, 4);
+      for (const a of anexos) {
+        if (a.tamanho > LIMITE_PDF) continue;
+        const bytes = await baixarAnexo(db, m.gmail_id, a);
+        if (!bytes) continue;
+        let texto = "";
+        try { texto = await textoDoPdf(bytes); } catch { continue; } // PDF com senha ou só imagem
+        const cods = candidatos(texto);
+        if (!cods.length) continue;
+        const caminho = `email/${m.id}/${a.parte || "1"}.pdf`;
+        await db.storage.from("boletos").upload(caminho, bytes, { contentType: "application/pdf", upsert: true });
+        n += (await registrar(db, cods, { origem: "email", mensagem_id: m.id, beneficiario, arquivo: caminho })).length;
+      }
+    } catch (e) {
+      erro = (e as Error).message.slice(0, 500);
+    }
+    await db.rpc("boletos_email_lido", { p_mensagem: m.id, p_achados: n, p_erro: erro });
+    achados += n;
+  }
+  return { emails: (msgs ?? []).length, boletos: achados };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return resposta({ erro: "Método não permitido" }, 405);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+
+  // ---- agendador ----
+  const chave = req.headers.get("x-extrator-chave");
+  if (chave) {
+    const { data: ok } = await db.rpc("whatsapp_extrator_chave_ok", { p_chave: chave });
+    if (!ok) return resposta({ erro: "Chave inválida" }, 401);
+    try { return resposta(await lerEmails(db)); } catch (e) { return resposta({ erro: (e as Error).message }, 500); }
+  }
+
+  // ---- pessoa do faturamento/administração ----
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const comoEu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${jwt}` } },
+  });
+  const { data: pode } = await comoEu.rpc("boletos_pode");
+  if (!pode) return resposta({ erro: "Só o faturamento e a administração cadastram boletos." }, 403);
+  const { data: u } = await db.auth.getUser(jwt);
+  const { data: prof } = await db.from("profissionais").select("id").eq("email", (u?.user?.email ?? "").toLowerCase()).maybeSingle();
+
+  const form = await req.formData().catch(() => null);
+  const arq = form?.get("arquivo");
+  if (!(arq instanceof File)) return resposta({ erro: "Escolha o PDF do boleto." }, 400);
+  if (arq.size > LIMITE_PDF) return resposta({ erro: "O arquivo passa de 5 MB." }, 400);
+  const bytes = new Uint8Array(await arq.arrayBuffer());
+  let texto = "";
+  try { texto = await textoDoPdf(bytes); } catch {
+    return resposta({ erro: "Não consegui abrir este PDF (pode estar com senha ou ser só uma foto). Cole a linha digitável." }, 400);
+  }
+  const cods = candidatos(texto);
+  if (!cods.length) return resposta({ erro: "Não achei o código do boleto neste PDF. Cole a linha digitável (os números em cima do código de barras)." }, 400);
+  const caminho = `manual/${crypto.randomUUID()}.pdf`;
+  const { error: eUp } = await db.storage.from("boletos").upload(caminho, bytes, { contentType: "application/pdf" });
+  if (eUp) return resposta({ erro: eUp.message }, 500);
+  const ids = await registrar(db, cods, {
+    origem: "manual", arquivo: caminho, criado_por: prof?.id ?? null,
+    beneficiario: String(form?.get("beneficiario") ?? "").trim() || null,
+    vencimento: String(form?.get("vencimento") ?? "") || null,
+  });
+  if (!ids.length) return resposta({ erro: "O código encontrado no PDF não confere (dígito errado). Cole a linha digitável." }, 400);
+  return resposta({ ok: true, ids });
+});
