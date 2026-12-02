@@ -83,7 +83,7 @@ export default function Estoque() {
       </div>
       {baixo.length > 0 && <Aviso tipo="alerta">Abaixo do mínimo: {baixo.map((b) => `${b.nome} (${b.total}/${b.minimo})`).join(" · ")}</Aviso>}
       <div className="abas">
-        {([["saldos", "Saldos por lote"], ["itens", "Itens cadastrados"], ["movimentos", "Movimentos"], ...(importa ? [["notas", "Notas de fornecedor · boletos"]] : [])] as [typeof aba, string][]).map(([k, r]) => (
+        {([["saldos", "Saldos por lote"], ["itens", "Itens cadastrados"], ["movimentos", "Movimentos"], ...(importa ? [["notas", "Notas de fornecedor"]] : [])] as [typeof aba, string][]).map(([k, r]) => (
           <button key={k} className={aba === k ? "ativa" : ""} onClick={() => setAba(k)}>{r}</button>
         ))}
       </div>
