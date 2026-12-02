@@ -27,6 +27,8 @@ function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 const r2 = (n: number) => Math.round(n * 100) / 100;
+// imposto cortado no centavo, como o portal nacional (0301): 5.330 × 0,65% = 34,645 → 34,64. Conta em centavos inteiros.
+const corta = (v: number, pct: number) => Math.floor(Math.round(v * 100) * Math.round(pct * 100) / 10000) / 100;
 
 interface Config { token_producao: string | null; token_homologacao: string | null; ambiente: string; dps_extra?: Record<string, unknown>;
   serie_nfe?: number; nfe_impostos?: Record<string, Json> }
@@ -55,7 +57,7 @@ function agoraSP(): string {
 function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   const doc = String(n.tomador_documento);
   const v = Number(n.valor);
-  const federais = r2(v * (CLINICA.pis + CLINICA.cofins) / 100);
+  const federais = r2(corta(v, CLINICA.pis) + corta(v, CLINICA.cofins));
   const dps: Json = {
     data_emissao: agoraSP(),
     data_competencia: n._competencia ?? hojeSP(), // substituição: a mesma competência da nota original (regra E0059)
@@ -79,8 +81,8 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
     base_calculo_pis_cofins: v,
     aliquota_pis: CLINICA.pis,
     aliquota_cofins: CLINICA.cofins,
-    valor_pis: r2(v * CLINICA.pis / 100),
-    valor_cofins: r2(v * CLINICA.cofins / 100),
+    valor_pis: corta(v, CLINICA.pis),
+    valor_cofins: corta(v, CLINICA.cofins),
     tipo_retencao_pis_cofins: n.retem_federais ? 3 : 0, // 3 = PIS/COFINS/CSLL retidos
     // Reforma tributária (IBS/CBS — layout novo da NFS-e nacional)
     finalidade_emissao: 0, // NFS-e regular
@@ -93,7 +95,7 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
     percentual_total_tributos_federais: r2(CLINICA.pis + CLINICA.cofins),
     percentual_total_tributos_estaduais: 0,
     percentual_total_tributos_municipais: 3,
-    informacoes_complementares: `Totais aproximados dos tributos (Lei 12.741/2012): Federais R$ ${federais.toFixed(2)} (${(CLINICA.pis + CLINICA.cofins).toFixed(2)}%); Municipais R$ ${r2(v * 0.03).toFixed(2)} (3,00%).`,
+    informacoes_complementares: `Totais aproximados dos tributos (Lei 12.741/2012): Federais R$ ${federais.toFixed(2)} (${(CLINICA.pis + CLINICA.cofins).toFixed(2)}%); Municipais R$ ${corta(v, 3).toFixed(2)} (3,00%).`,
   };
   if (doc.length === 14) dps.cnpj_tomador = doc; else dps.cpf_tomador = doc;
   if (n.tomador_email) dps.email_tomador = String(n.tomador_email).slice(0, 80);
