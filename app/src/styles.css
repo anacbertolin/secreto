@@ -662,3 +662,5 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 }
 .ct-tag.colega { background: var(--azul-claro); color: var(--azul); }
 .ct-secao-clicavel { cursor: pointer; user-select: none; }
+.escala-grade td.lic { background: #ede9fe; color: #5b21b6; }
+@media print { .escala-grade td.lic { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

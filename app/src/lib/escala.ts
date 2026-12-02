@@ -10,7 +10,7 @@
  */
 
 export type Papel = "coordenadora" | "rodizio" | "fixo";
-export type TipoDia = "trabalho" | "folga" | "feriado";
+export type TipoDia = "trabalho" | "folga" | "feriado" | "licenca";
 
 export interface SetorEscala {
   id: string;
@@ -39,6 +39,15 @@ export interface MembroEscala {
   papel: Papel;
   ordem: number;
   nome: string;
+  /** Licença/afastamento (migração 0272): no período fica "Licença" e sai do rodízio e dos turnos */
+  licenca_inicio?: string | null;
+  licenca_fim?: string | null;
+  licenca_motivo?: string | null;
+}
+
+/** A pessoa está de licença nesse dia? */
+export function emLicenca(m: Pick<MembroEscala, "licenca_inicio" | "licenca_fim">, data: string): boolean {
+  return !!m.licenca_inicio && data >= m.licenca_inicio && (!m.licenca_fim || data <= m.licenca_fim);
 }
 
 export interface DiaEscala {
@@ -139,9 +148,12 @@ export function gerarEscala(setor: SetorEscala, membros: MembroEscala[], mes: st
   for (const data of diasDoMes(mes)) {
     const ds = diaSemana(data);
     const w = numeroSemana(data);
-    const sab = sabadoDaSemana(setor, rodizio, w);
+    // quem está de licença no sábado da semana sai do rodízio daquela semana
+    const sabadoIso = paraIso(new Date(paraData(segundaDaSemana(data)).getTime() + 5 * DIA_MS));
+    const sab = sabadoDaSemana(setor, rodizio.filter((m) => !emLicenca(m, sabadoIso)), w);
     const dia: DiaEscala[] = todos.map((m) => {
       const base = { profissional_id: m.profissional_id, data };
+      if (emLicenca(m, data)) return { ...base, tipo: "licenca", inicio: null, fim: null };
       if (feriados.has(data)) return { ...base, tipo: "feriado", inicio: null, fim: null };
       if (ds === 7) return { ...base, tipo: "folga", inicio: null, fim: null };
       const noRodizio = m.papel === "rodizio" && setor.trabalha_sabado;
@@ -157,9 +169,10 @@ export function gerarEscala(setor: SetorEscala, membros: MembroEscala[], mes: st
     // segundo turno (segunda a sexta)
     if (turno2.length && ds <= 5 && !feriados.has(data)) {
       const k = setor.turno2_min;
-      const m = turno2.length;
-      const ini = mod(w * k, m);
-      const ordemRodizio = Array.from({ length: m }, (_, i) => turno2[(ini + i) % m].profissional_id);
+      const pool = turno2.filter((x) => !emLicenca(x, data));
+      const m = pool.length;
+      const ini = m ? mod(w * k, m) : 0;
+      const ordemRodizio = Array.from({ length: m }, (_, i) => pool[(ini + i) % m].profissional_id);
       const daSemana = new Set(ordemRodizio.slice(0, k));
       const presentes = new Set(dia.filter((d) => d.tipo === "trabalho").map((d) => d.profissional_id));
       const escolhidos = ordemRodizio.filter((id) => daSemana.has(id) && presentes.has(id));
@@ -219,7 +232,7 @@ export function conferirEscala(
     if (horas > lim + 1e-6)
       avisos.push({ data: segunda, texto: `${nome.get(pid) ?? "?"}: ${horas.toLocaleString("pt-BR")} h na semana de ${fmtCurta(segunda)} (limite ${lim} h).` });
     const inteira = Array.from({ length: 7 }, (_, i) => paraIso(new Date(paraData(segunda).getTime() + i * DIA_MS))).every((x) => meses.has(x));
-    if (inteira) {
+    if (inteira && !lista.some((d) => d.tipo === "licenca")) {
       const descansos = lista.filter((d) => d.tipo !== "trabalho").length;
       if (descansos < 2)
         avisos.push({ data: segunda, texto: `${nome.get(pid) ?? "?"}: só ${descansos} dia(s) de descanso na semana de ${fmtCurta(segunda)} (5x2 pede 2).` });
@@ -233,5 +246,6 @@ export function rotuloDia(d: DiaEscala | undefined): string {
   if (!d) return "";
   if (d.tipo === "folga") return "F";
   if (d.tipo === "feriado") return "Fer";
+  if (d.tipo === "licenca") return "Lic";
   return `${Number(hh(d.inicio).slice(0, 2))}–${Number(hh(d.fim).slice(0, 2))}`;
 }

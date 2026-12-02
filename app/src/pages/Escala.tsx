@@ -4,7 +4,7 @@ import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Campo, Etiqueta, Modal } from "../components/ui";
 import { fmtDataHora } from "../lib/util";
 import {
-  conferirEscala, diaSemana, diasDoMes, gerarEscala, horasDoDia, rotuloDia, NOMES_DIA, SIGLA_DIA, PAPEL,
+  conferirEscala, diaSemana, emLicenca, diasDoMes, gerarEscala, horasDoDia, rotuloDia, NOMES_DIA, SIGLA_DIA, PAPEL,
   type AvisoEscala, type DiaEscala, type MembroEscala, type Papel, type RegrasEscala, type SetorEscala, type TipoDia,
 } from "../lib/escala";
 
@@ -43,7 +43,7 @@ const primeiroNome = (n: string) => n.split(" ").slice(0, 2).join(" ");
 async function carregarBase() {
   const [setores, membros, feriados, regras] = await Promise.all([
     supabase.from("escala_setores").select("*").order("ordem"),
-    supabase.from("escala_membros").select("id, setor_id, profissional_id, papel, ordem, profissionais(nome)").order("ordem"),
+    supabase.from("escala_membros").select("id, setor_id, profissional_id, papel, ordem, licenca_inicio, licenca_fim, licenca_motivo, profissionais(nome)").order("ordem"),
     supabase.from("feriados").select("*").order("data"),
     supabase.from("escala_regras").select("*").maybeSingle(),
   ]);
@@ -124,7 +124,7 @@ function MinhaEscala() {
                 <tr key={d.data} style={d.tipo !== "trabalho" ? { background: "#f5f7f9" } : undefined}>
                   <td>{d.data.slice(8, 10)}/{d.data.slice(5, 7)} · {NOMES_DIA[diaSemana(d.data)]}</td>
                   <td>
-                    {d.tipo === "trabalho" ? "Trabalho" : d.tipo === "feriado" ? <Etiqueta cor="azul">Feriado{nomeFeriado(d.data) ? ` · ${nomeFeriado(d.data)}` : ""}</Etiqueta>
+                    {d.tipo === "trabalho" ? "Trabalho" : d.tipo === "licenca" ? <Etiqueta cor="roxo">Licença</Etiqueta> : d.tipo === "feriado" ? <Etiqueta cor="azul">Feriado{nomeFeriado(d.data) ? ` · ${nomeFeriado(d.data)}` : ""}</Etiqueta>
                       : <Etiqueta cor="verde">Folga</Etiqueta>}
                   </td>
                   <td>{d.tipo === "trabalho" ? `${d.inicio?.slice(0, 5)} às ${d.fim?.slice(0, 5)}` : "—"}</td>
@@ -201,7 +201,7 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
       o.push({ v: `trabalho|${setor.inicio_semana.slice(0, 5)}|${setor.fim_semana.slice(0, 5)}`, r: `${setor.inicio_semana.slice(0, 5)}–${setor.fim_semana.slice(0, 5)}` });
       if (setor.turno2_inicio && setor.turno2_fim) o.push({ v: `trabalho|${setor.turno2_inicio.slice(0, 5)}|${setor.turno2_fim.slice(0, 5)}`, r: `${setor.turno2_inicio.slice(0, 5)}–${setor.turno2_fim.slice(0, 5)}` });
     }
-    o.push({ v: "folga", r: "Folga" }, { v: "feriado", r: "Feriado" });
+    o.push({ v: "folga", r: "Folga" }, { v: "feriado", r: "Feriado" }, { v: "licenca", r: "Licença" });
     const cur = valorDe(atualD);
     if (atualD && !o.some((x) => x.v === cur)) o.unshift({ v: cur, r: `${atualD.inicio}–${atualD.fim}` });
     return o;
@@ -297,10 +297,10 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
               <tbody>
                 {membros.map((m) => (
                   <tr key={m.profissional_id}>
-                    <td className="escala-nome">{primeiroNome(m.nome)}{m.papel === "coordenadora" && <span className="muted"> (coord.)</span>}</td>
+                    <td className="escala-nome">{primeiroNome(m.nome)}{m.papel === "coordenadora" && <span className="muted"> (coord.)</span>}{m.licenca_inicio && emLicenca(m, dias[dias.length - 1]) && <span className="muted"> (licença)</span>}</td>
                     {dias.map((d) => {
                       const c = celula(m.profissional_id, d);
-                      const cls = !c ? "" : c.tipo === "folga" ? "folga" : c.tipo === "feriado" ? "fer" : c.inicio !== setor.inicio_semana.slice(0, 5) && diaSemana(d) <= 5 ? "t2" : "";
+                      const cls = !c ? "" : c.tipo === "folga" ? "folga" : c.tipo === "feriado" ? "fer" : c.tipo === "licenca" ? "lic" : c.inicio !== setor.inicio_semana.slice(0, 5) && diaSemana(d) <= 5 ? "t2" : "";
                       return (
                         <td key={d} className={cls}>
                           {podeEditar ? (
@@ -325,7 +325,7 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
             </table>
           </div>
           <p className="muted" style={{ fontSize: "0.82rem" }}>
-            Legenda: “8–17” = trabalha das 8h às 17h (1 h de almoço) · “8–12” = sábado · F = folga · Fer = feriado (clínica fechada).
+            Legenda: “8–17” = trabalha das 8h às 17h (1 h de almoço) · “8–12” = sábado · F = folga · Fer = feriado (clínica fechada) · Lic = licença.
             {setor.turno2_inicio && <> Células destacadas: turno das {setor.turno2_inicio.slice(0, 5)} às {setor.turno2_fim?.slice(0, 5)}.</>}
           </p>
           <Horas setor={setor} membros={membros} grade={grade} />
@@ -458,7 +458,7 @@ function SetorForm(props: {
         })}>Salvar regras do setor</button>
       </div>
       <table className="tabela" style={{ marginTop: 12 }}>
-        <thead><tr><th>Pessoa</th><th>Papel</th><th>Ordem no rodízio</th><th /></tr></thead>
+        <thead><tr><th>Pessoa</th><th>Papel</th><th>Ordem no rodízio</th><th>Licença / afastamento</th><th /></tr></thead>
         <tbody>
           {ordenados.map((m) => (
             <tr key={m.id}>
@@ -469,6 +469,14 @@ function SetorForm(props: {
                 </select>
               </td>
               <td><input type="number" defaultValue={m.ordem} style={{ width: 70 }} onBlur={(e) => Number(e.target.value) !== m.ordem && props.aoMembro(m.id!, { ordem: Number(e.target.value) })} /></td>
+              <td>
+                <span className="linha" style={{ gap: 4, flexWrap: "nowrap" }}>
+                  <input type="date" title="Começa em" defaultValue={m.licenca_inicio ?? ""} onBlur={(e) => (e.target.value || null) !== (m.licenca_inicio ?? null) && props.aoMembro(m.id!, { licenca_inicio: e.target.value || null, ...(e.target.value ? {} : { licenca_fim: null }) })} />
+                  <span className="muted">até</span>
+                  <input type="date" title="Volta (vazio = sem data)" defaultValue={m.licenca_fim ?? ""} disabled={!m.licenca_inicio} onBlur={(e) => (e.target.value || null) !== (m.licenca_fim ?? null) && props.aoMembro(m.id!, { licenca_fim: e.target.value || null })} />
+                </span>
+                {m.licenca_inicio && <span className="muted" style={{ fontSize: "0.78rem" }}>{m.licenca_fim ? "" : "sem data de volta · "}apague a data de início quando voltar</span>}
+              </td>
               <td><button className="mini" onClick={() => props.aoTirar(m.id!)}>Tirar do setor</button></td>
             </tr>
           ))}
