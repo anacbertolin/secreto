@@ -127,7 +127,7 @@ function CaixaProtegido({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  const { session, eu, carregando, sair, pode, precisaCodigo } = useAuth();
+  const { session, eu, carregando, sair, pode, precisaCodigo, computador, verificarComputador } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
   const loc = useLocation();
   // Mensagens do WhatsApp não lidas: menu e título da aba, com som (só para quem responde: recepção e administração)
@@ -164,6 +164,25 @@ export default function App() {
   if (!session) return <Login />;
   if (precisaCodigo) return <VerificarCodigo />;
   if (session.user.user_metadata?.trocar_senha) return <TrocarSenha obrigatoria />;
+  if (computador !== "liberado")
+    return (
+      <div className="tela-login">
+        <div className="caixa-login">
+          <h2>🔒 Computador não liberado</h2>
+          {computador === "recusado" ? (
+            <p>A administração <b>não liberou</b> o uso do sistema neste computador.</p>
+          ) : (
+            <p>O sistema da clínica só pode ser usado em computadores liberados. Este computador ainda não está.
+              O pedido foi enviado à <b>administração</b>; assim que ela liberar, clique em “Verificar de novo”.</p>
+          )}
+          <p className="muted pequeno">Acesso: {loginExibicao(session.user.email)}</p>
+          <div className="linha" style={{ gap: 8 }}>
+            <button className="primario" onClick={() => void verificarComputador()}>Verificar de novo</button>
+            <button onClick={sair}>Sair</button>
+          </div>
+        </div>
+      </div>
+    );
   if (!eu)
     return (
       <div className="tela-login">

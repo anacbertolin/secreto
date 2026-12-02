@@ -1,6 +1,7 @@
 import { CampoSugestao } from "../components/CampoSugestao";
 import { useEffect, useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
+import { TravaAcesso } from "../components/TravaAcesso";
 import { useAuth, type Profissional } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Modal, Campo, Etiqueta } from "../components/ui";
 import { listaAgendas, nomeAgenda, listaLocais, nomePor, type Horario, type Bloqueio } from "../lib/dados";
@@ -18,6 +19,7 @@ export function Equipe() {
         <div><h1>Equipe</h1><p className="sub" style={{ margin: 0 }}>Quem usa o sistema e o que cada um pode fazer</p></div>
         <button className="primario" onClick={() => setEdit({ funcao: "recepcao", ativo: true })}>➕ Nova pessoa</button>
       </div>
+      <TravaAcesso />
       <Aviso tipo="info">
         <b>Recepção:</b> cadastro, agenda e convênios (não vê prontuário). <b>Enfermagem/Técnico:</b> pré-consulta, refração, exames e leitura do prontuário.
         <b> Médico:</b> tudo do prontuário, laudos e receitas. <b>Faturamento:</b> contas, guias, lotes e glosas (não vê prontuário). <b>Administração:</b> equipe e cadastros (não vê prontuário).
@@ -52,7 +54,7 @@ function TabelaEquipe({ lista, aoEditar, aoAcesso }: { lista: Profissional[]; ao
                 {!p.agenda_recurso && p.sem_acesso && <> <Etiqueta cor="cinza">sem login</Etiqueta></>}
                 {p.especialidade && <div className="muted pequeno">{p.especialidade}</div>}</td>
               <td>{p.usuario ? <>👤 {p.usuario}</> : p.email ?? <span className="muted">— (sem login)</span>}</td>
-              <td>{p.agenda_recurso ? <span className="muted">—</span> : FUNCOES[p.funcao]}{p.orientacao_cirurgica && <div><Etiqueta cor="azul">Orientação cirúrgica</Etiqueta></div>}{p.caixa_conferir && <div><Etiqueta cor="amarelo">Confere o caixa</Etiqueta></div>}{p.caixa_aprovar && <div><Etiqueta cor="verde">Aprova o caixa</Etiqueta></div>}{p.caixa_recebe_entrega && <div><Etiqueta cor="amarelo">Recebe dinheiro do caixa</Etiqueta></div>}{p.atende_pacientes && p.funcao !== "medico" && <div><Etiqueta cor="roxo">Atende pacientes</Etiqueta></div>}{p.atende_central === false && <div><Etiqueta cor="cinza">Só conversa interna</Etiqueta></div>}{p.exclui_faturamento && <div><Etiqueta cor="vermelho">Exclui faturamento</Etiqueta></div>}{p.acesso_gestao && <div><Etiqueta cor="verde">{p.funcao === "medico" ? "Sócio (gestão)" : "Recepção e faturamento"}</Etiqueta></div>}</td>
+              <td>{p.agenda_recurso ? <span className="muted">—</span> : FUNCOES[p.funcao]}{p.orientacao_cirurgica && <div><Etiqueta cor="azul">Orientação cirúrgica</Etiqueta></div>}{p.caixa_conferir && <div><Etiqueta cor="amarelo">Confere o caixa</Etiqueta></div>}{p.caixa_aprovar && <div><Etiqueta cor="verde">Aprova o caixa</Etiqueta></div>}{p.caixa_recebe_entrega && <div><Etiqueta cor="amarelo">Recebe dinheiro do caixa</Etiqueta></div>}{p.atende_pacientes && p.funcao !== "medico" && <div><Etiqueta cor="roxo">Atende pacientes</Etiqueta></div>}{p.acesso_externo && p.funcao !== "admin" && <div><Etiqueta cor="azul">Acessa de fora</Etiqueta></div>}{p.atende_central === false && <div><Etiqueta cor="cinza">Só conversa interna</Etiqueta></div>}{p.exclui_faturamento && <div><Etiqueta cor="vermelho">Exclui faturamento</Etiqueta></div>}{p.acesso_gestao && <div><Etiqueta cor="verde">{p.funcao === "medico" ? "Sócio (gestão)" : "Recepção e faturamento"}</Etiqueta></div>}</td>
               <td>{p.conselho && `${p.conselho} ${p.numero_conselho ?? ""}/${p.uf_conselho ?? ""}`}</td>
               <td style={{ textAlign: "right" }}>
                 <div className="linha" style={{ justifyContent: "flex-end" }}>
@@ -74,7 +76,7 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
     uf_conselho: p.uf_conselho ?? "", especialidade: p.especialidade ?? "", rqe: p.rqe ?? "", cbo: (p as { cbo?: string | null }).cbo ?? "", ativo: p.ativo ?? true,
     orientacao_cirurgica: p.orientacao_cirurgica ?? false,
     nome_whatsapp: (p as { nome_whatsapp?: string | null }).nome_whatsapp ?? "",
-    caixa_conferir: p.caixa_conferir ?? false, caixa_aprovar: p.caixa_aprovar ?? false, atende_pacientes: p.atende_pacientes ?? false, caixa_recebe_entrega: p.caixa_recebe_entrega ?? false, caixa_visao_completa: p.caixa_visao_completa ?? false, acesso_gestao: p.acesso_gestao ?? false, atende_central: p.atende_central ?? true, exclui_faturamento: p.exclui_faturamento ?? false,
+    caixa_conferir: p.caixa_conferir ?? false, caixa_aprovar: p.caixa_aprovar ?? false, atende_pacientes: p.atende_pacientes ?? false, caixa_recebe_entrega: p.caixa_recebe_entrega ?? false, caixa_visao_completa: p.caixa_visao_completa ?? false, acesso_gestao: p.acesso_gestao ?? false, acesso_externo: p.acesso_externo ?? false, atende_central: p.atende_central ?? true, exclui_faturamento: p.exclui_faturamento ?? false,
   });
   // Médicos e funcionários entram com usuário; a administração com e-mail (decisão da dona, 16/11)
   const [modo, setModo] = useState<"usuario" | "email">(p.usuario ? "usuario" : p.email ? "email" : p.funcao === "admin" ? "email" : "usuario");
@@ -217,6 +219,12 @@ function EditarProfissional({ p, aoFechar, aoSalvar }: { p: Partial<Profissional
           <label className="check inteiro">
             <input type="checkbox" checked={f.atende_central as boolean} onChange={(e) => setF({ ...f, atende_central: e.target.checked })} />
             <b>&nbsp;Atende pacientes por telefone e WhatsApp&nbsp;</b> (sem esta marcação, usa só a conversa interna da equipe)
+          </label>
+        )}
+        {f.funcao !== "admin" && (
+          <label className="check inteiro">
+            <input type="checkbox" checked={f.acesso_externo as boolean} onChange={(e) => setF({ ...f, acesso_externo: e.target.checked })} />
+            <b>&nbsp;Pode acessar de fora da clínica&nbsp;</b> (de casa, celular etc.; sem isso, só em computador liberado quando a trava estiver ligada)
           </label>
         )}
         {f.funcao !== "admin" && (

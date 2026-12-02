@@ -2590,3 +2590,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (mesma conta, mesmo pagamento), registrado como feito pela Ana Carolina. O dinheiro foi contado no fechamento de 01/12 (R$ 666).
 - 0299: `conta_particular_faturar` só fatura no caixa da recepção de HOJE; se o aberto for de outro dia, pede para fechar e abrir o de hoje.
 - Eveline: "Eveline (Campo Visual)" é coluna da agenda (agenda_recurso, não aparece no caixa); a do login é enfermagem (tecnóloga), sem nada de recepção.
+
+## 02/12/2026 — Acesso só da clínica (trava)
+- Migração 0300 (pedido da dona): `profissionais.acesso_externo` (admin, médicos e sócios marcados), `public.dispositivos` (hash do código do navegador, pendente/aprovado/recusado), `interno.rede_clinica` (IPs da clínica: computador que entra por eles é liberado sozinho), `interno.sessoes_liberadas` (sessão do Supabase liberada) e `interno.trava_acesso` (liga/desliga; nasce DESLIGADA). `interno.email_atual()` devolve vazio para sessão não liberada: todas as regras de acesso param. Funções `dispositivo_validar` (chamada no login), `trava_situacao/trava_ligar/rede_clinica_marcar/rede_clinica_remover/dispositivo_decidir` (admin).
+- Telas: painel "🔒 Acesso só da clínica" no topo da Equipe; marcação "Pode acessar de fora da clínica"; tela "Computador não liberado"; aviso no Início da administração com pedidos pendentes. Código do navegador em `app/src/lib/dispositivo.ts`.
+- Lacuna conhecida: funções Edge que usam a chave de serviço (WhatsApp, notas) conferem o cargo, não a trava; sem a tela liberada a pessoa não chega a usá-las.
