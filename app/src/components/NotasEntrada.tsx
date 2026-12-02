@@ -259,17 +259,25 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
   const notas = useCarregar(async () => ok(await supabase.from("notas_entrada")
     .select("id, chave, numero, emitida_em, emitente_nome, valor_total, autorizada, itens, duplicatas, importada_em, profissionais:importada_por(nome)")
     .order("emitida_em", { ascending: false }).limit(300)) as unknown as NotaSalva[], [props.versao]);
+  // 0277: boletos das notas que chegaram e ainda esperam a conferência dos produtos (aparecem logo, para não perder vencimento)
+  const pendentes = useCarregar(async () => ok(await supabase.from("notas_recebidas")
+    .select("chave, numero, emitente_nome, duplicatas").is("nota_entrada_id", null)
+    .in("situacao", ["conferir", "erro", "aguardando_xml"])) as { chave: string; numero: string | null; emitente_nome: string | null; duplicatas: Duplicata[] }[], [props.versao]);
 
-  async function marcar(n: NotaSalva, d: Duplicata, pago: boolean) {
+  async function marcar(n: NotaSalva & { pendente?: boolean }, d: Duplicata, pago: boolean) {
     setErro("");
-    const { error } = await supabase.rpc("nota_entrada_boleto", { p_nota: n.id, p_numero: d.numero, p_pago: pago });
+    const { error } = n.pendente
+      ? await supabase.rpc("nota_recebida_boleto", { p_chave: n.chave, p_numero: d.numero, p_pago: pago })
+      : await supabase.rpc("nota_entrada_boleto", { p_nota: n.id, p_numero: d.numero, p_pago: pago });
     if (error) return setErro(msgErro(error));
-    notas.recarregar();
+    notas.recarregar(); pendentes.recarregar();
   }
 
   const hoje = isoDia(new Date());
   const em7 = isoDia(somaDias(new Date(), 7));
-  const boletos = (notas.dados ?? []).flatMap((n) => n.duplicatas.map((d) => ({ n, d })))
+  const notasPend = (pendentes.dados ?? []).map((r) => ({ id: r.chave, chave: r.chave, numero: r.numero ?? "?", emitente_nome: r.emitente_nome ?? "Fornecedor",
+    duplicatas: r.duplicatas ?? [], pendente: true } as unknown as NotaSalva & { pendente?: boolean }));
+  const boletos = [...(notas.dados ?? []) as (NotaSalva & { pendente?: boolean })[], ...notasPend].flatMap((n) => n.duplicatas.map((d) => ({ n, d })))
     .filter(({ d }) => verPagos || !d.pago_em)
     .sort((a, b) => a.d.vencimento.localeCompare(b.d.vencimento));
   const aPagar = boletos.filter(({ d }) => !d.pago_em).reduce((s, { d }) => s + Number(d.valor), 0);
@@ -277,7 +285,7 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
   if (notas.carregando && !notas.dados) return <Carregando />;
   return (
     <div>
-      <PainelFocus versao={props.versao} aoMudar={() => { notas.recarregar(); props.aoMudar?.(); }} />
+      <PainelFocus versao={props.versao} aoMudar={() => { notas.recarregar(); pendentes.recarregar(); props.aoMudar?.(); }} />
       <Aviso>{erro || notas.erro}</Aviso>
       <div className="painel rolagem">
         <div className="linha" style={{ justifyContent: "space-between", marginBottom: 8 }}>
@@ -294,7 +302,8 @@ export function NotasFornecedor(props: { versao: number; aoMudar?: () => void })
                     {!d.pago_em && d.vencimento < hoje && <Etiqueta cor="vermelho">vencido</Etiqueta>}
                     {!d.pago_em && d.vencimento >= hoje && d.vencimento <= em7 && <Etiqueta cor="amarelo">vence esta semana</Etiqueta>}
                     {d.pago_em && <Etiqueta cor="verde">pago {fmtData(d.pago_em)}</Etiqueta>}</td>
-                  <td>{n.emitente_nome}<div className="muted pequeno">nota {n.numero} · parcela {d.numero}</div></td>
+                  <td>{n.emitente_nome}<div className="muted pequeno">nota {n.numero} · parcela {d.numero}</div>
+                    {n.pendente && <Etiqueta cor="amarelo">nota ainda não conferida no estoque</Etiqueta>}</td>
                   <td style={{ textAlign: "right" }}><b>{fmtMoeda(d.valor)}</b></td>
                   <td style={{ textAlign: "right" }}>{paga && (d.pago_em
                     ? <button className="mini" onClick={() => marcar(n, d, false)}>Desfazer</button>

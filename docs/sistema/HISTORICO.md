@@ -2346,3 +2346,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Guia Rosa. Mostra só os pacientes daquele jeito, com quantidade e total (igual ao quadro da forma), destaca a parte do pagamento
   daquela forma e, no PIX, o nome de quem pagou. Imprimir sai com o filtro. Só tela. Aviso de novidade para recepção/conferentes.
 - 01/12: conversa interna aceita print/arquivo (migração 0276: colunas `arquivo_*` em `interno_mensagens`, bucket privado `interno`, só participantes leem/enviam). Ctrl+V/arrastar/📎 no WhatsApp e na conversa interna (`app/src/lib/colar.ts`).
+
+## 02/12/2026 — Boletos de fornecedor aparecem antes da conferência (migração 0277)
+- Pedido da dona: os boletos que vêm na nota do fornecedor aparecem em **Estoque → Notas de fornecedor · boletos** assim que a
+  nota chega pelo Focus, mesmo que ela ainda espere a conferência dos produtos novos (etiqueta amarela "nota ainda não conferida").
+- `notas_recebidas.numero/duplicatas` (gatilho lê o XML); `nota_recebida_boleto` marca pago antes da conferência; ao entrar no
+  estoque, o "pago" passa para `notas_entrada` (gatilho `notas_entrada_pagos`).
+- A NF-e só traz valor e vencimento das parcelas, NUNCA o código de barras. O código vem pelo boleto (e-mail do fornecedor) ou
+  pelo DDA do banco da clínica.
