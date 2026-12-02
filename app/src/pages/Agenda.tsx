@@ -159,6 +159,8 @@ export default function Agenda() {
     setOcupado(false);
     if (error) return setAviso({ tipo: "erro", texto: msgErro(error) });
     setAviso({ tipo: "ok", texto: textoOk });
+    // deu chegada → abre o cadastro do paciente para conferir/completar (pedido da dona, 02/12/2026)
+    if (campos.status === "chegou") setCadastro(sel);
     recarregar();
   }
   const consultaParticular = (a: Agendamento) => !a.convenio_id && a.tipo === "consulta";
@@ -524,13 +526,19 @@ export default function Agenda() {
           locais={base.dados.locais}
           modoInicial={modoAbrir}
           aoFechar={() => { setAberto(null); doDia.recarregar(); }}
-          aoAlterar={() => { setAberto(null); recarregar(); }}
+          aoAlterar={(campos) => {
+            const a = aberto;
+            setAberto(null);
+            recarregar();
+            if (campos?.status === "chegou") setCadastro(a); // chegada → abre o cadastro
+          }}
         />
       )}
       {cadastro && (
         <Modal largo titulo={`Cadastro — ${nomeExibicao(cadastro.pacientes!)}`} aoFechar={() => setCadastro(null)}>
           <div className="linha pequeno muted" style={{ marginBottom: 8 }}>
-            Pront. {cadastro.pacientes!.numero_prontuario} · na agenda às {fmtHora(cadastro.inicio)} ({STATUS_AGENDA[cadastro.status]?.rotulo})
+            Pront. {cadastro.pacientes!.numero_prontuario} · na agenda às {fmtHora(cadastro.inicio)} ({STATUS_AGENDA[(doDia.dados?.ags.find((x) => x.id === cadastro.id) ?? cadastro).status]?.rotulo})
+            {(doDia.dados?.ags.find((x) => x.id === cadastro.id) ?? cadastro).status === "chegou" && <b style={{ color: "var(--sucesso)" }}>✓ Chegada registrada: confira o cadastro</b>}
             <button type="button" className="mini" onClick={() => { const a = cadastro; setCadastro(null); abrir(a); }}>Abrir o agendamento</button>
             <Link to={`/pacientes/${cadastro.paciente_id}`}>Ficha completa →</Link>
           </div>

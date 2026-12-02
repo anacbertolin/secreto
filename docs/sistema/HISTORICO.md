@@ -2553,3 +2553,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Agenda (grade e lista): dois cliques → cadastro. O agendamento abre pelo botão "Abrir agendamento…" da barra
   rápida, pelo botão do quadro de resumo ou pelo link "Abrir o agendamento" dentro da janela do cadastro.
   Barra rápida ganhou "👤 Cadastro". Sem mudança de banco.
+
+## 02/12/2026 — Agenda: ao dar chegada, o cadastro abre sozinho
+- Pedido da dona: dar chegada no paciente abre direto a janela do cadastro (para conferir CPF, carteirinha etc.).
+  Os dois cliques continuam abrindo o cadastro em qualquer status.
+- Vale para todas as formas de dar chegada na Agenda: botão 🛎️ Chegada, "Status… → Na espera" e a janela do
+  agendamento (inclusive consulta particular, depois de escolher cartão ou Pix). `DetalheAgendamento.aoAlterar`
+  agora recebe os campos gravados. A janela mostra "✓ Chegada registrada: confira o cadastro". A Recepção não mudou.
