@@ -8,6 +8,23 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_administrativo", // 02/12/2026, pedido da dona
+    para: (eu) => !!eu?.caixa_visao_completa,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: “💼 Caixa do administrativo”</b> (no menu). O dinheiro em espécie dos caixas da recepção e da Orientação
+      entra lá <b>sozinho quando o caixa é aprovado</b>. Os pagamentos feitos com esse dinheiro (segurança, estacionamento, médicos…) e os
+      depósitos no banco são lançados <b>lá</b>, não mais no caixa da recepção. Na primeira vez, informe quanto dinheiro está guardado agora.
+    </>,
+  },
+  {
+    id: "novidade_caixa_rodape", // 02/12/2026, pedido da recepção
+    para: (eu) => eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade no caixa, {nome}:</b> agora tem uma <b>barra azul no rodapé</b> da tela do caixa mostrando quanto já entrou em
+      Dinheiro, PIX, Débito, Crédito, o total do dia e quanto deve ter na gaveta. Não precisa mais abrir “Fechar o caixa” só para ver.
+    </>,
+  },
+  {
     id: "novidade_caixa_simplificado", // 02/12/2026, pedido da dona: caixa mais simples, cada um vê só a sua parte
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_visao_completa,
     texto: (nome) => <>

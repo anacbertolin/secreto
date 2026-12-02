@@ -2460,3 +2460,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Ação de diagnóstico `planilha` (x-extrator-chave + mensagem_id) mostra o texto da planilha e o que o leitor entendeu.
 - Aluguel de novembro/2026 lançado: R$ 26.561,60, vence 15/12/2026, Santander ag. 3957 c/c 13003902-8 (Doher e Feital, CNPJ
   15.213.452/0001-29). A locadora pede o comprovante por e-mail.
+
+### 02/12 — 💼 Caixa do Administrativo ("cofre do Luciano") (migração 0291, pedido da dona)
+- Tabela `adm_caixa_movimentos` (saldo_inicial, entrada_caixa, pagamento, deposito) + tela `/caixa-administrativo` (menu e botão no Caixa),
+  para a visão completa (Luciano, Soraline, Andrea — "por enquanto" — e administração). Comprovantes no bucket privado `adm-comprovantes`.
+- **Entrada automática só quando o caixa (recepção ou orientação) é APROVADO** (gatilho em `caixas`), só dinheiro em espécie:
+  contado (conferência ou fechamento) − fundo de troco que ficou na gaveta + entregas do dia. O fundo não entra (volta à Soraline à noite e
+  à recepção de manhã). Reabrir caixa aprovado cancela a entrada até aprovar de novo. Caixas de antes de 02/12 não geram entrada.
+- **Não deixa pagar mais que o saldo** (dona: o Luciano aprova primeiro e depois paga). Tela mostra "a entrar quando aprovar".
+- **Saldo inicial**: o Luciano informa quanto tem guardado AGORA; o sistema desconta os movimentos já registrados.
+- **Trava nos caixas**: saída (despesa/entrega) não pode passar do dinheiro na gaveta.
+- 02/12: Segurança Leitão 6.777, Estacionamento 1.200 e Dra. Gisele 4.176 cancelados no caixa da recepção e registrados como pagamentos
+  no Caixa do Administrativo. Barra azul de prévia (Dinheiro/PIX/Débito/Crédito/Total/Na gaveta) no rodapé do caixa aberto e confirmação
+  mais clara ao fechar. Avisos de novidade. Teste no banco (desfeito): entrada = 400 − 200 + 300 = 500 ✔; trava e saldo ✔.
