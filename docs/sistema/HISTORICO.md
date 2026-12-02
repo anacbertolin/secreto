@@ -2537,3 +2537,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   muda (quem folga, quem faz 9h–18h, quem trabalha no sábado), com cor por pessoa; opção "mostrar todos com o horário"; clicar no dia abre
   o ajuste. Componente `app/src/components/EscalaCalendario.tsx`. Impressão da tabela corrigida (antes cortava os últimos dias; agora cabe
   no A4 deitado) e Minha escala ganhou botão Imprimir.
+
+## 02/12/2026 — Login a cada abertura do navegador
+- Pedido da dona: em computador compartilhado, quem abria o sistema (ou o link de outra pessoa) entrava na conta de quem usou antes. `auth.tsx`: a conta só continua aberta enquanto houver uma janela do sistema aberta (marca na sessionStorage + BroadcastChannel entre abas: F5, atualização automática e abas novas seguem logadas); fechou tudo, pede usuário e senha. Link `?u=` de outra pessoa sai da conta aberta. Senha guardada pelo navegador é do computador (Chrome), não do sistema.
