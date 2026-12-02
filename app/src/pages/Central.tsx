@@ -57,6 +57,10 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
   const [busca, setBusca] = useState("");
   const [soNaoRespondidos, setSoNaoRespondidos] = useState(false);
   const [diaHistorico, setDiaHistorico] = useState(isoDia(new Date()));
+  // "Conversas do dia" (como no Talklogos, pedido da dona 02/12): todas as conversas do dia, de todas as atendentes
+  const [diaConversas, setDiaConversas] = useState(isoDia(new Date()));
+  const [filtroDia, setFiltroDia] = useState<"todas" | "colegas" | "fila" | "encerradas">("todas");
+  const [verDia, setVerDia] = useState(true);
   const [agendar, setAgendar] = useState<Conversa | null>(null);
   const [nova, setNova] = useState(false);
   // Ferramentas abertas dentro da própria tela (pedido da dona, 24/11: antes o botão saía da tela)
@@ -81,6 +85,12 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
     }
     return ok(await q.order("ultima_mensagem_em", { ascending: false }).limit(buscaTodos ? 3000 : 300)) as Conversa[];
   }, [setor, visao, diaHistorico, buscaTodos]);
+  const doDia = useCarregar(async () => {
+    const ini = new Date(diaConversas + "T00:00:00"), fim = new Date(ini.getTime() + 86400000);
+    return ok(await supabase.from("whatsapp_conversas").select(SELECT_CONVERSA).eq("setor", setor)
+      .gte("ultima_mensagem_em", ini.toISOString()).lt("ultima_mensagem_em", fim.toISOString())
+      .order("ultima_mensagem_em", { ascending: false }).limit(500)) as Conversa[];
+  }, [setor, diaConversas]);
   const equipe = useCarregar(async () => {
     const [p, st] = await Promise.all([
       supabase.from("profissionais").select("id, nome, funcao, orientacao_cirurgica").eq("ativo", true).not("agenda_recurso", "is", true).not("sem_acesso", "is", true).order("nome"),
@@ -132,7 +142,7 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
     let espera: number | undefined;
     const agendarRecarga = () => {
       window.clearTimeout(espera);
-      espera = window.setTimeout(() => { lista.recarregar(); encerradas.recarregar(); }, 300);
+      espera = window.setTimeout(() => { lista.recarregar(); encerradas.recarregar(); doDia.recarregar(); }, 300);
     };
     const canal = supabase.channel("central-conversas-" + setor)
       .on("postgres_changes", { event: "*", schema: "public", table: "whatsapp_conversas" }, agendarRecarga)
@@ -154,10 +164,14 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
   const minhasVisiveis = filtra(minhas).filter((c) => !soNaoRespondidos || naoRespondida(c));
   const filaVisivel = filtra(fila);
   const historico = filtra(encerradas.dados ?? []);
+  const situacaoDia = (c: Conversa) => c.arquivada ? "encerradas" : c.responsavel_id ? (c.responsavel_id === eu?.id ? "minha" : "colegas") : c.fila_desde ? "fila" : "sem";
+  const doDiaTodas = doDia.dados ?? [];
+  const doDiaVisivel = filtra(doDiaTodas).filter((c) => filtroDia === "todas" || situacaoDia(c) === filtroDia);
 
   // Começo da última mensagem de cada conversa visível (como no cartão do Talklogos)
-  const ids = useMemo(() => [...filaVisivel, ...(consulta ? comEquipeVisivel : minhasVisiveis), ...historico].map((c) => c.id).slice(0, 80).join(","),
-    [filaVisivel, minhasVisiveis, comEquipeVisivel, historico, consulta]);
+  const ids = useMemo(() => [...filaVisivel, ...(consulta ? comEquipeVisivel : minhasVisiveis), ...historico, ...(verDia ? doDiaVisivel : [])]
+    .map((c) => c.id).filter((x, i, a) => a.indexOf(x) === i).slice(0, 120).join(","),
+    [filaVisivel, minhasVisiveis, comEquipeVisivel, historico, consulta, verDia, doDiaVisivel]);
   const [previas, setPrevias] = useState<Record<string, Previa>>({});
   useEffect(() => {
     if (!ids) return;
@@ -174,7 +188,7 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
       });
   }, [ids]);
 
-  const aberta = [...todas, ...(encerradas.dados ?? []), ...(avulsa ? [avulsa] : [])].find((c) => c.id === abertaId) ?? null;
+  const aberta = [...todas, ...(encerradas.dados ?? []), ...doDiaTodas, ...(avulsa ? [avulsa] : [])].find((c) => c.id === abertaId) ?? null;
   const nomeDe = (id: string | null) => equipe.dados?.find((x) => x.id === id)?.nome.split(" ")[0];
 
   async function pegarProximo() {
@@ -182,7 +196,7 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
     if (id) { lista.recarregar(); setInternaId(null); setAbertaId(id); }
   }
 
-  function Cartao({ c, tipo }: { c: Conversa; tipo: "fila" | "meu" | "equipe" | "historico" }) {
+  function Cartao({ c, tipo }: { c: Conversa; tipo: "fila" | "meu" | "equipe" | "historico" | "dia" }) {
     const pv = previas[c.id];
     return (
       <button className={"ct-cartao" + (c.id === abertaId && !internaId ? " ativo" : "")} onClick={() => { setInternaId(null); setAbertaId(c.id); }}>
@@ -199,6 +213,14 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
             {tipo === "meu" && (naoRespondida(c) ? <span className="ct-tag nao-resp">Não respondido</span> : <span className="ct-tag atendendo">Atendendo</span>)}
             {tipo === "equipe" && <span className="ct-tag atendendo">{nomeDe(c.responsavel_id) ?? "Atendendo"}</span>}
             {tipo === "historico" && <span className="ct-tag cinza">✅ Encerrada{c.responsavel_id && nomeDe(c.responsavel_id) ? ` · ${nomeDe(c.responsavel_id)}` : ""}</span>}
+            {tipo === "dia" && (() => {
+              const s = situacaoDia(c);
+              if (s === "encerradas") return <span className="ct-tag cinza">✅ Encerrada{c.responsavel_id && nomeDe(c.responsavel_id) ? ` · ${nomeDe(c.responsavel_id)}` : ""}</span>;
+              if (s === "minha") return <span className="ct-tag atendendo">Você</span>;
+              if (s === "colegas") return <span className="ct-tag colega">Com {nomeDe(c.responsavel_id) ?? "colega"}</span>;
+              if (s === "fila") return <span className="ct-tag espera">⏳ Na fila</span>;
+              return <span className="ct-tag cinza">Sem atendente</span>;
+            })()}
             {c.nao_lidas > 0 && tipo !== "historico" && <span className="wa-badge">{c.nao_lidas}</span>}
           </span>
         </span>
@@ -297,6 +319,26 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
                 {lista.carregando && !lista.dados ? <Carregando /> : minhasVisiveis.length === 0
                   ? <div className="ct-vazio">{soNaoRespondidos ? "Tudo respondido. 👏" : "Nenhum atendimento com você. Clique em “Pegar o próximo”."}</div>
                   : minhasVisiveis.map((c) => <Cartao key={c.id} c={c} tipo="meu" />)}
+
+                <h3 className="ct-secao ct-secao-clicavel" onClick={() => setVerDia(!verDia)}>
+                  Conversas do dia ({doDiaTodas.length}) <span className="muted">{verDia ? "▴" : "▾"}</span>
+                </h3>
+                {verDia && (
+                  <>
+                    <div className="pequeno muted" style={{ marginBottom: 6 }}>Todas as conversas do dia, de toda a equipe: veja com quem cada paciente está.</div>
+                    <input type="date" value={diaConversas} onChange={(e) => setDiaConversas(e.target.value || isoDia(new Date()))} style={{ marginBottom: 6 }} />
+                    <div className="ct-filtro">
+                      {([["todas", "Todas"], ["colegas", "Com colegas"], ["fila", "Na fila"], ["encerradas", "Encerradas"]] as const).map(([k, r]) => (
+                        <button key={k} className={filtroDia === k ? "ativo" : ""} onClick={() => setFiltroDia(k)}>
+                          {r}{k !== "todas" && ` (${doDiaTodas.filter((c) => situacaoDia(c) === k).length})`}
+                        </button>
+                      ))}
+                    </div>
+                    {doDia.carregando && !doDia.dados ? <Carregando /> : doDiaVisivel.length === 0
+                      ? <div className="ct-vazio">Nenhuma conversa {filtroDia === "todas" ? "neste dia" : "neste filtro"}.</div>
+                      : doDiaVisivel.map((c) => <Cartao key={"d" + c.id} c={c} tipo="dia" />)}
+                  </>
+                )}
               </div>
             ) : (
               <PainelTelefone setor={setor} aoAbrirConversa={(id) => { setInternaId(null); setAbertaId(id); }} />

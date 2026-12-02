@@ -2486,6 +2486,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - 1ª rodada (feita nesta sessão, 38 e-mails): lançado boleto SEAMT nº 261118 (R$ 268,78, venceu 30/11; só veio link do
   portal Omie); dúvida: conta de luz enviada pelo Dr. Gelson em 29/11 (vence dia 10) sem boleto legível; o resto não era cobrança.
 
+### 02/12/2026 — Central: "Conversas do dia" (como no Talklogos)
+- Pedido da dona (foto do Talklogos: "Meus Atendimentos" + "Conversas"): as atendentes precisam ver todas as conversas do
+  dia, de toda a equipe, e com quem cada paciente está.
+- Na aba **Canais** de quem atende, abaixo de "Meus atendimentos": seção **Conversas do dia (N)** (abre/fecha), com escolha
+  do dia e filtros **Todas / Com colegas / Na fila / Encerradas**. Cada cartão mostra a situação: "Você", "Com <colega>",
+  "⏳ Na fila", "✅ Encerrada · <quem atendeu>". Clicar abre a conversa para ler (e "Assumir", se precisar). Atualiza ao vivo.
+  Código: `app/src/pages/Central.tsx` (consulta `doDia`: conversas do setor com `ultima_mensagem_em` no dia).
 ## 02/12/2026 — E-mail: conversa sumia da Entrada depois de separada
 - Caso: resposta da Telecall (Sergio) chegou na caixa ADM, mas não aparecia na Entrada. Causa: quando a separação
   (triagem do Claude ou "Passar para outro setor") junta um e-mail numa conversa que já existia no setor (mesmo fio),
