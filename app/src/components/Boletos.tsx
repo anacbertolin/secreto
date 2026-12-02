@@ -26,9 +26,58 @@ export function fmtLinha(l: string): string {
   return l;
 }
 
-/** Código do boleto com 📋 Copiar e 📄 Ver boleto. */
+/** Linha digitável (47 ou 48 números) → os 44 números do código de barras. */
+export function codigoDeBarras(l: string): string | null {
+  const d = l.replace(/\D/g, "");
+  if (d.length === 47) return d.slice(0, 4) + d[32] + d.slice(33, 47) + d.slice(4, 9) + d.slice(10, 20) + d.slice(21, 31);
+  if (d.length === 48) return [0, 12, 24, 36].map((i) => d.slice(i, i + 11)).join("");
+  if (d.length === 44) return d;
+  return null;
+}
+
+// "Intercalado 2 de 5" (padrão FEBRABAN dos boletos): N = barra fina, W = barra larga (3x)
+const ITF = ["NNWWN", "WNNNW", "NWNNW", "WWNNN", "NNWNW", "WNWNN", "NWWNN", "NNNWW", "WNNWN", "NWNWN"];
+
+/** Desenha o código de barras (SVG) para ler com a câmera do celular, como num boleto de papel. */
+export function BarrasBoleto({ codigo, altura = 120 }: { codigo: string; altura?: number }) {
+  const n = 2, w = 6, margem = 30; // tamanhos em "pontos"; o SVG estica para a largura da tela
+  const larguras: number[] = [n, n, n, n]; // início: barra, espaço, barra, espaço (finos)
+  for (let i = 0; i + 1 < codigo.length; i += 2) {
+    const a = ITF[Number(codigo[i])], b = ITF[Number(codigo[i + 1])];
+    for (let k = 0; k < 5; k++) larguras.push(a[k] === "W" ? w : n, b[k] === "W" ? w : n);
+  }
+  larguras.push(w, n, n); // fim: barra larga, espaço fino, barra fina
+  let x = margem;
+  const barras: { x: number; l: number }[] = [];
+  larguras.forEach((l, i) => { if (i % 2 === 0) barras.push({ x, l }); x += l; });
+  const total = x + margem;
+  return (
+    <svg viewBox={`0 0 ${total} ${altura}`} width="100%" preserveAspectRatio="none" role="img" aria-label="Código de barras do boleto"
+      style={{ background: "#fff", display: "block", maxHeight: 220 }}>
+      <rect x={0} y={0} width={total} height={altura} fill="#fff" />
+      {barras.map((b, i) => <rect key={i} x={b.x} y={0} width={b.l} height={altura} fill="#000" />)}
+    </svg>
+  );
+}
+
+function VerBarras({ b, aoFechar }: { b: Boleto; aoFechar: () => void }) {
+  const codigo = codigoDeBarras(b.linha);
+  return (
+    <Modal titulo="📷 Código de barras" aoFechar={aoFechar} largo rodape={<button onClick={aoFechar}>Fechar</button>}>
+      <p className="sub">Abra o app do banco no celular, escolha <b>pagar com código de barras</b> e aponte a câmera para a tela.
+        Se não ler, aumente o brilho da tela ou deite o celular.</p>
+      {codigo ? <div style={{ background: "#fff", padding: "24px 12px" }}><BarrasBoleto codigo={codigo} /></div>
+        : <Aviso>Não consegui montar o código de barras deste boleto. Use o 📋 Copiar.</Aviso>}
+      <p className="pequeno" style={{ marginTop: 8 }}>{b.beneficiario ?? ""} · {valorBoleto(b)}{b.vencimento ? ` · vence ${fmtData(b.vencimento)}` : ""}</p>
+      <code className="pequeno" style={{ wordBreak: "break-all" }}>{fmtLinha(b.linha)}</code>
+    </Modal>
+  );
+}
+
+/** Código do boleto com 📋 Copiar, 📷 Código de barras e 📄 Ver boleto. */
 export function CodigoBoleto({ b, aoMudar, docNota }: { b: Boleto; aoMudar?: () => void; docNota?: string | null }) {
   const [copiado, setCopiado] = useState(false);
+  const [barras, setBarras] = useState(false);
   async function definirDoc() {
     const d = window.prompt(`CNPJ (ou CPF) de quem recebe este boleto — está no PDF, perto de "Beneficiário":`, docNota ?? "");
     if (!d) return;
@@ -51,6 +100,7 @@ export function CodigoBoleto({ b, aoMudar, docNota }: { b: Boleto; aoMudar?: () 
       <code className="pequeno" style={{ wordBreak: "break-all" }}>{fmtLinha(b.linha)}</code>
       <div className="linha" style={{ gap: 4, marginTop: 2 }}>
         <button className="mini primario" onClick={copiar}>{copiado ? "✓ Copiado" : "📋 Copiar"}</button>
+        {codigoDeBarras(b.linha) && <button className="mini" title="Mostra o código de barras para ler com o celular" onClick={() => setBarras(true)}>📷 Código de barras</button>}
         {b.arquivo && <button className="mini" onClick={ver}>📄 Ver boleto</button>}
         <span className="muted pequeno">{nomeBanco(b.banco)}</span>
         {b.tipo === "bancario" && (b.beneficiario_doc
@@ -58,6 +108,7 @@ export function CodigoBoleto({ b, aoMudar, docNota }: { b: Boleto; aoMudar?: () 
           : docNota ? <span className="muted pequeno">· CNPJ da nota {fmtDoc(docNota)}</span>
           : aoMudar && <button className="mini" title="O Itaú exige o CNPJ de quem recebe" onClick={definirDoc}>⚠️ CNPJ</button>)}
       </div>
+      {barras && <VerBarras b={b} aoFechar={() => setBarras(false)} />}
     </div>
   );
 }
