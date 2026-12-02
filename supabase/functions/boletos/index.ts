@@ -75,6 +75,50 @@ export function titulosDemonstrativo(html: string): { referencia: string; vencim
   return out;
 }
 
+// Recibo de aluguel em planilha (Doher e Feital, 0286): "TOTAL A PAGAR", "Competência AAAA" + mês, "Vencimento", "BANCO".
+// O ano da célula de vencimento às vezes vem velho (ex.: 15/12/25 para a competência novembro/2026): usa dia e mês da
+// célula e o ano vem da competência (vencimento sempre depois do mês de competência).
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+// deno-lint-ignore no-explicit-any
+export function reciboAluguel(XLSX: any, wb: any) {
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const L: (string | number | null)[][] = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  const txt = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
+  const achar = (re: RegExp): [number, number] | null => {
+    for (let r = 0; r < L.length; r++) for (let c = 0; c < (L[r]?.length ?? 0); c++) if (re.test(txt(L[r][c]))) return [r, c];
+    return null;
+  };
+  const cel = (r: number, c: number) => L[r]?.[c] ?? null;
+  if (!achar(/recibo de aluguel/i)) return null;
+  const num = (v: unknown) => typeof v === "number" ? v : Number(txt(v).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")) || null;
+  const pT = achar(/total a pagar/i);
+  const valor = pT ? num(cel(pT[0] + 1, pT[1])) : null;
+  const pC = achar(/compet[eê]ncia/i);
+  const ano = Number(txt(pC && cel(pC[0], pC[1])).match(/(20\d{2})/)?.[1] ?? new Date().getFullYear());
+  const mes = pC ? MESES.indexOf(txt(cel(pC[0] + 1, pC[1])).toLowerCase()) + 1 : 0;
+  const pV = achar(/^vencimento$/i);
+  let venc: string | null = null;
+  const v = pV ? cel(pV[0] + 1, pV[1]) : null;
+  let dia = 0, mesV = 0;
+  if (typeof v === "number") { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86_400_000); dia = d.getUTCDate(); mesV = d.getUTCMonth() + 1; } // data do Excel
+  else { const m = txt(v).match(/(\d{1,2})\/(\d{1,2})/); if (m) { dia = Number(m[1]); mesV = Number(m[2]); } }
+  if (dia && mesV) {
+    const anoV = mes && mesV < mes ? ano + 1 : ano;
+    venc = `${anoV}-${String(mesV).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+  }
+  const pL = achar(/^locador$/i);
+  const locador = pL ? txt(cel(pL[0] + 1, pL[1])) : "";
+  const doc = pL ? txt(L[pL[0] + 1]?.find((x) => /\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/.test(txt(x)))) : "";
+  const pB = achar(/^banco$/i);
+  const banco = pB ? (L[pB[0]] ?? []).slice(pB[1]).map(txt).filter(Boolean).join(" ") : "";
+  const pE = achar(/endere|rua|av\.?\s/i);
+  return {
+    valor, vencimento: venc, beneficiario: locador ? `${locador} (aluguel)` : "Aluguel", beneficiario_doc: doc,
+    descricao: `Aluguel de ${mes ? MESES[mes - 1] : "?"}/${ano}${pE ? ` — ${txt(cel(pE[0], pE[1]))}` : ""}. Pagar na conta da locadora: ${banco || "ver planilha"}${doc ? ` (CNPJ ${doc})` : ""}, depósito identificado.`,
+    forma: "pix",
+  };
+}
+
 // Faturas com senha (ex.: Unimed) costumam usar o começo do CNPJ da clínica (05.894.660/0001-87).
 const SENHAS = ["05894", "058946", "0589466", "05894660", "05894660000187", "0589466000018"];
 async function textoDoPdf(bytes: Uint8Array): Promise<string> {
@@ -185,6 +229,18 @@ async function lerEmails(db: SupabaseClient) {
         await db.storage.from("boletos").upload(caminho, bytes, { contentType: "application/pdf", upsert: true });
         n += (await registrar(db, cods, { origem: "email", mensagem_id: m.id, beneficiario, arquivo: caminho, beneficiario_doc: cnpjBeneficiario(texto) })).length;
       }
+      // 3) planilhas anexadas (recibo de aluguel)
+      for (const a of ((m.anexos ?? []) as Anexo[]).filter((a) => /\.xlsx?$/i.test(a.nome)).slice(0, 3)) {
+        if (a.tamanho > LIMITE_PDF) continue;
+        const bytes = await baixarAnexo(db, m.gmail_id, a);
+        if (!bytes) continue;
+        const XLSX = await import("npm:xlsx@0.18.5");
+        const r = reciboAluguel(XLSX, XLSX.read(bytes, { type: "array" }));
+        if (!r?.valor || !r.vencimento) continue;
+        const { data, error } = await db.rpc("conta_email_registrar", { p: { ...r, mensagem_id: m.id } });
+        if (error) throw new Error(error.message);
+        if (data) n++;
+      }
     } catch (e) {
       erro = (e as Error).message.slice(0, 500);
     }
@@ -205,6 +261,19 @@ Deno.serve(async (req) => {
     const { data: ok } = await db.rpc("whatsapp_extrator_chave_ok", { p_chave: chave });
     if (!ok) return resposta({ erro: "Chave inválida" }, 401);
     const pedido = await req.json().catch(() => ({}));
+    // planilhas anexas (ex.: recibo de aluguel em .xls): devolve o texto (CSV) de cada aba
+    if (pedido?.acao === "planilha" && pedido.mensagem_id) {
+      const XLSX = await import("npm:xlsx@0.18.5");
+      const { data: m } = await db.from("email_mensagens").select("id, gmail_id, anexos").eq("id", pedido.mensagem_id).single();
+      const out: Json[] = [];
+      for (const a of ((m?.anexos ?? []) as Anexo[]).filter((a) => /\.(xlsx?|ods|csv)$/i.test(a.nome))) {
+        const bytes = await baixarAnexo(db, m!.gmail_id, a);
+        if (!bytes) { out.push({ nome: a.nome, erro: "sem arquivo" }); continue; }
+        const wb = XLSX.read(bytes, { type: "array" });
+        out.push({ nome: a.nome, aluguel: reciboAluguel(XLSX, wb), abas: wb.SheetNames.map((n: string) => ({ aba: n, csv: XLSX.utils.sheet_to_csv(wb.Sheets[n]).slice(0, 6000) })) });
+      }
+      return resposta(out);
+    }
     // diagnóstico: o que o leitor enxerga no PDF de um e-mail (só trechos com muitos números)
     if (pedido?.acao === "teste" && pedido.mensagem_id) {
       const { data: m } = await db.from("email_mensagens").select("id, gmail_id, anexos").eq("id", pedido.mensagem_id).single();

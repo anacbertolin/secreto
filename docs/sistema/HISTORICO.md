@@ -2450,3 +2450,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   números nos 44 do código; `BarrasBoleto` desenha em SVG o "Intercalado 2 de 5" da FEBRABAN, barra larga = 3x a fina).
 - Testado com leitor de código (zxing): boletos Citi (745) e Santander (033) e uma conta de arrecadação de 48 números
   leram os 44 números certos, com o dígito verificador conferido.
+
+## 02/12/2026 — Aluguel entra sozinho em Contas a pagar (migração 0286, `boletos` v8)
+- Pedido da dona: o recibo do aluguel chega no Financeiro (Mônica Feital Doher, feitaldoher@gmail.com, "Recibo de Aluguel")
+  como PLANILHA .xls, sem código de barras; paga-se por PIX/depósito na conta da locadora.
+- `boletos` lê planilhas .xls/.xlsx anexadas (`reciboAluguel`: TOTAL A PAGAR, Competência + mês, Vencimento, LOCADOR/CNPJ, BANCO)
+  e lança como conta 'avulsa' (forma pix) por `conta_email_registrar` (service_role; um e-mail = no máximo uma conta).
+  A célula de vencimento veio com ano velho (15/12/25 para competência nov/2026): usa dia/mês da célula e o ano da competência.
+- Ação de diagnóstico `planilha` (x-extrator-chave + mensagem_id) mostra o texto da planilha e o que o leitor entendeu.
+- Aluguel de novembro/2026 lançado: R$ 26.561,60, vence 15/12/2026, Santander ag. 3957 c/c 13003902-8 (Doher e Feital, CNPJ
+  15.213.452/0001-29). A locadora pede o comprovante por e-mail.
