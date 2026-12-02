@@ -8,6 +8,27 @@ import { emailDoLogin } from "../lib/util";
 // senha da Andrea (senha salva pelo Chrome). Com o usuário fixo, o atalho abre sempre no login do dono do computador;
 // "Entrar com outro usuário" deixa qualquer pessoa (ex.: a administração) entrar ali sem apagar a lembrança.
 const CHAVE_USUARIO = "consumed-usuario-deste-computador";
+
+// Senha SEM o "salvar senha" do navegador (pedido da dona, 02/12/2026): o Chrome dos computadores da clínica guardava a
+// senha de todo mundo e qualquer um entrava na conta do outro. O campo não é do tipo "senha" (o Chrome não o reconhece,
+// não oferece salvar nem preencher); os pontinhos vêm do CSS. Navegador sem esse CSS usa o campo de senha comum.
+const pontinhosOk = typeof CSS !== "undefined" && CSS.supports?.("-webkit-text-security", "disc");
+function CampoSenha(props: { value: string; onChange: (v: string) => void; autoFocus?: boolean; required?: boolean }) {
+  const [ver, setVer] = useState(false);
+  const nome = useState(() => "acesso-" + Math.random().toString(36).slice(2))[0];
+  return (
+    <div style={{ position: "relative" }}>
+      <input type={pontinhosOk ? "text" : "password"} name={nome} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+        data-lpignore="true" data-1p-ignore="true" data-form-type="other"
+        style={{ width: "100%", paddingRight: 42, ...(pontinhosOk && !ver ? { WebkitTextSecurity: "disc" } as React.CSSProperties : {}) }}
+        value={props.value} onChange={(e) => props.onChange(e.target.value)} required={props.required} autoFocus={props.autoFocus} />
+      {pontinhosOk && (
+        <button type="button" className="sutil" title={ver ? "Esconder a senha" : "Mostrar a senha"} onClick={() => setVer(!ver)}
+          style={{ position: "absolute", right: 4, top: "50%", transform: "translateY(-50%)", padding: "2px 6px" }}>{ver ? "🙈" : "👁️"}</button>
+      )}
+    </div>
+  );
+}
 const lerLembrado = () => { try { return localStorage.getItem(CHAVE_USUARIO) ?? ""; } catch { return ""; } };
 
 export default function Login() {
@@ -28,7 +49,7 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email: emailDoLogin(usuario), password: senha });
     if (error) {
       setErro(/Invalid login credentials/i.test(error.message)
-        ? "Usuário ou senha incorretos. Se o navegador preencheu a senha de outra pessoa, apague e digite a sua."
+        ? "Usuário ou senha incorretos."
         : msgErro(error));
     } else {
       try { if (lembrar) localStorage.setItem(CHAVE_USUARIO, usuario); else if (lerLembrado() === usuario) localStorage.removeItem(CHAVE_USUARIO); } catch { /* sem acesso */ }
@@ -38,7 +59,7 @@ export default function Login() {
 
   return (
     <div className="tela-login">
-      <form className="caixa-login grade" onSubmit={entrar}>
+      <form className="caixa-login grade" onSubmit={entrar} autoComplete="off">
         <div style={{ textAlign: "center", marginBottom: 6 }}>
           <img src="/logo-escuro.png" alt={`${CLINICA.nome} · ${CLINICA.subtitulo}`} style={{ width: 240, maxWidth: "100%" }} />
           <p className="muted" style={{ margin: "10px 0 0" }}>Sistema da clínica · acesso da equipe</p>
@@ -47,19 +68,17 @@ export default function Login() {
         {fixo ? (
           <div className="painel" style={{ padding: "8px 12px", textAlign: "center" }}>
             Entrando como <b>{fixo}</b>
-            {/* campo só de leitura: o navegador associa a senha salva ao usuário certo e não troca por outro */}
-            <input type="text" name="username" autoComplete="username" value={fixo} readOnly hidden />
             <div><button type="button" className="sutil pequeno" onClick={() => { setFixo(""); setLogin(""); setSenha(""); setLembrar(false); }}>
               Não é você? Entrar com outro usuário
             </button></div>
           </div>
         ) : (
           <Campo rotulo="Usuário (ou e-mail da administração)">
-            <input type="text" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus />
+            <input type="text" name="usuario-consumed" autoComplete="off" data-lpignore="true" data-1p-ignore="true" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={login} onChange={(e) => setLogin(e.target.value)} required autoFocus />
           </Campo>
         )}
         <Campo rotulo="Senha">
-          <input type="password" name="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} required autoFocus={!!fixo} />
+          <CampoSenha value={senha} onChange={setSenha} required autoFocus={!!fixo} />
         </Campo>
         <label className="check pequeno">
           <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} /> Este computador é meu: lembrar meu usuário aqui
@@ -102,10 +121,10 @@ export function TrocarSenha({ obrigatoria }: { obrigatoria?: boolean }) {
       <Aviso>{erro}</Aviso>
       <Aviso tipo="ok">{ok}</Aviso>
       <Campo rotulo="Nova senha (mínimo 8 caracteres)">
-        <input type="password" autoComplete="new-password" value={s1} onChange={(e) => setS1(e.target.value)} required />
+        <CampoSenha value={s1} onChange={setS1} required />
       </Campo>
       <Campo rotulo="Repita a nova senha">
-        <input type="password" autoComplete="new-password" value={s2} onChange={(e) => setS2(e.target.value)} required />
+        <CampoSenha value={s2} onChange={setS2} required />
       </Campo>
       <button className="primario">Salvar senha</button>
       {obrigatoria && <button type="button" className="sutil" onClick={() => supabase.auth.signOut({ scope: "local" })}>Sair</button>}
