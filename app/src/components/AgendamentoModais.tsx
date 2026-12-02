@@ -264,7 +264,8 @@ export type ModoAgendamento = "" | "cancelar" | "remarcar" | "confirmar" | "excl
 export function DetalheAgendamento(props: {
   ag: Agendamento;
   aoFechar: () => void;
-  aoAlterar: () => void;
+  /** Chamado depois de uma alteração; recebe os campos gravados (ex.: { status: "chegou" }) */
+  aoAlterar: (campos?: Record<string, unknown>) => void;
   medicos: Profissional[];
   convenios: Convenio[];
   locais: Local[];
@@ -285,7 +286,7 @@ export function DetalheAgendamento(props: {
     setErro("");
     const { error } = await supabase.from("agendamentos").update(campos).eq("id", a.id);
     if (error) return setErro(msgErro(error));
-    props.aoAlterar();
+    props.aoAlterar(campos);
   }
 
   async function remarcar() {
