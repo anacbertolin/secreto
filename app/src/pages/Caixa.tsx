@@ -338,6 +338,8 @@ export function CaixaDetalhe() {
       supabase.from("caixa_pagamentos").select("*, caixa_atendimentos(paciente_nome, caixa_id, descricao)").eq("caixa_id", id!).order("criado_em").then((r) => ok(r) as Pagamento[]),
       supabase.from("caixa_saidas").select("*").eq("caixa_id", id!).order("criado_em").then((r) => ok(r) as Saida[]),
     ]);
+    // total que deve estar na gaveta calculado pelo banco (a recepção não enxerga as saídas — migração 0290)
+    const esperadoBanco = await supabase.rpc("caixa_esperado_dinheiro", { p_caixa: id! }).then((r) => (r.error ? null : Number(r.data)));
     // saldos pendentes de outros dias (só interessa com o caixa aberto)
     let pendentes: Atendimento[] = [];
     if (cx.status === "aberto") {
@@ -347,7 +349,7 @@ export function CaixaDetalhe() {
         .order("criado_em", { ascending: false }).limit(500)) as Atendimento[];
       pendentes = r.filter((a) => saldoDe(a) > 0);
     }
-    return { cx, ats, pags, sais, pendentes };
+    return { cx, ats, pags, sais, pendentes, esperadoBanco };
   }, [id]);
   const [fechouAgora, setFechouAgora] = useState(false);
   const [modal, setModal] = useState<"" | "receber" | "cortesia" | "saida" | "entrega" | "fechar" | "dinheiro" | "conferir" | "aprovar" | "devolver">("");
@@ -357,24 +359,35 @@ export function CaixaDetalhe() {
   // lista de atendimentos: ordem (hora ou nome) e busca pelo nome do paciente (pedido da recepção, 26/11)
   const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
   // filtro por forma de pagamento (pedido da recepção, 01/12): ajuda a bater com a maquininha, o extrato do PIX e as notas
-  const [filtroPag, setFiltroPag] = useState<"todos" | Forma | "cortesia" | "guia_rosa">("todos");
+  const [filtroPag, setFiltroPag] = useState<"todos" | Forma | "cartoes" | "cortesia" | "guia_rosa">("todos");
   const [busca, setBusca] = useState("");
   const [erroAcao, setErroAcao] = useState("");
+  const [okAcao, setOkAcao] = useState("");
 
   if (carregando && !dados) return <Carregando />;
   if (erro || !dados) return <Aviso>{erro || "Caixa não encontrado."}</Aviso>;
-  const { cx, ats, pags, sais, pendentes } = dados;
+  const { cx, ats, pags, sais, pendentes, esperadoBanco } = dados;
   const papel = papelCaixa(eu, cx.setor ?? "recepcao");
   const aberto = cx.status === "aberto";
   const podeLancar = aberto && papel.lancar;
   const souConferente = !!eu && (cx.dinheiro_conferido_por === eu.id || !!eu.caixa_corrigir);
+  // Caixa simplificado (dona, 02/12): cada um vê só a sua parte.
+  //  · visão completa (resumo de valores + dinheiro que saiu da gaveta): Luciano, Soraline, Andrea e administração
+  //  · conferência passo a passo: quem confere, com o caixa fechado/em conferência
+  //  · recepção: só os pacientes e três botões
+  //  O caixa da Orientação Cirúrgica continua como era (completo).
+  const setorRecepcao = (cx.setor ?? "recepcao") === "recepcao";
+  const completa = !setorRecepcao || !!eu?.caixa_visao_completa || eu?.funcao === "admin";
+  const modoConferencia = setorRecepcao && papel.conferir && (cx.status === "fechado" || cx.status === "dinheiro_conferido");
 
   const pagsValidos = pags.filter((p) => !p.cancelado);
   const porForma = Object.fromEntries(ORDEM_FORMAS.map((f) => [f, n2(pagsValidos.filter((p) => p.forma === f).reduce((s, p) => s + Number(p.valor), 0))])) as Record<Forma, number>;
   const totalRecebido = n2(ORDEM_FORMAS.reduce((s, f) => s + porForma[f], 0));
   const totalCartoes = n2(porForma.debito + porForma.credito_vista + porForma.credito_parcelado);
   const totalSaidas = n2(sais.filter((s) => !s.cancelado).reduce((s, x) => s + Number(x.valor), 0));
-  const esperadoDinheiro = n2(Number(cx.fundo_troco) + porForma.dinheiro - totalSaidas);
+  const esperadoLocal = n2(Number(cx.fundo_troco) + porForma.dinheiro - totalSaidas);
+  // quem não vê as saídas usa o cálculo do banco
+  const esperadoDinheiro = completa || esperadoBanco === null ? esperadoLocal : esperadoBanco;
   const saisValidas = sais.filter((s) => !s.cancelado);
   const ehEntrega = (x: Saida) => x.tipo === "entrega_adm" || x.tipo === "entrega_fundo";
   const somaSaidas = (f: (x: Saida) => boolean) => n2(saisValidas.filter(f).reduce((t, x) => t + Number(x.valor), 0));
@@ -383,6 +396,7 @@ export function CaixaDetalhe() {
   const totalEntregas = n2(totalEntregasDia + totalEntregasFundo);
   const totalDespesas = n2(totalSaidas - totalEntregas);
   const entregasPendentes = saisValidas.filter((x) => ehEntrega(x) && !x.recebido_em);
+  const saisMostrar = completa ? sais : sais.filter(ehEntrega);
   // fundo de troco e dinheiro do dia separados (pedido da recepção, 27/11)
   const fundoNaGaveta = n2(Number(cx.fundo_troco) - totalEntregasFundo);
   const diaNaGaveta = n2(porForma.dinheiro - totalEntregasDia - totalDespesas);
@@ -391,16 +405,19 @@ export function CaixaDetalhe() {
   const faltaReceber = n2(atsValidos.reduce((s, a) => s + saldoDe(a), 0));
   const pagouCom = (a: Atendimento, f: Forma) => a.caixa_pagamentos.some((p) => p.forma === f && !p.cancelado && p.caixa_id === cx.id);
   const passaFiltro = (a: Atendimento) => filtroPag === "todos" ? true
+    : filtroPag === "cartoes" ? (pagouCom(a, "debito") || pagouCom(a, "credito_vista") || pagouCom(a, "credito_parcelado"))
     : filtroPag === "cortesia" ? a.cortesia && !a.cancelado
     : filtroPag === "guia_rosa" ? a.tabela === "guia_rosa" && !a.cancelado
     : pagouCom(a, filtroPag);
-  const filtroForma = filtroPag !== "todos" && filtroPag !== "cortesia" && filtroPag !== "guia_rosa" ? filtroPag : null;
+  const filtroForma = filtroPag !== "todos" && filtroPag !== "cortesia" && filtroPag !== "guia_rosa" && filtroPag !== "cartoes" ? filtroPag : null;
+  const ehCartao = (f: Forma) => f === "debito" || f === "credito_vista" || f === "credito_parcelado";
+  const destacaForma = (f: Forma) => (filtroPag === "cartoes" ? ehCartao(f) : filtroForma === f);
   const atsVisiveis = ats
     .filter(passaFiltro)
     .filter((a) => !busca.trim() || semAcento(a.paciente_nome).includes(semAcento(busca.trim())))
     .sort((x, y) => (ordem === "nome" ? semAcento(x.paciente_nome).localeCompare(semAcento(y.paciente_nome)) : x.criado_em.localeCompare(y.criado_em)));
   const pagsSaldoAnterior = pags.filter((p) => p.caixa_atendimentos && p.caixa_atendimentos.caixa_id !== cx.id && (!filtroForma || p.forma === filtroForma));
-  const totalFiltro = filtroForma ? porForma[filtroForma]
+  const totalFiltro = filtroPag === "cartoes" ? totalCartoes : filtroForma ? porForma[filtroForma]
     : filtroPag === "guia_rosa" ? n2(atsVisiveis.reduce((t, a) => t + pagoDe(a), 0)) : 0;
 
   async function cancelar(tabela: "caixa_atendimentos" | "caixa_pagamentos" | "caixa_saidas", linha: string, oque: string) {
@@ -444,6 +461,7 @@ export function CaixaDetalhe() {
         </div>
       </div>
       <Aviso>{erroAcao}</Aviso>
+      {okAcao && <Aviso tipo="ok">{okAcao} <button className="mini" onClick={() => setOkAcao("")}>OK</button></Aviso>}
       {fechouAgora && cx.setor === "orientacao" && cx.status !== "aberto" && <MensagemCaixaFechado data={cx.data} />}
       {cx.status === "cancelado" && (
         <Aviso tipo="info">Caixa cancelado por {nomes.nomeCompleto(cx.cancelado_por)} em {fmtDataHora(cx.cancelado_em)}: <b>{cx.motivo_cancelamento}</b>.</Aviso>
@@ -458,51 +476,85 @@ export function CaixaDetalhe() {
       {/* ---------- Ações do momento ---------- */}
       <div className="linha nao-imprimir" style={{ marginBottom: 14, flexWrap: "wrap" }}>
         {podeLancar && <>
-          <button className="primario" onClick={() => setModal("receber")}>💵 Novo recebimento</button>
-          <button onClick={() => setModal("cortesia")}>🎁 Cortesia (sem cobrança)</button>
-          <button onClick={() => setModal("entrega")}>💼 Entregar dinheiro ao administrativo</button>
-          <button onClick={() => setModal("saida")}>🧾 Despesa (dinheiro do caixa)</button>
-          <button onClick={() => setModal("fechar")} style={{ marginLeft: "auto" }}>🔒 Fechar caixa</button>
+          <button className="primario" style={{ fontSize: "1.05rem", padding: "10px 18px" }} onClick={() => setModal("receber")}>➕ Receber paciente</button>
+          <button style={{ fontSize: "1.05rem", padding: "10px 18px" }} onClick={() => setModal("entrega")}>💼 Levar dinheiro para cima</button>
+          <button style={{ fontSize: "1.05rem", padding: "10px 18px" }} onClick={() => setModal("fechar")}>🔒 Fechar o caixa</button>
+          <details style={{ marginLeft: "auto" }}>
+            <summary className="pequeno" style={{ cursor: "pointer" }}>⋯ Mais opções</summary>
+            <div className="linha" style={{ gap: 6, marginTop: 6, flexWrap: "wrap" }}>
+              <button className="mini" onClick={() => setModal("saida")}>🧾 Despesa paga com dinheiro do caixa</button>
+              {eu?.caixa_corrigir && <button className="mini" onClick={() => corrigir("caixa_cancelar")} title="Só para caixa aberto por engano">🚫 Cancelar caixa</button>}
+            </div>
+          </details>
         </>}
-        {cx.status === "fechado" && papel.conferir && <>
-          {cx.setor === "orientacao"
-            ? <button className="primario" onClick={() => setModal("conferir")}>✔️ Conferir</button>
-            : <button className="primario" onClick={() => setModal("dinheiro")}>💵 1º check: conferir o dinheiro</button>}
+        {cx.status === "fechado" && papel.conferir && !setorRecepcao && <>
+          <button className="primario" onClick={() => setModal("conferir")}>✔️ Conferir</button>
           <button onClick={() => setModal("devolver")}>↩️ Devolver para correção</button>
         </>}
+        {cx.status === "fechado" && papel.conferir && setorRecepcao && <button onClick={() => setModal("devolver")}>↩️ Devolver para correção</button>}
         {cx.status === "dinheiro_conferido" && souConferente && <button onClick={() => setModal("devolver")}>↩️ Devolver para correção</button>}
         {cx.status === "conferido" && papel.aprovar && <>
           <button className="primario" onClick={() => setModal("aprovar")}>✅ Aprovar</button>
           <button onClick={() => setModal("devolver")}>↩️ Devolver para correção</button>
         </>}
-        {eu?.caixa_corrigir && aberto && <button onClick={() => corrigir("caixa_cancelar")} title="Só para caixa aberto por engano">🚫 Cancelar caixa</button>}
+        {eu?.caixa_corrigir && aberto && !podeLancar && <button onClick={() => corrigir("caixa_cancelar")} title="Só para caixa aberto por engano">🚫 Cancelar caixa</button>}
         {eu?.caixa_corrigir && ["fechado", "dinheiro_conferido", "conferido", "aprovado"].includes(cx.status) && <button onClick={() => corrigir("caixa_reabrir")}>🔁 Reabrir para correção</button>}
       </div>
 
-      {cx.status === "dinheiro_conferido" && (
+      {/* ---------- Conferência passo a passo (caixa da recepção) ---------- */}
+      {modoConferencia && (
+        <div className="painel nao-imprimir" style={{ marginBottom: 16, borderLeft: "4px solid #1565c0" }}>
+          <h3 style={{ marginTop: 0 }}>Conferência do caixa — passo a passo</h3>
+          <div className="linha" style={{ gap: 10, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }}>
+            <b>1. 💵 Contar o dinheiro</b>
+            {cx.status === "fechado"
+              ? <button className="primario" onClick={() => setModal("dinheiro")}>Contar e confirmar o dinheiro</button>
+              : <span style={{ color: "var(--verde, #1a7f37)" }}>✔ {nomes.nome(cx.dinheiro_conferido_por)} recebeu {fmtMoeda(cx.dinheiro_recebido)} · <Diferenca v={n2(Number(cx.dinheiro_recebido) - Number(cx.esperado_dinheiro ?? 0))} /></span>}
+          </div>
+          {cx.status === "fechado"
+            ? <p className="pequeno muted" style={{ margin: 0 }}>Depois do dinheiro vêm: 2. cartões · 3. PIX · 4. notas fiscais · 5. entregar ao Luciano.</p>
+            : <PainelConferencia cx={cx} pode={souConferente} nomeConferente={nomes.nomeCompleto(cx.dinheiro_conferido_por)}
+                aoMudar={recarregar} aoConcluir={() => setModal("conferir")}
+                aoVer={(item) => setFiltroPag(item === "cartoes" ? "cartoes" : item === "pix" ? "pix" : "todos")} />}
+        </div>
+      )}
+      {!setorRecepcao && cx.status === "dinheiro_conferido" && (
         <PainelConferencia cx={cx} pode={souConferente} nomeConferente={nomes.nomeCompleto(cx.dinheiro_conferido_por)}
           aoMudar={recarregar} aoConcluir={() => setModal("conferir")} />
       )}
 
-      {/* ---------- Totais ---------- */}
-      <div className="cartoes">
-        {ORDEM_FORMAS.map((f) => <div className="cartao" key={f}><div className="rot">{FORMAS_CAIXA[f]}</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(porForma[f])}</div></div>)}
-      </div>
-      <div className="cartoes">
-        <div className="cartao"><div className="rot">Total recebido</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(totalRecebido)}</div><div className="pequeno muted">cartões {fmtMoeda(totalCartoes)}</div></div>
-        <div className="cartao"><div className="rot">Entregue ao administrativo</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(totalEntregas)}</div>{totalEntregasFundo > 0 && <div className="pequeno muted">dinheiro do dia {fmtMoeda(totalEntregasDia)} · fundo {fmtMoeda(totalEntregasFundo)}</div>}{entregasPendentes.length > 0 && <div className="pequeno" style={{ color: "#b26a00" }}>⏳ {entregasPendentes.length} aguardando check</div>}</div>
-        <div className="cartao"><div className="rot">Despesas</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(totalDespesas)}</div></div>
-        <div className="cartao"><div className="rot">💰 Fundo de troco na gaveta</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(fundoNaGaveta)}</div><div className="pequeno muted">{totalEntregasFundo > 0 ? `fundo ${fmtMoeda(cx.fundo_troco)} − entregue ${fmtMoeda(totalEntregasFundo)}` : "troco que já estava na gaveta"}</div></div>
-        <div className="cartao"><div className="rot">💵 Dinheiro do dia na gaveta</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(diaNaGaveta)}</div><div className="pequeno muted">recebido em dinheiro − entregas − despesas</div></div>
-        <div className="cartao"><div className="rot">Total que deve estar na gaveta</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(aberto ? esperadoDinheiro : cx.esperado_dinheiro)}</div><div className="pequeno muted">fundo + dinheiro do dia</div></div>
-        {cx.contado_dinheiro !== null && (
-          <div className="cartao"><div className="rot">Contado na gaveta</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(cx.contado_dinheiro)}</div><div className="pequeno"><Diferenca v={Number(cx.diferenca_dinheiro)} /></div></div>
-        )}
-        {cx.dinheiro_recebido != null && (
-          <div className="cartao"><div className="rot">Dinheiro recebido na conferência</div><div className="num" style={{ fontSize: "1.35rem" }}>{fmtMoeda(cx.dinheiro_recebido)}</div><div className="pequeno"><Diferenca v={n2(Number(cx.dinheiro_recebido) - Number(cx.esperado_dinheiro ?? 0))} /> <span className="muted">(vs. esperado)</span></div></div>
-        )}
-        <div className="cartao"><div className="rot">Atendimentos</div><div className="num" style={{ fontSize: "1.35rem" }}>{atsValidos.length}</div><div className="pequeno muted">{cortesias} cortesia(s){faltaReceber > 0 ? ` · falta receber ${fmtMoeda(faltaReceber)}` : ""}</div></div>
-      </div>
+      {/* ---------- Resumo do dia (uma tabela no lugar dos quadros) ---------- */}
+      {(completa || modoConferencia || !aberto) && (
+        <div className="painel" style={{ marginBottom: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Resumo do dia</h3>
+          <table className="tabela" style={{ maxWidth: 560 }}>
+            <tbody>
+              {ORDEM_FORMAS.map((f) => (
+                <tr key={f} style={{ cursor: "pointer" }} onClick={() => setFiltroPag(f)} title="Clique para ver só estes pacientes">
+                  <td>{FORMAS_CAIXA[f]}</td><td style={num}>{fmtMoeda(porForma[f])}</td>
+                </tr>
+              ))}
+              <tr><td><b>Total recebido</b> <span className="pequeno muted">(cartões {fmtMoeda(totalCartoes)})</span></td><td style={num}><b>{fmtMoeda(totalRecebido)}</b></td></tr>
+              {completa && <>
+                <tr><td>💼 Entregue ao administrativo
+                  {totalEntregasFundo > 0 && <div className="pequeno muted">dinheiro do dia {fmtMoeda(totalEntregasDia)} · fundo {fmtMoeda(totalEntregasFundo)}</div>}
+                  {entregasPendentes.length > 0 && <div className="pequeno" style={{ color: "#b26a00" }}>⏳ {entregasPendentes.length} aguardando o “Recebi”</div>}</td>
+                  <td style={num}>{fmtMoeda(totalEntregas)}</td></tr>
+                <tr><td>🧾 Despesas</td><td style={num}>{fmtMoeda(totalDespesas)}</td></tr>
+                <tr><td>💰 Fundo de troco na gaveta</td><td style={num}>{fmtMoeda(fundoNaGaveta)}</td></tr>
+                <tr><td>💵 Dinheiro do dia na gaveta</td><td style={num}>{fmtMoeda(diaNaGaveta)}</td></tr>
+              </>}
+              <tr><td><b>Total que deve estar na gaveta</b> <span className="pequeno muted">(fundo + dinheiro do dia)</span></td><td style={num}><b>{fmtMoeda(aberto ? esperadoDinheiro : cx.esperado_dinheiro)}</b></td></tr>
+              {cx.contado_dinheiro !== null && <tr><td>Contado no fechamento</td><td style={num}>{fmtMoeda(cx.contado_dinheiro)} · <Diferenca v={Number(cx.diferenca_dinheiro)} /></td></tr>}
+              {cx.dinheiro_recebido != null && <tr><td>Recebido na conferência</td><td style={num}>{fmtMoeda(cx.dinheiro_recebido)} · <Diferenca v={n2(Number(cx.dinheiro_recebido) - Number(cx.esperado_dinheiro ?? 0))} /></td></tr>}
+              <tr><td>Atendimentos</td><td style={num}>{atsValidos.length}{cortesias ? ` · ${cortesias} cortesia(s)` : ""}{faltaReceber > 0 ? ` · falta receber ${fmtMoeda(faltaReceber)}` : ""}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!completa && !modoConferencia && aberto && (atsValidos.length > 0) && (
+        <p className="muted pequeno nao-imprimir" style={{ marginTop: -4 }}>{atsValidos.length} paciente(s) hoje{faltaReceber > 0 ? <> · <b style={{ color: "#c62828" }}>falta receber {fmtMoeda(faltaReceber)}</b></> : ""}</p>
+      )}
 
       {/* ---------- Atendimentos ---------- */}
       <div className="painel rolagem" style={{ marginBottom: 16 }}>
@@ -519,17 +571,17 @@ export function CaixaDetalhe() {
         {ats.length > 0 && (
           <div className="linha nao-imprimir" style={{ flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
             <span className="pequeno muted">Mostrar:</span>
-            {([["todos", "Todos"], ...ORDEM_FORMAS.map((f) => [f, FORMAS_CAIXA[f]]), ["cortesia", "🎁 Cortesia"], ["guia_rosa", "🩷 Guia Rosa"]] as [typeof filtroPag, string][]).map(([k, r]) => (
+            {([["todos", "Todos"], ...ORDEM_FORMAS.map((f) => [f, FORMAS_CAIXA[f]]), ["cartoes", "💳 Todos os cartões"], ["cortesia", "🎁 Cortesia"], ["guia_rosa", "🩷 Guia Rosa"]] as [typeof filtroPag, string][]).map(([k, r]) => (
               <button key={k} className={"mini-l" + (filtroPag === k ? " primario" : "")} onClick={() => setFiltroPag(k)}>{r}</button>
             ))}
           </div>
         )}
         {filtroPag !== "todos" && (
           <div className="aviso info" style={{ marginBottom: 8 }}>
-            Mostrando só <b>{filtroPag === "cortesia" ? "cortesias" : filtroPag === "guia_rosa" ? "Guia Rosa" : FORMAS_CAIXA[filtroPag]}</b>: {atsVisiveis.length} paciente(s)
+            Mostrando só <b>{filtroPag === "cortesia" ? "cortesias" : filtroPag === "guia_rosa" ? "Guia Rosa" : filtroPag === "cartoes" ? "cartões" : FORMAS_CAIXA[filtroPag]}</b>: {atsVisiveis.length} paciente(s)
             {filtroPag !== "cortesia" && <> · total <b>{fmtMoeda(totalFiltro)}</b></>}
             {filtroForma === "pix" && <> · confira os nomes de quem pagou com o extrato do banco</>}
-            {(filtroForma === "debito" || filtroForma === "credito_vista" || filtroForma === "credito_parcelado") && <> · confira com o relatório da maquininha</>}
+            {(filtroPag === "cartoes" || filtroForma === "debito" || filtroForma === "credito_vista" || filtroForma === "credito_parcelado") && <> · confira com o relatório da maquininha</>}
             {" "}<button className="mini nao-imprimir" onClick={() => setFiltroPag("todos")}>Ver todos</button>
           </div>
         )}
@@ -551,7 +603,7 @@ export function CaixaDetalhe() {
                       {a.cortesia && <div className="pequeno muted">{a.motivo_cortesia}{a.cortesia_autorizada_por ? ` · autorizou: ${a.cortesia_autorizada_por}` : ""}</div>}</td>
                     <td>
                       {a.caixa_pagamentos.map((p) => (
-                        <div key={p.id} className="pequeno" style={{ opacity: p.cancelado || (filtroForma && p.forma !== filtroForma) ? 0.45 : 1, textDecoration: p.cancelado ? "line-through" : undefined, fontWeight: filtroForma && p.forma === filtroForma ? 700 : undefined }}>
+                        <div key={p.id} className="pequeno" style={{ opacity: p.cancelado || ((filtroForma || filtroPag === "cartoes") && !destacaForma(p.forma)) ? 0.45 : 1, textDecoration: p.cancelado ? "line-through" : undefined, fontWeight: destacaForma(p.forma) ? 700 : undefined }}>
                           {FORMAS_CAIXA[p.forma]}{p.forma === "credito_parcelado" ? ` ${p.parcelas}x` : ""} {fmtMoeda(p.valor)}
                           {p.pagador ? <span className={filtroForma === "pix" ? "" : "muted"}> · {filtroForma === "pix" ? <>pagou: <b>{p.pagador}</b></> : p.pagador}</span> : null}
                           {p.caixa_id !== cx.id && <span className="muted"> · em outro dia</span>}
@@ -594,13 +646,14 @@ export function CaixaDetalhe() {
         </div>
       )}
 
-      {/* ---------- Saídas ---------- */}
+      {/* ---------- Saídas: só visão completa (dona, 02/12); quem só recebe entregas vê as entregas ---------- */}
+      {(completa || (papel.receber && sais.some(ehEntrega))) && (
       <div className="painel rolagem" style={{ marginBottom: 16 }}>
         <h3 style={{ marginTop: 0 }}>Dinheiro que saiu da gaveta</h3>
-        {sais.length === 0 ? <div className="vazio">Nenhuma entrega ao administrativo nem despesa.</div> : (
+        {saisMostrar.length === 0 ? <div className="vazio">Nenhuma entrega ao administrativo nem despesa.</div> : (
           <table className="tabela">
             <thead><tr><th>Hora</th><th>Tipo</th><th>Motivo / situação</th><th style={num}>Valor</th><th>Lançou</th><th className="nao-imprimir"></th></tr></thead>
-            <tbody>{sais.map((s) => (
+            <tbody>{saisMostrar.map((s) => (
               <tr key={s.id} style={{ opacity: s.cancelado ? 0.5 : 1 }}>
                 <td>{new Date(s.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</td>
                 <td>{s.tipo === "entrega_fundo" ? "💰 Fundo de troco entregue" : s.tipo === "entrega_adm" ? "💼 Dinheiro do dia entregue" : "🧾 Despesa"}</td>
@@ -624,6 +677,7 @@ export function CaixaDetalhe() {
           </table>
         )}
       </div>
+      )}
 
       {/* ---------- Saldos pendentes de outros dias ---------- */}
       {podeLancar && pendentes.length > 0 && (
@@ -645,8 +699,8 @@ export function CaixaDetalhe() {
       )}
 
       {/* ---------- Caminho do caixa ---------- */}
-      <div className="painel">
-        <h3 style={{ marginTop: 0 }}>Caminho do caixa</h3>
+      <details className="painel">
+        <summary style={{ cursor: "pointer" }}><b>Caminho do caixa</b> <span className="pequeno muted">(quem abriu, fechou, conferiu e aprovou — clique para ver)</span></summary>
         <ul className="lista-simples">
           <li>🔓 Aberto por <b>{nomes.nomeCompleto(cx.aberto_por)}</b> em {fmtDataHora(cx.aberto_em)}</li>
           {cx.fechado_em && <li>🔒 Fechado por <b>{nomes.nomeCompleto(cx.fechado_por)}</b> em {fmtDataHora(cx.fechado_em)}{cx.obs_fechamento ? ` — ${cx.obs_fechamento}` : ""}</li>}
@@ -660,13 +714,13 @@ export function CaixaDetalhe() {
           {cx.cancelado_em && <li>🚫 Cancelado por <b>{nomes.nomeCompleto(cx.cancelado_por)}</b> em {fmtDataHora(cx.cancelado_em)} — {cx.motivo_cancelamento}</li>}
           {cx.devolvido_em && <li>↩️ Última devolução: {nomes.nomeCompleto(cx.devolvido_por)} em {fmtDataHora(cx.devolvido_em)} — {cx.motivo_devolucao}</li>}
         </ul>
-      </div>
+      </details>
 
       {modal === "receber" && <NovoAtendimento caixaId={cx.id} medicos={nomes.medicos} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
       {modal === "cortesia" && <NovoAtendimento cortesia caixaId={cx.id} medicos={nomes.medicos} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
-      {modal === "saida" && <NovaSaida caixaId={cx.id} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
-      {modal === "entrega" && <NovaSaida entrega fundoNaGaveta={fundoNaGaveta} diaNaGaveta={diaNaGaveta} caixaId={cx.id} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
-      {modal === "fechar" && <FecharCaixa cx={cx} esperado={esperadoDinheiro} fundoNaGaveta={fundoNaGaveta} diaNaGaveta={diaNaGaveta} porForma={porForma} faltaReceber={faltaReceber} entregasPendentes={n2(entregasPendentes.reduce((t, x) => t + Number(x.valor), 0))} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); setFechouAgora(true); recarregar(); }} />}
+      {modal === "saida" && <NovaSaida caixaId={cx.id} aoFechar={() => setModal("")} aoSalvar={(m) => { setModal(""); setOkAcao(m ?? ""); recarregar(); }} />}
+      {modal === "entrega" && <NovaSaida entrega fundoPadrao={Number(cx.fundo_troco)} fundoNaGaveta={completa ? fundoNaGaveta : undefined} diaNaGaveta={completa ? diaNaGaveta : undefined} caixaId={cx.id} aoFechar={() => setModal("")} aoSalvar={(m) => { setModal(""); setOkAcao(m ?? ""); recarregar(); }} />}
+      {modal === "fechar" && <FecharCaixa cx={cx} completo={completa} esperado={esperadoDinheiro} fundoNaGaveta={fundoNaGaveta} diaNaGaveta={diaNaGaveta} porForma={porForma} faltaReceber={faltaReceber} entregasPendentes={n2(entregasPendentes.reduce((t, x) => t + Number(x.valor), 0))} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); setFechouAgora(true); recarregar(); }} />}
       {modal === "dinheiro" && <ConferirDinheiro cx={cx} souQuemFechou={!!eu && cx.fechado_por === eu.id} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />}
       {(modal === "conferir" || modal === "aprovar" || modal === "devolver") && (
         <Decisao tipo={modal} cx={cx} souQuemFechou={!!eu && cx.fechado_por === eu.id} aoFechar={() => setModal("")} aoSalvar={() => { setModal(""); recarregar(); }} />
@@ -728,9 +782,11 @@ async function gravarPagamentos(caixaId: string, atendimentoId: string, pags: Re
 }
 
 // ------------------------------------------------------------------ modais
-function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
+function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar, aoSalvar }: {
   caixaId: string; medicos: { id: string; nome: string }[]; cortesia?: boolean; aoFechar: () => void; aoSalvar: () => void;
 }) {
+  // cortesia agora é uma opção dentro de "Receber paciente" (caixa simplificado, 02/12)
+  const [cortesia, setCortesia] = useState(!!cortesiaInicial);
   const [f, setF] = useState({ paciente: "", medico: "", valor: "", motivo: cortesia ? "Retorno" : "", autorizou: "", obs: "" });
   // tipos e itens marcados (pode marcar vários: ex. tonometria + mapeamento + microscopia no mesmo paciente)
   const [tipos, setTipos] = useState<TipoRecebimento[]>(["Consulta"]);
@@ -836,10 +892,14 @@ function NovoAtendimento({ caixaId, medicos, cortesia, aoFechar, aoSalvar }: {
   }
 
   return (
-    <Modal largo titulo={cortesia ? "Cortesia (atendimento sem cobrança)" : "Novo recebimento"} aoFechar={aoFechar}
+    <Modal largo titulo={cortesia ? "Receber paciente — sem cobrança (cortesia)" : "Receber paciente"} aoFechar={aoFechar}
       rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar"}</button></>}>
       <Aviso>{erro}</Aviso>
       <div className="grade g2">
+        <label className="check inteiro">
+          <input type="checkbox" checked={cortesia} onChange={(e) => { setCortesia(e.target.checked); if (e.target.checked && !f.motivo) setF({ ...f, motivo: "Retorno" }); }} />
+          <b>&nbsp;🎁 Sem cobrança</b>&nbsp;(cortesia, retorno)
+        </label>
         {!cortesia && rosa.size > 0 && (
           <div className="inteiro linha" style={{ gap: 8, flexWrap: "wrap" }}>
             <span className="pequeno muted">Tabela de preços:</span>
@@ -1035,8 +1095,8 @@ const MOTIVO_ENTREGA = "Dinheiro entregue ao administrativo";
 
 const MOTIVO_FUNDO = "Fundo de troco entregue ao administrativo";
 
-function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFechar, aoSalvar }: {
-  caixaId: string; entrega?: boolean; fundoNaGaveta?: number; diaNaGaveta?: number; aoFechar: () => void; aoSalvar: () => void;
+function NovaSaida({ caixaId, entrega, fundoNaGaveta, diaNaGaveta, fundoPadrao = 0, aoFechar, aoSalvar }: {
+  caixaId: string; entrega?: boolean; fundoNaGaveta?: number; diaNaGaveta?: number; fundoPadrao?: number; aoFechar: () => void; aoSalvar: (msg?: string) => void;
 }) {
   const [f, setF] = useState({ valor: "", motivo: "", autorizou: "" });
   // entrega: dinheiro do dia ou fundo de troco (separados — pedido da recepção, 27/11)
@@ -1047,20 +1107,23 @@ function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFec
     if (v === null || v <= 0) return setErro(entrega ? "Informe quanto dinheiro você está levando." : "Informe o valor da despesa.");
     if (!entrega && f.motivo.trim().length < 2) return setErro("Informe o motivo.");
     const base = deQue === "fundo" ? MOTIVO_FUNDO : MOTIVO_ENTREGA;
-    if (entrega && deQue === "fundo" && v > fundoNaGaveta + 0.004) return setErro(`O fundo de troco na gaveta é ${fmtMoeda(fundoNaGaveta)}: não dá para entregar mais que isso como fundo.`);
+    if (entrega && deQue === "fundo" && fundoNaGaveta !== undefined && v > fundoNaGaveta + 0.004) return setErro(`O fundo de troco na gaveta é ${fmtMoeda(fundoNaGaveta)}: não dá para entregar mais que isso como fundo.`);
     const motivo = entrega ? (f.motivo.trim() ? `${base} — ${f.motivo.trim()}` : base) : f.motivo.trim();
     const { error } = await supabase.from("caixa_saidas").insert({
       caixa_id: caixaId, valor: v, motivo, tipo: entrega ? (deQue === "fundo" ? "entrega_fundo" : "entrega_adm") : "despesa", autorizado_por: entrega ? null : f.autorizou.trim() || null,
     });
-    if (error) setErro(msgErro(error)); else aoSalvar();
+    if (error) return setErro(msgErro(error));
+    aoSalvar(entrega
+      ? `✅ Entrega de ${fmtMoeda(v)} (${deQue === "fundo" ? "fundo de troco" : "dinheiro do dia"}) registrada. Suba com o dinheiro: o administrativo confere e dá o “Recebi”.`
+      : `✅ Despesa de ${fmtMoeda(v)} registrada.`);
   }
   if (entrega) return (
-    <Modal titulo="Entregar dinheiro ao administrativo" aoFechar={aoFechar} rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar e levar o dinheiro</button></>}>
+    <Modal titulo="Levar dinheiro para cima (administrativo)" aoFechar={aoFechar} rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" onClick={salvar}>Salvar e levar o dinheiro</button></>}>
       <Aviso>{erro}</Aviso>
       <p>Use quando for levar dinheiro para o administrativo. O caixa continua aberto.</p>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
-        <button type="button" className={deQue === "dia" ? "primario" : ""} onClick={() => setDeQue("dia")}>💵 Dinheiro do dia <span className="pequeno">({fmtMoeda(diaNaGaveta)} na gaveta)</span></button>
-        <button type="button" className={deQue === "fundo" ? "primario" : ""} onClick={() => { setDeQue("fundo"); if (!f.valor) setF({ ...f, valor: valorCampo(fundoNaGaveta) }); }}>💰 Fundo de troco <span className="pequeno">({fmtMoeda(fundoNaGaveta)} na gaveta)</span></button>
+        <button type="button" className={deQue === "dia" ? "primario" : ""} onClick={() => setDeQue("dia")}>💵 Dinheiro do dia{diaNaGaveta !== undefined && <span className="pequeno"> ({fmtMoeda(diaNaGaveta)} na gaveta)</span>}</button>
+        <button type="button" className={deQue === "fundo" ? "primario" : ""} onClick={() => { setDeQue("fundo"); if (!f.valor) setF({ ...f, valor: valorCampo(fundoNaGaveta ?? fundoPadrao) }); }}>💰 Fundo de troco{fundoNaGaveta !== undefined && <span className="pequeno"> ({fmtMoeda(fundoNaGaveta)} na gaveta)</span>}</button>
       </div>
       <div className="grade g2">
         <Campo rotulo="Quanto dinheiro você vai levar (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} autoFocus /></Campo>
@@ -1081,8 +1144,8 @@ function NovaSaida({ caixaId, entrega, fundoNaGaveta = 0, diaNaGaveta = 0, aoFec
   );
 }
 
-function FecharCaixa({ cx, esperado, fundoNaGaveta, diaNaGaveta, porForma, faltaReceber, entregasPendentes, aoFechar, aoSalvar }: {
-  cx: CaixaRow; esperado: number; fundoNaGaveta: number; diaNaGaveta: number; porForma: Record<Forma, number>; faltaReceber: number; entregasPendentes: number; aoFechar: () => void; aoSalvar: () => void;
+function FecharCaixa({ cx, completo = true, esperado, fundoNaGaveta, diaNaGaveta, porForma, faltaReceber, entregasPendentes, aoFechar, aoSalvar }: {
+  cx: CaixaRow; completo?: boolean; esperado: number; fundoNaGaveta: number; diaNaGaveta: number; porForma: Record<Forma, number>; faltaReceber: number; entregasPendentes: number; aoFechar: () => void; aoSalvar: () => void;
 }) {
   const [contado, setContado] = useState("");
   const [obs, setObs] = useState("");
@@ -1101,8 +1164,8 @@ function FecharCaixa({ cx, esperado, fundoNaGaveta, diaNaGaveta, porForma, falta
       <table className="tabela" style={{ marginBottom: 12 }}>
         <tbody>
           {ORDEM_FORMAS.map((f) => <tr key={f}><td>{FORMAS_CAIXA[f]}</td><td style={num}>{fmtMoeda(porForma[f])}</td></tr>)}
-          <tr><td>💰 Fundo de troco na gaveta</td><td style={num}>{fmtMoeda(fundoNaGaveta)}</td></tr>
-          <tr><td>💵 Dinheiro do dia na gaveta<div className="pequeno muted">recebido em dinheiro − entregas − despesas</div></td><td style={num}>{fmtMoeda(diaNaGaveta)}</td></tr>
+          {completo && <tr><td>💰 Fundo de troco na gaveta</td><td style={num}>{fmtMoeda(fundoNaGaveta)}</td></tr>}
+          {completo && <tr><td>💵 Dinheiro do dia na gaveta<div className="pequeno muted">recebido em dinheiro − entregas − despesas</div></td><td style={num}>{fmtMoeda(diaNaGaveta)}</td></tr>}
           <tr><td><b>Total que deve estar na gaveta</b></td><td style={num}><b>{fmtMoeda(esperado)}</b></td></tr>
         </tbody>
       </table>
@@ -1148,8 +1211,8 @@ const ITENS_CONFERENCIA = [
   { item: "notas", rotulo: "🧾 Notas fiscais", ajuda: "todas as notas do dia conferidas", em: "check_notas_em", obs: "obs_notas" },
 ] as const;
 
-function PainelConferencia({ cx, pode, nomeConferente, aoMudar, aoConcluir }: {
-  cx: CaixaRow; pode: boolean; nomeConferente: string; aoMudar: () => void; aoConcluir: () => void;
+function PainelConferencia({ cx, pode, nomeConferente, aoMudar, aoConcluir, aoVer }: {
+  cx: CaixaRow; pode: boolean; nomeConferente: string; aoMudar: () => void; aoConcluir: () => void; aoVer?: (item: string) => void;
 }) {
   const [obs, setObs] = useState<Record<string, string>>(() => Object.fromEntries(ITENS_CONFERENCIA.map((i) => [i.item, (cx[i.obs] as string | null | undefined) ?? ""])));
   const [erro, setErro] = useState("");
@@ -1179,6 +1242,7 @@ function PainelConferencia({ cx, pode, nomeConferente, aoMudar, aoConcluir }: {
                   </label>
                   <div className="pequeno muted">{i.ajuda}</div>
                   {feito && <div className="pequeno">✔ {fmtDataHora(cx[i.em] as string)}</div>}
+                  {aoVer && i.item !== "notas" && <button className="mini" style={{ marginTop: 4 }} onClick={() => aoVer(i.item)}>🔎 Ver na lista</button>}
                 </td>
                 <td style={{ width: "100%" }}>
                   <input value={obs[i.item]} disabled={!pode} placeholder="Observação (ex.: falta a nota da paciente Maria)"

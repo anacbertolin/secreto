@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_simplificado", // 02/12/2026, pedido da dona: caixa mais simples, cada um vê só a sua parte
+    para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_visao_completa,
+    texto: (nome) => <>
+      <b>🆕 O caixa ficou mais simples, {nome}.</b> No caixa aberto agora são só três botões: <b>➕ Receber paciente</b> (a cortesia virou a
+      opção <b>“🎁 Sem cobrança”</b> lá dentro), <b>💼 Levar dinheiro para cima</b> e <b>🔒 Fechar o caixa</b>. A despesa ficou em
+      <b> “⋯ Mais opções”</b>. Quem confere o caixa vê a <b>conferência passo a passo</b> (dinheiro → cartões → PIX → notas). Os valores
+      completos e o dinheiro que saiu da gaveta ficam só com a administração.
+    </>,
+  },
+  {
     id: "novidade_contas_pagar", // 02/12/2026, pedido da dona: boletos com código e arquivo de pagamentos para o Itaú
     para: (eu) => eu?.funcao === "faturamento",
     texto: (nome) => <>
@@ -111,9 +121,9 @@ const NOVIDADES: Novidade[] = [
     id: "novidade_caixa_guia_rosa_fundo", // 27/11/2026, pedido da dona (Luana/Sol: fundo de troco e Guia Rosa)
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_recebe_entrega,
     texto: (nome) => <>
-      <b>🆕 Novidades no caixa, {nome}:</b> (1) no <b>Novo recebimento</b>, se o paciente veio com a <b>guia rosa</b>, clique em
+      <b>🆕 Novidades no caixa, {nome}:</b> (1) no <b>Receber paciente</b>, se o paciente veio com a <b>guia rosa</b>, clique em
       <b> “🩷 Guia Rosa”</b> antes de marcar os exames: os valores da guia entram sozinhos. (2) O <b>fundo de troco</b> agora aparece
-      separado do <b>dinheiro do dia</b>. Para levar dinheiro lá em cima, use <b>“💼 Entregar dinheiro ao administrativo”</b> e escolha
+      separado do <b>dinheiro do dia</b>. Para levar dinheiro lá em cima, use <b>“💼 Levar dinheiro para cima”</b> e escolha
       <b> dinheiro do dia</b> ou <b>fundo de troco</b> (se levar os dois, faça duas entregas).
     </>,
   },

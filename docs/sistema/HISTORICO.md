@@ -2429,3 +2429,17 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   pedido à dona para conferir com o Luciano.
 - O robô com navegador (`robo-alcon/`, site digital.myalcon.com) NÃO é necessário para boletos (esse site só dá a DANFE); fica guardado
   sem publicar.
+
+### 02/12 — Caixa simplificado: cada um vê só a sua parte (migração 0290, pedido da dona)
+- **Recepção (caixa aberto):** três botões grandes — ➕ Receber paciente (cortesia virou a opção "🎁 Sem cobrança" dentro dele),
+  💼 Levar dinheiro para cima, 🔒 Fechar o caixa; despesa e cancelar caixa em "⋯ Mais opções". Sem quadros de valores (só "N pacientes ·
+  falta receber"). Não vê o "dinheiro que saiu da gaveta": ao registrar entrega/despesa aparece só a confirmação.
+- **Conferência (quem confere, caixa fechado/em conferência):** painel passo a passo — 1. contar o dinheiro, 2–4. cartões/PIX/notas
+  (botão "🔎 Ver na lista" aplica o filtro; novo filtro "💳 Todos os cartões"), 5. entregar ao Luciano.
+- **Visão completa** (`profissionais.caixa_visao_completa`: Luciano, Soraline, Andrea; administração sempre; marcação "Vê o caixa completo"
+  na Equipe): "Resumo do dia" (uma tabela no lugar dos 11 quadros; clicar numa forma filtra a lista) + dinheiro que saiu da gaveta.
+  Quem só recebe entregas (caixa_recebe_entrega, ex.: Vitória) vê só as entregas para dar o "Recebi".
+- Banco: `caixa_saidas` do caixa da recepção só pode ser LIDO por visão completa ou quem recebe entregas (RLS); o total da gaveta para os
+  demais vem de `caixa_esperado_dinheiro`. Orientação Cirúrgica sem mudança. "Caminho do caixa" recolhido. Aviso de novidade.
+- Observado (02/12): caixa de hoje tem R$ 12.505 de "despesas" (segurança 6.777, estacionamento 1.200, Dra. Gisele cirurgia 4.176) com
+  só R$ 1.200 de dinheiro na gaveta → gaveta esperada negativa. Parecem pagamentos feitos fora da gaveta — avisar a dona.
