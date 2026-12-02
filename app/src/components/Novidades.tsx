@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_em_correcao", // 02/12/2026, pedido da dona (paciente Luna lançada em dois dias)
+    para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
+    texto: (nome) => <>
+      <b>🆕 Novidade no caixa, {nome}: caixa “🛠️ Em correção”.</b> Agora dá para devolver um caixa de outro dia para correção
+      <b> mesmo com o caixa de hoje aberto</b>. No caixa em correção só se <b>corrige</b> (cancelar o que foi lançado errado, acertar
+      pagamento, incluir item) — paciente novo vai sempre no caixa de hoje. Terminou? <b>“✔️ Concluir correção”</b>: ele volta para a
+      conferência e a aprovação.
+    </>,
+  },
+  {
     id: "novidade_caixa_administrativo", // 02/12/2026, pedido da dona
     para: (eu) => !!eu?.caixa_visao_completa,
     texto: (nome) => <>
