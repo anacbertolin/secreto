@@ -8,13 +8,14 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
-    id: "novidade_boletos_itau", // 02/12/2026, pedido da dona: boletos com código e arquivo de pagamentos para o Itaú
+    id: "novidade_contas_pagar", // 02/12/2026, pedido da dona: boletos com código e arquivo de pagamentos para o Itaú
     para: (eu) => eu?.funcao === "faturamento",
     texto: (nome) => <>
-      <b>🆕 Boletos no sistema, {nome}:</b> em <b>📦 Estoque → Notas de fornecedor · boletos</b> os boletos que chegam no e-mail
-      <b> Financeiro</b> aparecem sozinhos com o <b>código para pagar</b> (📋 Copiar e 📄 Ver boleto). Boleto da <b>Alcon</b> (que fica no portal
-      deles): baixe o PDF e clique em <b>➕ Boleto</b> na parcela. Para pagar: marque os boletos (🏦), clique em <b>“Gerar arquivo para o Itaú”</b>
-      e envie o arquivo no Itaú Empresas → <b>Transmissão de arquivos</b>. A <b>Ana Carolina aprova</b> no app do Itaú. Depois de pago, marque ✔ Pago.
+      <b>🆕 Menu novo “💸 Contas a pagar”, {nome}:</b> os boletos que chegam no e-mail <b>Financeiro</b> e as parcelas das notas de fornecedor
+      aparecem lá sozinhos, com o <b>código para pagar</b> (📋 Copiar e 📄 Ver boleto). Boleto da <b>Alcon</b> (fica no portal deles): baixe o PDF e
+      clique em <b>➕ Boleto</b> na parcela. Conta sem boleto (aluguel, PIX): <b>➕ Conta sem boleto</b>. Para pagar: marque ☑ as contas, clique em
+      <b>“Gerar arquivo para o Itaú”</b> e envie no Itaú Empresas → <b>Transmissão de arquivos</b>. A <b>Ana Carolina aprova</b> no app do Itaú.
+      Depois de pago, marque ✔ Pago.
     </>,
   },
   {

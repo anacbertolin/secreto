@@ -2378,3 +2378,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   fornecedor ou a tela pede (⚠️ CNPJ). Testado em transação desfeita com os 8 boletos reais (contagens conferidas).
 - Pendente: validar o 1º arquivo na área "Validação" do Itaú Empresas antes de usar; ler o arquivo de retorno do banco para marcar
   "pago" sozinho (ainda manual).
+
+## 02/12/2026 — Menu "💸 Contas a pagar" (migração 0280)
+- Pedido da dona: boleto não é assunto de estoque. Nova tela `/contas-pagar` (`app/src/pages/ContasPagar.tsx`, faturamento/admin), ao lado
+  de Repasse: cartões (vencidas, 7 dias, até o fim do mês, no Itaú) e abas **A pagar** (parcelas das notas + boletos do e-mail + contas à
+  mão; ☑ + "Gerar arquivo para o Itaú"), **No Itaú** (esperando aprovação da Ana Carolina; arquivos gerados com baixar de novo/desfazer)
+  e **Pagas** (pesquisa por fornecedor e mês).
+- "➕ Conta sem boleto" (aluguel, PIX…): `public.conta_avulsa_adicionar` → `boletos.tipo = 'avulsa'` (linha nula, `descricao`, `forma`);
+  não entra no arquivo do Itaú (a função recusa).
+- Estoque → "Notas de fornecedor" ficou só com as notas e a conferência; um aviso aponta para Contas a pagar. Novidade
+  `novidade_contas_pagar` para o faturamento.

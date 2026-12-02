@@ -17,6 +17,7 @@ import { Equipe, Convenios, Locais, Horarios, CatalogoExames, Modelos } from "./
 import Faturamento, { ContaDetalhe, LoteDetalhe } from "./pages/Faturamento";
 import Procedimentos from "./pages/Procedimentos";
 import RepasseMedico, { RepasseDetalhe } from "./pages/Repasse";
+import ContasPagar from "./pages/ContasPagar";
 import NotasFiscais from "./pages/NotasFiscais";
 import VendasOrientacao from "./pages/VendasOrientacao";
 import CirurgiasDia from "./pages/CirurgiasDia";
@@ -84,6 +85,7 @@ const MENU: ItemMenu[] = [
   { para: "/caixa", rotulo: "Caixa", icone: "💵", ve: (eu) => (!!eu?.acesso_gestao || (eu?.funcao !== "medico" && eu?.funcao !== "enfermagem")) && papelCaixa(eu).ver },
   { para: "/faturamento", rotulo: "Faturamento", icone: "🧾", funcoes: ["faturamento", "admin"] },
   { para: "/repasse", rotulo: "Repasse médico", icone: "💰", funcoes: ["faturamento", "admin"] },
+  { para: "/contas-pagar", rotulo: "Contas a pagar", icone: "💸", funcoes: ["faturamento", "admin"] },
   { para: "/notas", rotulo: "Notas fiscais", icone: "🧾", ve: (eu) => ["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true || !!eu?.acesso_gestao },
   { para: "/orientacao-cirurgica/vendas", rotulo: "Vendas da orientação", icone: "💳", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.altera_notas === true || !!eu?.acesso_gestao },
   // mapa com check de realizada (0158): orientação, faturamento, administração e os sócios (a tela confere o acesso)
@@ -243,6 +245,7 @@ export default function App() {
           <Route path="/faturamento/lote/:id" element={<Protegida funcoes={["faturamento", "admin"]}><LoteDetalhe /></Protegida>} />
           <Route path="/caixa" element={<CaixaProtegido><Caixa /></CaixaProtegido>} />
           <Route path="/caixa/:id" element={<CaixaProtegido><CaixaDetalhe /></CaixaProtegido>} />
+          <Route path="/contas-pagar" element={<Protegida funcoes={["faturamento", "admin"]}><ContasPagar /></Protegida>} />
           <Route path="/repasse" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseMedico /></Protegida>} />
           <Route path="/notas" element={<Protegida>{["recepcao", "faturamento", "admin"].includes(eu?.funcao ?? "") || eu?.orientacao_cirurgica === true || eu?.altera_notas === true
             ? <NotasFiscais /> : <div className="painel vazio">Você não tem acesso a esta área.</div>}</Protegida>} />

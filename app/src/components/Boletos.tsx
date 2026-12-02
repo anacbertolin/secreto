@@ -7,9 +7,10 @@ import { Aviso, Modal, Campo } from "./ui";
 import { fmtData, fmtMoeda } from "../lib/util";
 
 export interface Boleto {
-  id: string; linha: string; tipo: "bancario" | "arrecadacao"; banco: string | null; valor: number | null; vencimento: string | null;
+  id: string; linha: string; tipo: "bancario" | "arrecadacao" | "avulsa"; banco: string | null; valor: number | null; vencimento: string | null;
   beneficiario: string | null; origem: "email" | "manual"; arquivo: string | null; pago_em: string | null; ignorado: boolean;
   beneficiario_doc: string | null; itau_remessa_id: string | null; itau_enviado_em: string | null;
+  descricao: string | null; forma: string | null;
 }
 
 export const fmtDoc = (d: string | null) => !d ? "" : d.length === 14
