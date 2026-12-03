@@ -37,14 +37,16 @@ Sem senhas aqui: senhas e códigos de verificação o Dr. Gelson digita.
 - Depois de mudar o site, limpar o cache da Hostinger (hPanel > Desempenho > CDN > Limpar cache) e conferir a página no ar.
 
 ## 3. Como se acessa cada coisa
-| Caminho | Para quê | Depende do Mac do Dr. Gelson ligado? |
+| Caminho | Para quê | Depende de computador ligado? |
 |---|---|---|
-| Extensão **Claude in Chrome** no Mac (skill `chrome-browser`) | Google Ads, hPanel, WordPress, Perfil da Empresa, Search Console | Sim |
+| Extensão **Claude in Chrome** no **computador da Ana Carolina** (skill `chrome-browser`) | Google Ads, hPanel, WordPress, Perfil da Empresa, Search Console | Sim (computador dela ligado, Chrome aberto) |
 | GitHub **`mourabrasil-ops/consumed-blog`** (repositório do Dr. Gelson; `add_repo` com acesso "push") | Mudanças no site e blog sem Chrome | Não |
 | WebFetch / busca na web | Páginas públicas, concorrentes | Não |
 
-- Contas Google no Chrome do Mac: **authuser=0** `consumedclinicadeolhos@gmail.com` (Perfil da Empresa, Search
-  Console); **authuser=1** `gelsimdt@gmail.com` (Google Ads, ocid 6985451030).
+- **Decisão do Dr. Gelson (03/12):** o Chrome usado por esta conta é o do **computador da Ana Carolina** (o do dia a dia),
+  NÃO o Mac do Dr. Gelson. No Chrome dela precisam estar logados: `consumedclinicadeolhos@gmail.com` (Perfil da Empresa,
+  Search Console), `gelsimdt@gmail.com` (Google Ads, ocid 6985451030) e o hPanel da Hostinger. Os números `authuser`
+  (0, 1…) dependem da ordem de login naquele Chrome: confira qual conta está ativa antes de agir, não confie no número.
 - WordPress: entra pelo hPanel (sem senha): `hpanel.hostinger.com/websites/consumedolhos.com.br/redirect?l=wpAdmin&source=website_dashboard&directory=`.
   Usuário GelsonMoura é Administrador. Com o painel aberto, usar a API interna do WordPress pela sessão logada.
 - Cache Hostinger: `hpanel.hostinger.com/websites/consumedolhos.com.br/performance/cdn`.
@@ -111,6 +113,8 @@ aos da conta antiga, com "(conta clínica)" no fim. Texto completo dentro de cad
 ## 6. Passagem — o que falta (estado 03/12)
 1. Dr. Gelson convidar o usuário GitHub `anacbertolin` como colaborador de `mourabrasil-ops/consumed-blog` (só esse repositório).
 2. Ligar o conector **PubMed** nesta conta do Claude (claude.ai → Configurações → Conectores).
-3. No Mac: trocar a extensão Claude in Chrome para esta conta e testar daqui (ler Ads, abrir WordPress, limpar cache).
+3. No Chrome do computador da Ana Carolina (extensão já nesta conta): fazer login uma vez em gelsimdt@gmail.com,
+   consumedclinicadeolhos@gmail.com e hPanel (o Dr. Gelson digita as senhas) e testar (ler Ads, abrir WordPress, limpar cache).
+   O Mac continua na conta pessoal dele até as tarefas de lá serem desligadas.
 4. Desligar na conta antiga as 9 tarefas (lista no documento original, seção 6) e ligar as daqui.
 5. Na segunda/quinta seguinte, conferir que saiu só UM artigo do blog.
