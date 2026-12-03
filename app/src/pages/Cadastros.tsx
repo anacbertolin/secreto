@@ -12,6 +12,16 @@ export function Equipe() {
   const { dados, erro, carregando, recarregar } = useCarregar(async () => ok(await supabase.from("profissionais").select("*").order("ativo", { ascending: false }).order("nome")) as Profissional[], []);
   const [edit, setEdit] = useState<Partial<Profissional> | null>(null);
   const [acesso, setAcesso] = useState<Profissional | null>(null);
+  // logins bloqueados (0310): etiqueta e botão Bloquear/Desbloquear
+  const bloq = useCarregar(async () => new Set((ok(await supabase.rpc("equipe_logins_bloqueados")) as string[]) ?? []), []);
+  const [msgBloq, setMsgBloq] = useState("");
+  async function bloquear(p: Profissional, sim: boolean) {
+    setMsgBloq("");
+    const { error } = await supabase.rpc("equipe_bloquear_login", { p_profissional: p.id, p_bloquear: sim });
+    setMsgBloq(error ? msgErro(error) : `${sim ? "🔒 Login bloqueado" : "🔓 Login desbloqueado"}: ${p.nome}.`);
+    bloq.recarregar();
+  }
+  const extra = { bloqueados: bloq.dados ?? new Set<string>(), aoBloquear: bloquear };
 
   return (
     <div>
@@ -25,13 +35,14 @@ export function Equipe() {
         <b> Médico:</b> tudo do prontuário, laudos e receitas. <b>Faturamento:</b> contas, guias, lotes e glosas (não vê prontuário). <b>Administração:</b> equipe e cadastros (não vê prontuário).
       </Aviso>
       <Aviso>{erro}</Aviso>
+      {msgBloq && <Aviso tipo="info">{msgBloq}</Aviso>}
       {carregando ? <Carregando /> : (
         <>
-          <TabelaEquipe lista={(dados ?? []).filter((p) => !p.agenda_recurso)} aoEditar={setEdit} aoAcesso={setAcesso} />
+          <TabelaEquipe lista={(dados ?? []).filter((p) => !p.agenda_recurso)} aoEditar={setEdit} aoAcesso={setAcesso} {...extra} />
           {(dados ?? []).some((p) => p.agenda_recurso) && <>
             <h2 style={{ marginTop: 24 }}>Colunas de agenda de setor</h2>
             <p className="sub">Não são pessoas: são colunas da Agenda (como no Micrologos) e não entram no sistema. Aparecem só na Agenda e nos horários.</p>
-            <TabelaEquipe lista={(dados ?? []).filter((p) => p.agenda_recurso)} aoEditar={setEdit} aoAcesso={setAcesso} />
+            <TabelaEquipe lista={(dados ?? []).filter((p) => p.agenda_recurso)} aoEditar={setEdit} aoAcesso={setAcesso} {...extra} />
           </>}
         </>
       )}
@@ -41,7 +52,9 @@ export function Equipe() {
   );
 }
 
-function TabelaEquipe({ lista, aoEditar, aoAcesso }: { lista: Profissional[]; aoEditar: (p: Profissional) => void; aoAcesso: (p: Profissional) => void }) {
+function TabelaEquipe({ lista, aoEditar, aoAcesso, bloqueados, aoBloquear }: { lista: Profissional[]; aoEditar: (p: Profissional) => void; aoAcesso: (p: Profissional) => void;
+  bloqueados: Set<string>; aoBloquear: (p: Profissional, sim: boolean) => void }) {
+  const [perguntar, setPerguntar] = useState<string | null>(null);
   return (
     <div className="painel rolagem">
       <table className="tabela">
@@ -52,6 +65,7 @@ function TabelaEquipe({ lista, aoEditar, aoAcesso }: { lista: Profissional[]; ao
               <td><b>{p.nome}</b>{!p.ativo && <> <Etiqueta cor="cinza">inativo</Etiqueta></>}
                 {p.agenda_recurso && <> <Etiqueta cor="cinza">coluna de agenda (sem login)</Etiqueta></>}
                 {!p.agenda_recurso && p.sem_acesso && <> <Etiqueta cor="cinza">sem login</Etiqueta></>}
+                {bloqueados.has(p.id) && <> <Etiqueta cor="vermelho">🔒 login bloqueado</Etiqueta></>}
                 {p.especialidade && <div className="muted pequeno">{p.especialidade}</div>}</td>
               <td>{p.usuario ? <>👤 {p.usuario}</> : p.email ?? <span className="muted">— (sem login)</span>}</td>
               <td>{p.agenda_recurso ? <span className="muted">—</span> : FUNCOES[p.funcao]}{p.orientacao_cirurgica && <div><Etiqueta cor="azul">Orientação cirúrgica</Etiqueta></div>}{p.caixa_conferir && <div><Etiqueta cor="amarelo">Confere o caixa</Etiqueta></div>}{p.caixa_aprovar && <div><Etiqueta cor="verde">Aprova o caixa</Etiqueta></div>}{p.caixa_recebe_entrega && <div><Etiqueta cor="amarelo">Recebe dinheiro do caixa</Etiqueta></div>}{p.atende_pacientes && p.funcao !== "medico" && <div><Etiqueta cor="roxo">Atende pacientes</Etiqueta></div>}{p.acesso_externo && p.funcao !== "admin" && <div><Etiqueta cor="azul">Acessa de fora</Etiqueta></div>}{p.atende_central === false && <div><Etiqueta cor="cinza">Só conversa interna</Etiqueta></div>}{p.exclui_faturamento && <div><Etiqueta cor="vermelho">Exclui faturamento</Etiqueta></div>}{p.acesso_gestao && <div><Etiqueta cor="verde">{p.funcao === "medico" ? "Sócio (gestão)" : "Recepção e faturamento"}</Etiqueta></div>}</td>
@@ -60,6 +74,12 @@ function TabelaEquipe({ lista, aoEditar, aoAcesso }: { lista: Profissional[]; ao
                 <div className="linha" style={{ justifyContent: "flex-end" }}>
                   <button className="mini" onClick={() => aoEditar(p)}>Editar</button>
                   {p.ativo && p.email && !p.sem_acesso && !p.agenda_recurso && <button className="mini" onClick={() => aoAcesso(p)}>🔑 Senha de acesso</button>}
+                  {p.email && !p.agenda_recurso && p.funcao !== "admin" && (bloqueados.has(p.id)
+                    ? <button className="mini" onClick={() => aoBloquear(p, false)}>🔓 Desbloquear login</button>
+                    : perguntar === p.id
+                      ? <><button className="mini perigo" onClick={() => { setPerguntar(null); aoBloquear(p, true); }}>Sim, bloquear</button>
+                          <button className="mini" onClick={() => setPerguntar(null)}>Não</button></>
+                      : <button className="mini" title="A pessoa não entra mais (de lugar nenhum) até você desbloquear" onClick={() => setPerguntar(p.id)}>🔒 Bloquear login</button>)}
                 </div>
               </td>
             </tr>
