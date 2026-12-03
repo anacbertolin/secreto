@@ -2865,3 +2865,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Achados na tabela de preços particulares (03/12) que ainda não estão no manual — perguntar ao Dr. Gelson: "Consulta Córnea — Dr. Pedro"
   R$ 600; "Consulta Drº Gelson" R$ 350 (×"Consulta Retinologo" R$ 600); "Consulta Drº Renato" R$ 500; "Olho Seco Severo Consulta" R$ 400;
   "Consulta Òtica Júnior" R$ 120.
+- (03/12, noite) Dr. Gelson: consulta geral/óculos com ele = **R$ 350** (quase não faz mais; atende principalmente retina, R$ 600); **exceção: avaliação de catarata (paciente que ainda não operou) com ele = R$ 280 cartão / R$ 250 PIX**. Incluídos no manual também Dr. Pedro córnea R$ 600 (tabela) e Dr. Renato na oftalmopediatria (migração 0349). Em aberto: 'Olho Seco Severo Consulta' R$ 400 e 'Consulta Òtica Júnior' R$ 120.
