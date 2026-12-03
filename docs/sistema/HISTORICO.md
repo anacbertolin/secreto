@@ -2786,6 +2786,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (só funciona quando o telefone for ligado, depois da Telecall).
 - Filtros: Todos · Livres · Ocupados (em ligação) · Em pausa. Aviso em Novidades (`novidade_foto_equipe`).
 
+## 03/12/2026 — Conversa interna: ✓ enviada / ✓✓ lida
+- Pedido da dona: na conversa interna não aparecia que a mensagem foi lida. Agora cada mensagem própria mostra ✓ (enviada)
+  e ✓✓ azul quando o colega leu (usa `interno_participantes.lida_em`, atualizado ao vivo; em grupo mostra "2/4" e quem leu no passar do mouse).
+- O número que não sumia ao ler foi corrigido mais cedo no mesmo dia pela migração 0313 (`interno_marcar_lida`, hora do servidor);
+  quem estava com o sistema aberto desde antes precisa atualizar a página (F5).
+
+## 03/12/2026 — Site e Google Ads: vale o site atual (decisão do Dr. Gelson)
+- O Dr. Gelson decidiu: o site oficial é o atual (WordPress na Hostinger), que ele já vem melhorando pela conta pessoal
+  do Claude. A ideia de refazer o site do zero (cópia estática em `site/`, serviço Railway `site`, marca "Hospital de
+  Olhos da Baixada") e a troca de DNS para ela estão **canceladas** e devem ser esquecidas por todas as abas.
+- O trabalho de site/Ads da conta dele vai passar para esta conta (aba "Site e Google Ads"); até lá nada muda no site nem no Ads.
+- O serviço Railway `site` continua no ar no endereço provisório, sem uso; desligar/apagar só com ok da dona/Dr. Gelson.
 ## 03/12/2026 — Robôs do WhatsApp: Raio-X, manual por número, robô sombra e painel de evolução (migrações 0340/0341)
 - Nova aba "Robôs do WhatsApp" assumiu o assistente (passagem da aba Orientação Cirúrgica). Dr. Gelson lidera o projeto
   (objetivo: robô quase igual ao humano, com venda; com o tempo substituir a maior parte do atendimento). Plano em 12 passos;
