@@ -151,6 +151,9 @@
   tela `/whatsapp/assistente`. Lê as conversas com IA (Claude), marca na agenda o que foi combinado, avalia o atendimento
   e monta a base do futuro robô (`bot_conhecimento`). Modelo Sonnet 5.5; horário padrão da clínica é parâmetro na tela.
   Nasce **desligado** (liga na tela). Não usa chave de API (decisão da dona); ela já deu o aval para o envio do texto mascarado. Detalhes: `docs/sistema/HISTORICO.md` (15/11, Assistente).
+- **Robôs do WhatsApp (03/12/2026, aba própria; o Dr. Gelson lidera):** robô sombra (`bot_sombra`, migração 0340) escreve em segredo a
+  resposta que daria e compara com a da equipe pelo manual do número (`bot_manual`); painel 🤖 Assistente → 📈 Evolução / 📘 Manual
+  (só gestão: `interno.pode_ver_crm`). Central (21) 97873-4616 é **só do site/Google Ads**. Documentos em `docs/sistema/robo-whatsapp/`.
 - **E-mail da clínica (25–26/11/2026):** Google Workspace Business Starter no domínio **`cmdolhos.com.br`** (só e-mail; DNS no
   Registro.br, sem Hostinger). Contas pagas `diretoria@` (dona) e `clinica@`; o resto são apelidos grátis (5 setores: faturamento, financeiro, cirurgia, contato, recepcao; os médicos ficaram
   sem e-mail por enquanto, 29/11; quem acessa cada caixa no HISTORICO). Cada setor/médico vê só a sua caixa; admin vê todas. NÃO usar `consumedolhos.com.br` para e-mail.
