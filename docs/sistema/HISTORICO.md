@@ -2827,3 +2827,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   paciente à vontade para escolher. Os dois entraram no **manual v2** (migração 0342, rascunho) e num aviso de novidade para a recepção/
   Central e a Orientação (`novidade_whatsapp_urgencia`). O robô sombra passou a rodar como PARTE 2 da tarefa do Assistente
   (a tarefa própria não recebeu o conector do Supabase e foi apagada).
+- (03/12, depois) **Manuais APROVADOS pelo Dr. Gelson** (migração 0343): Central v3, com preços e exames incluídos de cada consulta conferidos por ele (geral 280 cartão/250 PIX; retina Dr. Gelson 600 com OCT de mácula, mapeamento e ultrassom; glaucoma Dr. Pedro 600 com paquimetria, gonioscopia e OCT de disco; córnea/glaucoma Dr. Max 500, córnea com Pentacam), e Orientação v2. Versões anteriores arquivadas.
