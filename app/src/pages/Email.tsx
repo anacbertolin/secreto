@@ -271,7 +271,10 @@ function Conversa(props: {
   }, [c.id]);
 
   const nome = (id: string | null) => pessoas.find((p) => p.id === id)?.nome ?? "";
-  const nossos = new Set(props.caixas.map((x) => x.endereco));
+  // endereços da própria clínica (caixas + e-mails antigos que só encaminham) não entram na resposta
+  const nossos = new Set([...props.caixas.map((x) => x.endereco),
+    "consumedclinicadeolhos@hotmail.com", "consumedclinicadeolhos@gmail.com", "clinica@cmdolhos.com.br"]);
+  const daClinica = (e: string) => nossos.has(e) || /^clinica\+.*@cmdolhos\.com\.br$/i.test(e);
 
   async function acao(fn: string, args: Record<string, unknown>) {
     setErro("");
@@ -282,7 +285,7 @@ function Conversa(props: {
 
   function responder(m: MensagemEmail, todos: boolean) {
     const para = m.direcao === "recebida" ? emailsDe(m.de) : emailsDe(m.para);
-    const cc = todos ? [...emailsDe(m.para), ...emailsDe(m.cc)].filter((e) => !nossos.has(e) && !para.includes(e)) : [];
+    const cc = todos ? [...emailsDe(m.para), ...emailsDe(m.cc)].filter((e) => !daClinica(e) && !para.includes(e)) : [];
     const assunto = /^(re|res):/i.test(m.assunto ?? "") ? m.assunto! : `Re: ${m.assunto ?? ""}`;
     props.aoEscrever({
       modo: "responder", caixa_id: caixa?.id ?? c.caixa_id, conversa_id: c.id, responde_a: m.id,
@@ -300,6 +303,8 @@ function Conversa(props: {
   }
 
   const ultima = msgs?.[msgs.length - 1];
+  // botões de responder também no topo (02/12: e-mail comprido escondia os de baixo)
+  const alvo = [...(msgs ?? [])].reverse().find((m) => m.direcao === "recebida") ?? ultima;
   return (
     <div>
       {passar && <PassarSetor destinos={destinos.filter((d) => d.id !== c.caixa_id)} remetente={nomeContato(c.contato)}
@@ -310,6 +315,11 @@ function Conversa(props: {
           {c.responsavel_id === euId
             ? <button className="mini" onClick={() => acao("email_responsavel", { p_conversa: c.id, p_profissional: null })}>Deixar de cuidar</button>
             : <button className="mini" onClick={() => acao("email_responsavel", { p_conversa: c.id, p_profissional: euId })}>🙋 Eu cuido deste</button>}
+          {props.conectado && alvo && <>
+            <button className="mini primario" onClick={() => responder(alvo, false)}>↩️ Responder</button>
+            <button className="mini" onClick={() => responder(alvo, true)}>↩️ Responder a todos</button>
+            <button className="mini" onClick={() => encaminhar(alvo)}>➡️ Encaminhar</button>
+          </>}
           <button className="mini" onClick={() => acao("email_marcar_lida", { p_conversa: c.id, p_lida: false })}>Marcar não lido</button>
           <button className="mini" onClick={() => acao("email_arquivar", { p_conversa: c.id, p_arquivar: !c.arquivada })}>
             {c.arquivada ? "Voltar para a entrada" : "🗄️ Arquivar"}
