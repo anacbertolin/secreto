@@ -155,6 +155,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Saída automática (pedido da dona, 03/12/2026) — só para quem NÃO tem "acesso de fora" (equipe na clínica):
+  //  1) 1 hora sem mexer no sistema (em nenhuma aba) = sai sozinho; a TV da sala de espera não conta;
+  //  2) a cada 5 min confere a trava: acabou o expediente, a tela muda para "travado" (o banco já encerra a sessão).
+  useEffect(() => {
+    if (!eu || eu.funcao === "admin" || eu.acesso_externo) return;
+    const CHAVE = "consumed-ultima-atividade";
+    const marcar = () => { try { localStorage.setItem(CHAVE, String(Date.now())); } catch { /* sem acesso */ } };
+    marcar();
+    let ultimoMarcado = 0;
+    const mexeu = () => { const t = Date.now(); if (t - ultimoMarcado > 15000) { ultimoMarcado = t; marcar(); } };
+    const eventos = ["mousemove", "mousedown", "keydown", "touchstart", "wheel", "scroll"];
+    eventos.forEach((e) => window.addEventListener(e, mexeu, { passive: true }));
+    const relogio = window.setInterval(async () => {
+      if (window.location.pathname === "/painel-tv") return;
+      let ultima = Date.now();
+      try { ultima = Number(localStorage.getItem(CHAVE)) || Date.now(); } catch { /* sem acesso */ }
+      if (Date.now() - ultima > 60 * 60 * 1000) {
+        try { sessionStorage.setItem("consumed-motivo-saida", "Você saiu sozinho do sistema depois de 1 hora sem uso. Entre de novo com seu usuário e senha."); } catch { /* sem acesso */ }
+        await supabase.auth.signOut({ scope: "local" });
+        window.location.replace("/");
+      }
+    }, 60 * 1000);
+    const trava = window.setInterval(async () => {
+      if (window.location.pathname === "/painel-tv") return;
+      const { data, error } = await supabase.rpc("dispositivo_validar", { p_token: codigoDoComputador(), p_descricao: descricaoDoComputador() });
+      if (!error && data && data !== "liberado" && data !== "sem_login") { setComputador(String(data)); setEu(null); }
+    }, 5 * 60 * 1000);
+    return () => { eventos.forEach((e) => window.removeEventListener(e, mexeu)); window.clearInterval(relogio); window.clearInterval(trava); };
+  }, [eu]);
+
   const valor: Ctx = {
     session,
     eu,
