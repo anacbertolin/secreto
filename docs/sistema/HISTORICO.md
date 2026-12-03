@@ -2609,3 +2609,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - 03/12 (corrigido: 'infinity' quebrava o login de todos ao criar senha; agora 2999-12-31, migração 0311): a pedido da dona, login do **Tiago Oliveira da Silva** BLOQUEADO (auth.users.banned_until = infinity + sessões apagadas) até ela decidir, porque tentou entrar às 6h25 de uma internet desconhecida (189.113.128.118). Para desbloquear: `update auth.users set banned_until = null where email = 'tiago.silva@equipe.consumedolhos.com.br'`. Luciano marcado "Pode acessar de fora" (trabalha de casa).
 - 03/12: botão "🔒 Bloquear login / 🔓 Desbloquear login" na lista da Equipe (migração 0310: `equipe_bloquear_login`, `equipe_logins_bloqueados`; usa `auth.users.banned_until` e encerra as sessões). Etiqueta "login bloqueado".
 - 03/12: **saída automática** (pedido da dona; só para quem não tem acesso de fora): migração 0312 (cron `saida-fim-expediente` a cada 5 min encerra as sessões fora do horário da trava) e `auth.tsx` (1 hora sem uso em nenhuma aba = sai, com aviso na tela de entrada; a cada 5 min confere a trava e mostra "travado fora do horário"; a TV /painel-tv não conta). Causa do caso Tiago: sessão aberta desde 02/12 15h39 num computador que ficou ligado; ninguém digitou a senha dele em 03/12.
+
+### 03/12/2026 — Cada número do WhatsApp apita só para a sua equipe
+- Problema relatado pela dona: mensagens do número da Central (agendamento telefônico) faziam apitar o computador de quem
+  atende a Orientação Cirúrgica. Os dados estavam certos (cada mensagem no seu setor); o erro era só o aviso geral
+  (`useNaoLidas` em `App.tsx`): a Alessandra é `recepcao` + `orientacao_cirurgica`, então recebia também o aviso da Central.
+- Correção: o contador/som/título da Central só liga para recepção/admin **sem** a marcação "atende a orientação".
+  Quem atende a orientação continua com o aviso só da orientação. Telas e listas já filtravam por setor.

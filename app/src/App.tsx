@@ -130,8 +130,10 @@ export default function App() {
   const { session, eu, carregando, sair, pode, precisaCodigo, computador, verificarComputador } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
   const loc = useLocation();
-  // Mensagens do WhatsApp não lidas: menu e título da aba, com som (só para quem responde: recepção e administração)
-  const naoLidas = useNaoLidas(pode("recepcao", "admin"));
+  // Mensagens do WhatsApp da Central (agendamento telefônico) não lidas: menu e título da aba, com som.
+  // Só para quem responde a Central (recepção e administração). Quem atende a Orientação Cirúrgica (ex.: Alessandra,
+  // cadastrada como recepção + "atende a orientação") NÃO recebe o aviso da Central: cada número apita só para a sua equipe.
+  const naoLidas = useNaoLidas(pode("recepcao", "admin") && eu?.orientacao_cirurgica !== true);
   // Orientação cirúrgica: contador e som só para quem atende esse número (Alessandra)
   const naoLidasOrientacao = useNaoLidas(eu?.orientacao_cirurgica === true, "orientacao");
   // Conversa interna da equipe: na Central o som já toca pela própria tela
