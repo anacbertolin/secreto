@@ -2774,3 +2774,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Testado (desfeito): ciclofoto 2.000 → pendente, check bloqueado → ajuste sala 900 + anestesista 200 → clínica 120, médico 480 → check ok.
 - (03/12) Venda nº 13 (Jorge Luiz da Silveira Guimarães, Ciclofotocoagulação R$ 2.000 PIX, Dr. Max, cirurgia 10/12) voltou para a
   conferência do Luciano (migração 0321) — tinha sido cancelada junto com o repasse nº 43 ("erro"). Repasse 43 segue cancelado (histórico).
+
+## 03/12/2026 — Central: fotos da equipe com Online/Offline, 💬 e 📞 (opção A, "bolinhas")
+- Pedido da dona (comparou com o Micrologos e escolheu a opção A, bolinhas, depois de ver as duas num exemplo).
+- Migração 0330 (`equipe_fotos`): `profissionais.foto_caminho`, bucket PRIVADO `equipe-fotos` (2 MB, só imagem; pasta = id do
+  profissional), toda a equipe logada vê; cada um troca só a própria (admin troca qualquer uma); RPC `equipe_definir_foto`.
+- Na Central, clicar na própria bolinha abre "Minha foto" (a foto é cortada em quadrado e reduzida a 256×256 no navegador).
+- Online/Offline de verdade por presença ao vivo (Supabase Realtime, canal `central-presenca`, em `lib/central.tsx`): quem está
+  com o sistema aberto em qualquer tela aparece Online; quem não está fica apagado no fim da lista. Se a presença falhar, mostra como antes.
+- 💬N = conversas de WhatsApp abertas com a pessoa; 📞 + "Em ligação" (borda vermelha) quando o ramal dela está numa ligação
+  (só funciona quando o telefone for ligado, depois da Telecall).
+- Filtros: Todos · Livres · Ocupados (em ligação) · Em pausa. Aviso em Novidades (`novidade_foto_equipe`).

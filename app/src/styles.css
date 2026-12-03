@@ -449,10 +449,18 @@ table.tabela { width: 100%; border-collapse: collapse; }
 .ct-dica { width: 100%; font-size: 0.76rem; color: var(--suave); padding-left: 15px; }
 .ct-aviso-status { position: absolute; left: 12px; top: calc(100% + 2px); z-index: 40; background: var(--sucesso-claro); color: var(--sucesso); font-size: 0.8rem; border-radius: 6px; padding: 3px 8px; }
 .ct-equipe { padding: 8px 12px; border-bottom: 1px solid var(--borda); }
-.ct-equipe-fotos { display: flex; gap: 12px; overflow-x: auto; padding: 8px 2px 4px; }
+.ct-equipe-fotos { display: flex; gap: 16px; overflow-x: auto; padding: 10px 14px 4px 4px; }
 .ct-pessoa { display: flex; flex-direction: column; align-items: center; min-width: 58px; font-size: 0.74rem; }
 .ct-pessoa-nome { font-weight: 600; margin-top: 5px; }
 .ct-pessoa-status { font-size: 0.68rem; white-space: nowrap; }
+.ct-pessoa-foto { position: relative; display: inline-flex; }
+.ct-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.ct-avatar.grande:has(img) { background: #e4e7ec; overflow: hidden; }
+.ct-pessoa-msgs { position: absolute; top: -7px; right: -12px; background: #0b6fbf; color: #fff; border: 2px solid #fff; border-radius: 10px; font-size: 0.64rem; font-weight: 700; padding: 0 5px; line-height: 1.5; white-space: nowrap; }
+.ct-pessoa-tel { position: absolute; bottom: -4px; right: -6px; background: #d92d20; border: 2px solid #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 0.62rem; display: flex; align-items: center; justify-content: center; }
+.ct-pessoa.offline { opacity: 0.45; filter: grayscale(1); }
+.ct-pessoa.pode-trocar { cursor: pointer; }
+.ct-pessoa.pode-trocar:hover .ct-avatar { outline: 2px dashed #0b6fbf; outline-offset: 4px; }
 .ct-avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #f79009; color: white; font-weight: 700; font-size: 0.9rem; }
 .ct-avatar.grande { width: 44px; height: 44px; background: #475467; }
 .ct-avatar.pequeno { width: 30px; height: 30px; font-size: 0.75rem; }

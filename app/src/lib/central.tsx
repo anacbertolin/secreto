@@ -1,6 +1,7 @@
 // Central de atendimento (migração 0080): status único da atendente — vale para WhatsApp e telefone.
 // Disponível / Pausa / Almoço. Fora de "Disponível": o telefone para de tocar e as conversas dela voltam para a fila.
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase, msgErro } from "./supabase";
 import { useAuth } from "./auth";
 import { useTelefone } from "./telefone";
@@ -23,6 +24,8 @@ interface Ctx {
   erro: string;
   mudar: (s: StatusCentral) => Promise<number | null>;
   pegarProximo: () => Promise<string | null>;
+  /** Quem está com o sistema aberto agora (e se está numa ligação). null = ainda não se sabe (mostra como antes). */
+  presenca: Record<string, { lig: boolean }> | null;
 }
 
 const CentralCtx = createContext<Ctx | null>(null);
@@ -63,6 +66,31 @@ export function CentralProvider({ children }: { children: ReactNode }) {
     if (querPausa !== (estadoTel === "pausa")) pausarTel(querPausa);
   }, [atende, status, estadoTel, pausarTel]);
 
+  // Presença ao vivo (pedido da dona, 03/12): quem está com o sistema aberto e quem está numa ligação,
+  // para as fotos da equipe na Central mostrarem "Online", "Offline" e "📞 Em ligação" (como no Micrologos).
+  const [presenca, setPresenca] = useState<Record<string, { lig: boolean }> | null>(null);
+  const emLigacao = !!tel?.chamada && tel.chamada.fase !== "tocando";
+  const ligRef = useRef(emLigacao);
+  const canalPres = useRef<RealtimeChannel | null>(null);
+  const euId = eu?.id;
+  useEffect(() => {
+    if (!euId) return;
+    const canal = supabase.channel("central-presenca", { config: { presence: { key: euId } } });
+    canal.on("presence", { event: "sync" }, () => {
+      const st = canal.presenceState<{ lig?: boolean }>();
+      const r: Record<string, { lig: boolean }> = {};
+      for (const [k, lista] of Object.entries(st)) r[k] = { lig: lista.some((x) => !!x.lig) };
+      setPresenca(r);
+    }).subscribe((s) => {
+      if (s === "SUBSCRIBED") { canalPres.current = canal; void canal.track({ lig: ligRef.current }).catch(() => undefined); }
+    });
+    return () => { canalPres.current = null; setPresenca(null); supabase.removeChannel(canal); };
+  }, [euId]);
+  useEffect(() => {
+    ligRef.current = emLigacao;
+    if (canalPres.current) void canalPres.current.track({ lig: emLigacao }).catch(() => undefined);
+  }, [emLigacao]);
+
   const mudar = useCallback(async (s: StatusCentral) => {
     setErro("");
     const { data, error } = await supabase.rpc("central_mudar_status", { p_status: s });
@@ -79,7 +107,7 @@ export function CentralProvider({ children }: { children: ReactNode }) {
     return (data as string | null) ?? null;
   }, []);
 
-  return <CentralCtx.Provider value={{ atende, setor, status, desde, erro, mudar, pegarProximo }}>{children}</CentralCtx.Provider>;
+  return <CentralCtx.Provider value={{ atende, setor, status, desde, erro, mudar, pegarProximo, presenca }}>{children}</CentralCtx.Provider>;
 }
 
 export const useCentral = () => useContext(CentralCtx);

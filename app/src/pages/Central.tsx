@@ -93,11 +93,11 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
   }, [setor, diaConversas]);
   const equipe = useCarregar(async () => {
     const [p, st] = await Promise.all([
-      supabase.from("profissionais").select("id, nome, funcao, orientacao_cirurgica").eq("ativo", true).not("agenda_recurso", "is", true).not("sem_acesso", "is", true).order("nome"),
+      supabase.from("profissionais").select("id, nome, funcao, orientacao_cirurgica, foto_caminho").eq("ativo", true).not("agenda_recurso", "is", true).not("sem_acesso", "is", true).order("nome"),
       supabase.from("central_status").select("profissional_id, status"),
     ]);
     const status = new Map(((st.data ?? []) as { profissional_id: string; status: StatusCentral }[]).map((x) => [x.profissional_id, x.status]));
-    return ((p.data ?? []) as { id: string; nome: string; funcao: string; orientacao_cirurgica: boolean }[])
+    return ((p.data ?? []) as { id: string; nome: string; funcao: string; orientacao_cirurgica: boolean; foto_caminho: string | null }[])
       .filter((x) => setor === "orientacao" ? x.orientacao_cirurgica : !x.orientacao_cirurgica && ["recepcao", "admin"].includes(x.funcao))
       .map((x) => ({ ...x, status: status.get(x.id) ?? null }));
   }, [setor]);
@@ -228,7 +228,8 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
     );
   }
 
-  const livres = (equipe.dados ?? []).filter((x) => (x.status ?? "disponivel") === "disponivel");
+  const atendimentosPorPessoa: Record<string, number> = {};
+  for (const c of comEquipe) atendimentosPorPessoa[c.responsavel_id!] = (atendimentosPorPessoa[c.responsavel_id!] ?? 0) + 1;
   return (
     <div className={"ct" + (aberta && !internaId ? " com-conversa" : "") + (internaId ? " com-interna" : "")}>
       {/* ---------- Menu da esquerda ---------- */}
@@ -270,7 +271,7 @@ export default function Central({ setor: setorFixo }: { setor?: SetorWA } = {}) 
         {veCanais && (setor === "orientacao" || estadoWA.dados?.configurado) && <VigiaWhatsApp setor={setor} />}
         {visao === "conversas" ? (
           <>
-            {veCanais && <Equipe pessoas={equipe.dados ?? []} euId={eu?.id} livres={livres.length} />}
+            {veCanais && <Equipe pessoas={equipe.dados ?? []} euId={eu?.id} euAdmin={eu?.funcao === "admin"} atendimentos={atendimentosPorPessoa} aoMudarFoto={equipe.recarregar} />}
             <div className="ct-abas">
               <button className={aba === "interno" ? "ativa" : ""} onClick={() => setAba("interno")}>
                 Interno {interno.total > 0 && <span className="ct-bolha verde" style={{ background: "#d92d20" }}>{interno.total}</span>}
@@ -482,33 +483,130 @@ function SeletorStatus() {
   );
 }
 
-/** Fotos/iniciais da equipe com o status, com Todos / Livres / Ocupados */
-function Equipe({ pessoas, euId, livres }: { pessoas: { id: string; nome: string; status: StatusCentral | null }[]; euId?: string; livres: number }) {
-  const [filtro, setFiltro] = useState<"todos" | "livres" | "ocupados">("todos");
-  const visiveis = pessoas.filter((p) => {
+/** Reduz a foto para 256×256 (corte quadrado no centro), em JPEG — fica leve e carrega rápido */
+async function fotoQuadrada(arq: File): Promise<Blob> {
+  const img = await createImageBitmap(arq);
+  const lado = Math.min(img.width, img.height);
+  const tela = document.createElement("canvas");
+  tela.width = tela.height = 256;
+  tela.getContext("2d")!.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+  return await new Promise<Blob>((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error("Não foi possível ler a foto."))), "image/jpeg", 0.85));
+}
+
+type PessoaEquipe = { id: string; nome: string; status: StatusCentral | null; foto_caminho: string | null };
+
+/**
+ * Fotos da equipe (pedido da dona, 03/12/2026, "opção A — bolinhas"): foto (ou iniciais), Online/Offline de verdade,
+ * 💬 quantas conversas estão com a pessoa e 📞 quando ela está numa ligação. Clicar na própria foto troca a foto
+ * (a administração troca a de qualquer um).
+ */
+function Equipe({ pessoas, euId, euAdmin, atendimentos, aoMudarFoto }: {
+  pessoas: PessoaEquipe[]; euId?: string; euAdmin: boolean; atendimentos: Record<string, number>; aoMudarFoto: () => void;
+}) {
+  const central = useCentral();
+  const presenca = central?.presenca ?? null;
+  const [filtro, setFiltro] = useState<"todos" | "livres" | "ocupados" | "pausa">("todos");
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [trocando, setTrocando] = useState<PessoaEquipe | null>(null);
+  const [erro, setErro] = useState("");
+
+  const caminhos = pessoas.map((p) => p.foto_caminho).filter(Boolean) as string[];
+  const chave = caminhos.join("|");
+  useEffect(() => {
+    if (!caminhos.length) { setUrls({}); return; }
+    void supabase.storage.from("equipe-fotos").createSignedUrls(caminhos, 6 * 3600).then(({ data }) => {
+      const r: Record<string, string> = {};
+      for (const x of data ?? []) if (x.path && x.signedUrl) r[x.path] = x.signedUrl;
+      setUrls(r);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+
+  const situacao = (p: PessoaEquipe): { tipo: "offline" | "ligacao" | StatusCentral; rotulo: string; cor: string } => {
+    const pres = presenca?.[p.id];
+    if (presenca && !pres) return { tipo: "offline", rotulo: "Offline", cor: "#98a2b3" };
+    if (pres?.lig) return { tipo: "ligacao", rotulo: "Em ligação", cor: "#d92d20" };
     const st = p.status ?? "disponivel";
-    return filtro === "todos" || (filtro === "livres" ? st === "disponivel" : st !== "disponivel");
-  });
+    return { tipo: st, rotulo: st === "disponivel" && presenca ? "Online" : STATUS_CENTRAL[st].rotulo, cor: STATUS_CENTRAL[st].cor };
+  };
+  const comSit = pessoas.map((p) => ({ p, s: situacao(p) }));
+  const conta = (f: typeof filtro) => comSit.filter(({ s }) => f === "livres" ? s.tipo === "disponivel" : f === "ocupados" ? s.tipo === "ligacao" : s.tipo === "pausa" || s.tipo === "almoco").length;
+  const ordem = (t: string) => (t === "offline" ? 1 : 0);
+  const visiveis = comSit
+    .filter(({ s }) => filtro === "todos" || (filtro === "livres" ? s.tipo === "disponivel" : filtro === "ocupados" ? s.tipo === "ligacao" : s.tipo === "pausa" || s.tipo === "almoco"))
+    .sort((a, b) => ordem(a.s.tipo) - ordem(b.s.tipo));
+
+  async function enviarFoto(arq: File | undefined) {
+    const alvo = trocando;
+    if (!arq || !alvo) return;
+    setErro("");
+    try {
+      const blob = await fotoQuadrada(arq);
+      const caminho = `${alvo.id}/${Date.now()}.jpg`;
+      const up = await supabase.storage.from("equipe-fotos").upload(caminho, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      const { error } = await supabase.rpc("equipe_definir_foto", { p_caminho: caminho, p_profissional: alvo.id });
+      if (error) throw error;
+      if (alvo.foto_caminho) await supabase.storage.from("equipe-fotos").remove([alvo.foto_caminho]);
+      setTrocando(null);
+      aoMudarFoto();
+    } catch (e) { setErro(msgErro(e)); }
+  }
+  async function tirarFoto() {
+    const alvo = trocando;
+    if (!alvo) return;
+    setErro("");
+    const { error } = await supabase.rpc("equipe_definir_foto", { p_caminho: null, p_profissional: alvo.id });
+    if (error) { setErro(msgErro(error)); return; }
+    if (alvo.foto_caminho) await supabase.storage.from("equipe-fotos").remove([alvo.foto_caminho]);
+    setTrocando(null);
+    aoMudarFoto();
+  }
+
   return (
     <div className="ct-equipe">
       <div className="ct-filtro">
         <button className={filtro === "todos" ? "ativo" : ""} onClick={() => setFiltro("todos")}>Todos</button>
-        <button className={filtro === "livres" ? "ativo" : ""} onClick={() => setFiltro("livres")}>Livres ({livres})</button>
-        <button className={filtro === "ocupados" ? "ativo" : ""} onClick={() => setFiltro("ocupados")}>Em pausa ({pessoas.length - livres})</button>
+        <button className={filtro === "livres" ? "ativo" : ""} onClick={() => setFiltro("livres")}>Livres ({conta("livres")})</button>
+        <button className={filtro === "ocupados" ? "ativo" : ""} onClick={() => setFiltro("ocupados")}>Ocupados ({conta("ocupados")})</button>
+        <button className={filtro === "pausa" ? "ativo" : ""} onClick={() => setFiltro("pausa")}>Em pausa ({conta("pausa")})</button>
       </div>
       <div className="ct-equipe-fotos">
         {visiveis.length === 0 && <span className="ct-vazio">Ninguém aqui.</span>}
-        {visiveis.map((p) => {
-          const st = STATUS_CENTRAL[p.status ?? "disponivel"];
+        {visiveis.map(({ p, s }) => {
+          const n = atendimentos[p.id] ?? 0;
+          const url = p.foto_caminho ? urls[p.foto_caminho] : undefined;
+          const pode = p.id === euId || euAdmin;
+          const dica = `${p.nome} · ${s.rotulo}${n ? ` · ${n} conversa${n > 1 ? "s" : ""} no WhatsApp` : ""}${pode ? (p.id === euId ? " · clique para trocar a sua foto" : " · clique para trocar a foto") : ""}`;
           return (
-            <span key={p.id} className="ct-pessoa" title={`${p.nome} · ${st.rotulo}`}>
-              <span className="ct-avatar grande" style={{ boxShadow: `0 0 0 3px ${st.cor}` }}>{iniciais(p.nome)}</span>
+            <span key={p.id} className={"ct-pessoa" + (s.tipo === "offline" ? " offline" : "") + (pode ? " pode-trocar" : "")} title={dica}
+              onClick={pode ? () => { setErro(""); setTrocando(p); } : undefined}>
+              <span className="ct-pessoa-foto">
+                <span className="ct-avatar grande" style={{ boxShadow: `0 0 0 3px ${s.cor}` }}>
+                  {url ? <img src={url} alt="" /> : iniciais(p.nome)}
+                </span>
+                {n > 0 && <span className="ct-pessoa-msgs">💬{n}</span>}
+                {s.tipo === "ligacao" && <span className="ct-pessoa-tel">📞</span>}
+              </span>
               <span className="ct-pessoa-nome">{p.id === euId ? "Você" : p.nome.split(" ")[0]}</span>
-              <span className="ct-pessoa-status" style={{ color: st.cor }}>● {st.rotulo}</span>
+              <span className="ct-pessoa-status" style={{ color: s.cor }}>● {s.rotulo}</span>
             </span>
           );
         })}
       </div>
+      {trocando && (
+        <Modal titulo={trocando.id === euId ? "Minha foto" : `Foto de ${trocando.nome.split(" ")[0]}`} aoFechar={() => setTrocando(null)}>
+          <p className="muted">A foto aparece para a equipe aqui na Central. Escolha uma foto do rosto; ela é cortada em quadrado no centro.</p>
+          {erro && <Aviso tipo="erro">{erro}</Aviso>}
+          <div className="linha" style={{ gap: 8, marginTop: 10 }}>
+            <label className="botao primario">
+              📷 Escolher foto
+              <input type="file" accept="image/*" hidden onChange={(e) => void enviarFoto(e.target.files?.[0])} />
+            </label>
+            {trocando.foto_caminho && <button onClick={() => void tirarFoto()}>Tirar a foto</button>}
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
