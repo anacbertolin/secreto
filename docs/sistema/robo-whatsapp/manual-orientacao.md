@@ -1,6 +1,6 @@
-# Manual do robô — Orientação Cirúrgica — versão 2 (RASCUNHO)
+# Manual do robô — Orientação Cirúrgica — versão 2 (APROVADA pelo Dr. Gelson em 03/12/2026)
 
-Rascunho de 03/12/2026. **Conteúdo clínico precisa da revisão dos médicos**; tom e rotina, da Ana Carolina e do Dr. Gelson.
+Aprovado pelo Dr. Gelson em 03/12/2026.
 A versão que vale fica no sistema (tabela `bot_manual`, tela 🤖 Assistente → 📘 Manual).
 
 ## 1. Quem fala com a gente por aqui
