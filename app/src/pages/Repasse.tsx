@@ -220,6 +220,7 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
   const [premium, setPremium] = useState<{ id: string; acrescimo: number; linha: CustoEdit; indice: number } | null>(null);
   // venda de lente separada (0243): imposto próprio (28%) — venda nova da Orientação tipo "lente" ou lente escolhida no catálogo
   const [lenteAvulsa, setLenteAvulsa] = useState(false);
+  const [caridade, setCaridade] = useState(false); // 0318: custos passam do valor → a clínica cobre a diferença
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -383,13 +384,13 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
       if (!c.descricao.trim()) return setErro(`Descreva o custo da linha ${i + 1}.`);
       if (custosNum[i] === null || custosNum[i]! < 0) return setErro(`Valor inválido no custo "${c.descricao}".`);
     }
-    if (prev && prev.sobra < 0) return setErro("Imposto, taxa e custos passam do valor da cirurgia. Confira os valores.");
+    if (prev && prev.sobra < 0 && !caridade) return setErro("Imposto, taxa e custos passam do valor da cirurgia. Se for caridade, marque \"Caridade — a clínica cobre a diferença\" na prévia.");
     setSalvando(true);
     const { data, error } = await supabase.rpc("repasse_lancar", { p: {
       venda_id: venda?.id ?? null, lente_avulsa: lenteAvulsa, conta_id: conta, paciente_id: pac?.id ?? null, profissional_id: f.profissional_id, procedimento_id: f.procedimento_id || null,
       regra: f.regra, procedimento: f.procedimento.trim(), data_cirurgia: f.data_cirurgia || null, data_pagamento: f.data_pagamento, valor_total: valor,
       forma_pagamento: partes ? "misto" : f.forma, parcelas: partes && !("erro" in pag) ? pag.parcelas : n, pagamentos: partes,
-      observacoes: f.observacoes.trim() || null,
+      observacoes: f.observacoes.trim() || null, caridade: !!(prev && prev.sobra < 0 && caridade),
       custos: custos.map((c, i) => ({ tipo: c.tipo, descricao: c.descricao.trim(), valor: custosNum[i],
         favorecido_profissional_id: c.favorecido_profissional_id || null, favorecido_nome: c.favorecido_nome.trim() || null })),
     } });
@@ -492,6 +493,11 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
               </> : <tr><td><b>Médico (sem imposto e sem os 20%)</b></td><td style={num}><b>{fmtMoeda(prev.medico)}</b></td></tr>}
             </tbody>
           </table>
+          {f.regra === "geral" && prev.sobra < 0 && <div style={{ marginTop: 8 }}>
+            <Aviso tipo="alerta">Imposto, taxa e custos passam do valor cobrado em <b>{fmtMoeda(-prev.sobra)}</b>. Se o desconto foi combinado
+              (caridade), marque abaixo: o médico fica com R$ 0 e a clínica cobre a diferença. Se não, confira o valor e os custos.</Aviso>
+            <label className="check"><input type="checkbox" checked={caridade} onChange={(e) => setCaridade(e.target.checked)} /> <b>Caridade — a clínica cobre a diferença ({fmtMoeda(-prev.sobra)})</b></label>
+          </div>}
           {partes && <p className="pequeno">Pagamento em mais de uma forma: {descreverForma("misto", 1, partes)}. A parte à vista (dinheiro, PIX, débito) é paga ao médico no dia da cirurgia; cada cartão de crédito segue o fechamento do dia 20 / pagamento no dia 25.</p>}
           {n > 1 && (
             <p className="pequeno">O médico recebe <b>{fmtMoeda(prev.medParc[0])}</b> por parcela, conforme cada uma cai
