@@ -2651,3 +2651,15 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 3. Pagamento em mais de uma forma: FEITO em 26/11 (0187) na venda da Orientação e no repasse; no "Receber paciente" do caixa já dá para
    várias formas. Ainda é UMA forma só no faturamento particular pela agenda (🧾 Fatura → `conta_particular_faturar`); a recepção
    contorna dividindo no caixa? Não: o pagamento da agenda não se edita no caixa. Perguntar à dona se precisa lá também.
+
+### 03/12 — Caixa: botão "✏️ Editar" + Consulta não vem marcada (migração 0314; pedido da dona)
+- Caso: Manoel lançado como "Consulta + Procedimento (Iridotomia)" (R$ 900, crédito 3x), mas só fez o procedimento. Causa: no
+  Receber paciente o tipo "Consulta" vinha marcado. Agora nada vem marcado (cortesia continua com Consulta/Retorno) e sem marcar
+  nada não salva.
+- `caixa_editar_atendimento(id, descricao, medico, motivo)`: muda SÓ descrição e médico (valor/pagamento não), caixa aberto ou em
+  correção, quem lança, motivo obrigatório, não vale para Fatura da agenda (conta_id) nem venda (venda_id), paciente dividido acerta
+  médico no ➗ Dividir. Histórico em `caixa_edicoes` (só leitura; RLS 'ver'; gravação só pela função). Retorna se há nota fiscal
+  emitida (a tela avisa que a nota não muda junto).
+- Trava `interno.tg_caixa_atendimento_edicao`: ninguém muda descrição/médico/paciente por fora (só Editar; Incluir só acrescenta
+  " + …" com valor maior; Dividir muda médico junto com a divisão; rotinas da agenda/venda pelas flags). Teste (desfeito) OK.
+- Tela: marca "✏️ editado" com quem/quando/motivo e como estava antes. Aviso de novidade para recepção/conferentes.
