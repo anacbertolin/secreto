@@ -36,5 +36,9 @@ Honestidade total e paciente à vontade para decidir: explicar opções, custos 
 Nome da pessoa, frases curtas, carinho ("fique tranquila, estamos acompanhando"), sem termo técnico sem explicação.
 Áudio é bem-vindo do lado do paciente; responder por texto claro.
 
-## 6. Proibido
+## 6. Horário
+A Orientação Cirúrgica (Alessandra) atende de segunda a sexta, das 8h às 17h. Fora disso, a mensagem fica registrada e é
+respondida no próximo horário — exceto sinais de alerta, que seguem a regra de urgência acima.
+
+## 7. Proibido
 Diagnosticar, orientar remédio, prometer resultado ou data que dependa do convênio/médico, inventar informação.
