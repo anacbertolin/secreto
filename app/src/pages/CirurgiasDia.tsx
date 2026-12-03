@@ -10,6 +10,7 @@ import { fmtData, fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
 import { descreverForma } from "../components/OutrasFormas";
 import { MarcarDataCirurgia } from "./VendasOrientacao";
 import { GuiaVendas, LeiturasGuia } from "../components/GuiaVendas";
+import { AjusteValoresDia } from "../components/AjusteValoresDia";
 
 interface Linha {
   venda_id: string | null; repasse_id: string | null; venda_numero: number | null; repasse_numero: number | null;
@@ -32,6 +33,7 @@ export default function CirurgiasDia() {
   const pend = useCarregar(async () => ok(await supabase.rpc("cirurgias_lista", { p_data: null, p_pendentes: true })) as Linha[], []);
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [ajuste, setAjuste] = useState<string | null>(null); // repasse em ajuste (0317)
 
   if (acesso.carregando && !acesso.dados) return <Carregando />;
   if (acesso.dados && !acesso.dados.lista) return <div className="painel vazio">Você não tem acesso a esta área.</div>;
@@ -105,6 +107,8 @@ export default function CirurgiasDia() {
                     : <Etiqueta cor="amarelo">aguardando</Etiqueta>}
                     {l.venda_id && l.situacao_venda !== "lancada" && <div className="pequeno" style={{ color: "#b26a00" }}>Luciano ainda não lançou o repasse</div>}</td>
                   <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
+                    {acesso.dados?.valores && l.repasse_id && (!l.venda_id || l.situacao_venda === "lancada") &&
+                      <button className="sutil pequeno" title="Desconto, caridade ou custos diferentes combinados no dia" onClick={() => setAjuste(l.repasse_id)}>✏️ Ajustar valores</button>}{" "}
                     {l.realizada_em
                       ? <button className="sutil pequeno" onClick={() => confirm("Desfazer o check de realizada?") && marcar(l, false)}>desfazer</button>
                       : <button className="primario pequeno" disabled={dia > isoDia(new Date())} title={dia > isoDia(new Date()) ? "Só a partir do dia da cirurgia" : ""} onClick={() => marcar(l, true)}>✔ Realizada</button>}
@@ -163,6 +167,8 @@ export default function CirurgiasDia() {
           </table>
         )}
       </div>
+      {ajuste && <AjusteValoresDia repasseId={ajuste} aoFechar={() => setAjuste(null)}
+        aoSalvar={() => { setAjuste(null); lista.recarregar(); valores.recarregar(); pend.recarregar(); }} />}
       <LeiturasGuia />
     </div>
   );

@@ -67,6 +67,15 @@ const NOVIDADES: Novidade[] = [
     </>,
   },
   {
+    id: "novidade_ajuste_valores_dia", // 03/12/2026, pedido do Dr. Gelson e da dona
+    para: (eu) => eu?.funcao === "faturamento" || !!eu?.acesso_gestao,
+    texto: (nome) => <>
+      <b>✏️ Ajustar valores no dia da cirurgia, {nome}:</b> em <b>Cirurgias do dia</b>, cada cirurgia tem o botão <b>“✏️ Ajustar valores”</b>
+      para desconto, caridade ou sala/anestesista diferentes combinados no dia. O sistema refaz a divisão sozinho. Faça <b>antes</b> do ✔ Realizada
+      (depois, só a Ana Carolina). Motivo obrigatório; fica registrado quem mudou.
+    </>,
+  },
+  {
     id: "novidade_lente_nota_servico", // 03/12/2026, decisão da dona
     para: (eu) => !!eu?.orientacao_cirurgica,
     texto: (nome) => <>

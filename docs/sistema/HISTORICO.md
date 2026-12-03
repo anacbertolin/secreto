@@ -2733,3 +2733,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (caixinha "só agendas do dia"); aba "Todas as agendas" na ponta. A lista (e a grade) ocupam o resto da tela, então a parte de
   cima (calendário, resumo, botões) e as abas ficam visíveis; só os pacientes rolam.
 - Não testado com login (sem acesso de teste); build ok.
+
+## 03/12/2026 — ✏️ Ajustar valores no dia da cirurgia (migração 0317, pedido do Dr. Gelson e da dona)
+- Desconto grande/caridade: valor cobrado, sala e anestesista (e auxiliar/instrumentação) são decididos no dia. Em **Cirurgias do dia**,
+  botão "✏️ Ajustar valores" (quem vê valores: faturamento, administração, sócios) em cada cirurgia com repasse lançado.
+- `public.repasse_ajustar(repasse, valor, custos[], motivo, caridade)`: refaz imposto (mesmo %), taxa do cartão (mesmo %), custos,
+  20% da clínica, médico e as PARCELAS (mesmas fórmulas do lançamento); a venda da Orientação acompanha o valor (nota/caixa).
+  Pagamento "misto": só os custos mudam. Antes do ✔ Realizada: faturamento/admin/sócios; depois: só a administração; com parcela
+  já paga ao médico: bloqueado. Motivo obrigatório; histórico em `public.repasse_ajustes` (antes/depois, quem, quando).
+- Caridade: se imposto + taxa + custos passam do valor cobrado e a caixinha "Caridade — a clínica cobre a diferença" está marcada,
+  médico = 0 e `centro_cirurgico_total` fica NEGATIVO (= quanto a clínica cobriu); `repasses.caridade = true`.
+- As travas (`tg_repasse_regras`, `tg_repasse_parcela_calculo`, `tg_repasse_custo_trava`) deixam passar só com `app.repasse_ajuste = on`,
+  ligado apenas dentro de `repasse_ajustar`. Testado no banco (desfeito): 5.500 → 3.000 refez tudo; caridade 300 → médico 0, clínica cobre 574,16.
+- Aviso de novidade para faturamento e sócios.
