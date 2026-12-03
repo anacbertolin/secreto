@@ -121,6 +121,15 @@ const NOVIDADES: Novidade[] = [
     </>,
   },
   {
+    id: "novidade_foto_equipe", // 03/12/2026, pedido da dona (Central: fotos da equipe, como no Micrologos)
+    para: (eu) => eu?.funcao === "recepcao" || eu?.funcao === "admin" || !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Novidade, {nome}: coloque a sua foto na Central!</b> Em <b>Agendamento telefônico e WhatsApp</b>, clique na
+      sua bolinha (<b>“Você”</b>) e escolha uma foto do rosto. Agora as bolinhas também mostram quem está <b>Online</b>
+      ou <b>Offline</b>, quantas conversas cada uma tem (<b>💬</b>) e, quando o telefone estiver ligado, quem está em ligação (<b>📞</b>).
+    </>,
+  },
+  {
     id: "novidade_pausa_mantem_conversas", // 30/11/2026, pedido da dona (Central: pausa/almoço)
     para: (eu) => eu?.funcao === "recepcao" || !!eu?.orientacao_cirurgica,
     texto: (nome) => <>
