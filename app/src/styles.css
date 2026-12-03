@@ -752,3 +752,8 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 .agenda-aba.on .n { background: var(--primaria); color: white; }
 .agenda-aba.vazia { opacity: 0.6; }
 .agenda-aba.todas { margin-left: auto; font-weight: 600; }
+.agenda-topo-esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.agenda-topo-esq .barra-rapida { position: static; margin: 0; }
+.agenda-lista th.ordenavel { cursor: pointer; user-select: none; }
+.agenda-lista th.ordenavel:hover { color: var(--primaria); }
+input.filtro-lista { width: 280px; padding: 4px 8px; font-size: 0.85rem; }
