@@ -67,6 +67,14 @@ const NOVIDADES: Novidade[] = [
     </>,
   },
   {
+    id: "novidade_lente_nota_servico", // 03/12/2026, decisão da dona
+    para: (eu) => !!eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🧾 Nota da lente, {nome}:</b> por enquanto a nota da venda de lente sai como <b>nota de serviço</b> (como as outras), não como nota de produto.
+      É só clicar em <b>Emitir nota</b> na venda, como sempre.
+    </>,
+  },
+  {
     id: "novidade_lente_nacional", // 02/12/2026, pedido da dona (a Alessandra notou a falta da lente nacional)
     para: (eu) => !!eu?.orientacao_cirurgica,
     texto: (nome) => <>

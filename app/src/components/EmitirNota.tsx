@@ -75,11 +75,12 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [pac, setPac] = useState<string | null>(props.pacienteId ?? null);
   const [end, setEnd] = useState({ tel: "", cep: "", logradouro: "", numero: "", complemento: "", bairro: "", cidade: "", uf: "", ibge: "" });
   const [salvarCadastro, setSalvarCadastro] = useState(true);
-  const nfe = props.tipo === "nfe";
   const [lente, setLente] = useState({ descricao: "", codigo: "", serie: "", lote: "", validade: "", fabricacao: "", anvisa: "" });
   const [impostos, setImpostos] = useState<{ icms_aliquota?: number; fcp_percentual?: number } | null>(null);
   // liberação por etapas (0240): lente bloqueada até liberar; CNPJ só Soraline/Luciano/administração
   const [libera, setLibera] = useState<{ nfe: boolean; cnpj: boolean } | null>(null);
+  // 03/12/2026 (dona): enquanto a NF-e da lente estiver desligada (liberacao.nfe = false), a venda de lente sai como nota de SERVIÇO
+  const nfe = props.tipo === "nfe" && libera?.nfe !== false;
   // trava de nota repetida (0244): mostra as notas recentes deste CPF/CNPJ antes de emitir
   const [recentes, setRecentes] = useState<{ numero_nfse: string | null; valor: number; descricao: string; criado_em: string }[]>([]);
   const [podeConfirmar, setPodeConfirmar] = useState(false);
