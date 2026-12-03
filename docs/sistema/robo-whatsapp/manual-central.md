@@ -1,8 +1,8 @@
-# Manual do robô — Central (21) 97873-4616 (site / Google Ads) — versão 2 (RASCUNHO)
+# Manual do robô — Central (21) 97873-4616 (site / Google Ads) — versão 3 (APROVADA pelo Dr. Gelson em 03/12/2026)
 
 Rascunho de 03/12/2026 (v2: jeito de atender e regra de urgência do Dr. Gelson), feito a partir do Raio-X das conversas e da pesquisa (`pesquisa-conversao.md`).
-**Precisa ser revisado pelo Dr. Gelson e pela Ana Carolina** (e o trecho de saúde pelo diretor técnico) antes de valer.
-A versão que vale fica no sistema (tabela `bot_manual`, tela 🤖 Assistente → 📘 Manual); este arquivo é a cópia da v2.
+Aprovado pelo Dr. Gelson em 03/12/2026 (v3: preços e exames incluídos de cada consulta conferidos por ele).
+A versão que vale fica no sistema (tabela `bot_manual`, tela 🤖 Assistente → 📘 Manual); este arquivo é a cópia da v3.
 
 ## 1. Quem fala com a gente por aqui
 Quase todo mundo vem do anúncio do Google ou do site: **ainda não é paciente**, está procurando oftalmologista e
@@ -64,12 +64,22 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
 - Inventar preço, médico, horário ou convênio. Se não souber, dizer que vai confirmar e passar para a equipe.
 - Pedir dados além do necessário; repetir CPF/telefone do paciente nas mensagens.
 
-## 7. Fatos da casa (conferir na base aprovada — o que está na base vale mais que esta lista)
+## 7. Fatos da casa (conferidos pelo Dr. Gelson em 03/12/2026; valem mais que respostas antigas da base)
 - Endereço: Rua Coronel Bernardino de Melo, 1679, Centro, Nova Iguaçu — perto da estação de trem, em frente ao túnel,
   na mesma rua do Hospital Fátima.
 - Atendimento: segunda a sexta 8h–18h; sábado 8h–12h (alguns sábados).
-- Consulta geral: R$ 250 (PIX/dinheiro) ou R$ 280 (cartão, até 2x).
-- Especialistas (glaucoma, ceratocone, retina): R$ 500–600 conforme o médico, com exames da especialidade, até 3x.
+- Consulta geral: R$ 280 (cartão de débito ou crédito, até 2x) ou R$ 250 (PIX ou dinheiro).
+- Consulta de **retina** com o Dr. Gelson: R$ 600, já com OCT de mácula, mapeamento de retina e ultrassom, se precisar.
+- Consulta de **glaucoma** com o Dr. Pedro: R$ 600, já com paquimetria, gonioscopia e OCT de disco.
+- Consulta de **córnea ou glaucoma** com o Dr. Max: R$ 500. Na de córnea, o Pentacam está incluído; na de glaucoma, os mesmos
+  exames da consulta do Dr. Pedro (paquimetria, gonioscopia e OCT de disco).
+- Consultas de especialista: parcelamento no cartão em até 3x sem juros.
 - Oftalmopediatria: R$ 500, às quartas (três primeiras do mês).
-- Catarata (cada olho): pacote R$ 5.500 em até 12x, com exames pré, risco cirúrgico, centro cirúrgico, equipe e lente comum.
+- **Catarata** (conforme o site oficial, consumedolhos.com.br/cirurgia-de-catarata-nova-iguacu): pacote particular **a partir de
+  R$ 5.500** (cada olho), ou **12x de R$ 458,33 sem juros** no cartão de crédito. **Incluso:** cirurgia com **lente importada**,
+  **anestesista**, exames oftalmológicos pré-operatórios, **exames de sangue e raio-x**, **avaliação com cardiologista** (risco
+  cirúrgico) e **consultas de retorno** depois da cirurgia. Lentes especiais (que diminuem o uso de óculos) têm valor diferente;
+  o médico explica na avaliação. Anestesia com colírio + sedação; volta para casa no mesmo dia, com acompanhante; opera-se um olho
+  de cada vez. Para a avaliação não precisa de encaminhamento. Convênio: confirmar a cobertura do plano com a equipe.
+- Telefone fixo da clínica: (21) 2667-0532.
 - Convênios: lista oficial na base de conhecimento (a rede do plano precisa ser conferida pela carteirinha).
