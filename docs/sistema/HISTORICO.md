@@ -2628,7 +2628,42 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   só com a tela visível (mensagem que chega com a aba escondida continua contando até a pessoa olhar).
 - Obs.: o sistema ainda NÃO tem telefone ligado (só WhatsApp) — dona, 03/12.
 
-## 03/12/2026 — CRM: conversões do WhatsApp (migração 0314, aba CRM)
+## 03/12/2026 — Pendências do Financeiro (repassadas pela aba DÚVIDAS, a pedido da dona) — estado conferido
+1. **Arquivo de pagamentos do Itaú:** 1 arquivo já gerado no sistema; ainda NÃO validado no banco — o Luciano não tem a
+   "Transmissão de arquivos" e o serviço talvez não esteja contratado (dona escreveu à gerente em 02/12). Falta: validar o 1º
+   arquivo (Itaú Empresas → Transmissão de arquivos → Validação) e, depois, fazer o sistema ler o ARQUIVO DE RETORNO (baixa automática do "pago").
+2. **Alcon:** 46 títulos em aberto, todos com código (leitura automática do portal do Citi 3x/dia, última 03/12 7h24). Vencidos:
+   0248528-01 R$ 528,14 (20/11) e 0767832-01 R$ 761,39 (27/11) — confirmar com o Luciano se foram pagos.
+   "Boleto do seguro não legível": não há boleto de seguro em Contas a pagar; a única dúvida registrada é a **conta de luz**
+   (e-mail do Dr. Gelson de 29/11, vence dia 10) sem boleto legível — pedir o PDF/código.
+3. **Notas pelo portal da prefeitura/governo:** orientar a equipe a emitir SÓ pelo sistema (as do portal não entram no Resumo fiscal).
+   Sugestão: aviso de novidade para quem emite nota (Soraline, Luciano) — aguardando o ok da dona.
+4. **Nota de serviço "valendo":** emissão em PRODUÇÃO ativa (87 NFS-e autorizadas, 1 cancelada = cancelamento já testado);
+   NF-e da lente liberada e série 2 configurada, mas nenhuma NF-e de lente emitida em produção ainda — a 1ª real vai confirmar.
+5. **Repasse:** faltam as regras dos próximos médicos e o cadastro dos procedimentos de dois médicos (dona informa quais).
+
+### 03/12 — Pendências do Caixa vindas da aba Dúvidas (conferência)
+1. "O caixa da recepção deve deixar de registrar cartão/PIX?" (pendente desde a 0153): nunca respondida formalmente, mas as
+   decisões seguintes da dona pressupõem que REGISTRA (conferência com check de cartões/PIX/notas, filtro por forma, extrato do
+   PIX, relatório da maquininha). Só o caixa da Orientação Cirúrgica é só dinheiro. A confirmar com a dona.
+2. "Consulta Glaucoma"/"Consulta Córnea" com valores trocados (Micrologos): RESOLVIDO em 26/11 (0170) — preço particular dos
+   genéricos desativado; no caixa só aparecem os itens por médico (Glaucoma Max 500 / Pedro 600; Córnea Max 500 / Pedro 600). Conferido no banco.
+3. Pagamento em mais de uma forma: FEITO em 26/11 (0187) na venda da Orientação e no repasse; no "Receber paciente" do caixa já dá para
+   várias formas. Ainda é UMA forma só no faturamento particular pela agenda (🧾 Fatura → `conta_particular_faturar`); a recepção
+   contorna dividindo no caixa? Não: o pagamento da agenda não se edita no caixa. Perguntar à dona se precisa lá também.
+
+### 03/12 — Caixa: botão "✏️ Editar" + Consulta não vem marcada (migração 0314; pedido da dona)
+- Caso: Manoel lançado como "Consulta + Procedimento (Iridotomia)" (R$ 900, crédito 3x), mas só fez o procedimento. Causa: no
+  Receber paciente o tipo "Consulta" vinha marcado. Agora nada vem marcado (cortesia continua com Consulta/Retorno) e sem marcar
+  nada não salva.
+- `caixa_editar_atendimento(id, descricao, medico, motivo)`: muda SÓ descrição e médico (valor/pagamento não), caixa aberto ou em
+  correção, quem lança, motivo obrigatório, não vale para Fatura da agenda (conta_id) nem venda (venda_id), paciente dividido acerta
+  médico no ➗ Dividir. Histórico em `caixa_edicoes` (só leitura; RLS 'ver'; gravação só pela função). Retorna se há nota fiscal
+  emitida (a tela avisa que a nota não muda junto).
+- Trava `interno.tg_caixa_atendimento_edicao`: ninguém muda descrição/médico/paciente por fora (só Editar; Incluir só acrescenta
+  " + …" com valor maior; Dividir muda médico junto com a divisão; rotinas da agenda/venda pelas flags). Teste (desfeito) OK.
+- Tela: marca "✏️ editado" com quem/quando/motivo e como estava antes. Aviso de novidade para recepção/conferentes.
+## 03/12/2026 — CRM: conversões do WhatsApp (migração 0315, aba CRM)
 - Pedido da dona: saber o que cada conversa virou e quem atendeu, **sem mexer na agenda** (as meninas ainda marcam na
   Micrologos) e sem a atendente digitar nada.
 - A IA do assistente (tarefa de hora em hora; instruções vêm do banco, o texto da tarefa NÃO mudou) agora devolve o campo

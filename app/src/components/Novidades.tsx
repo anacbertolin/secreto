@@ -8,6 +8,18 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_caixa_editar", // 03/12/2026, pedido da dona (Manoel lançado como "Consulta + Iridotomia", mas só fez o procedimento)
+    para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
+    texto: (nome) => <>
+      <b>🆕 Duas mudanças no caixa, {nome}:</b><br />
+      1) No <b>“Receber paciente”</b> a <b>Consulta não vem mais marcada</b>: clique no que o paciente fez de verdade (Consulta, Exame ou
+      Procedimento) e confira a frase “Vai aparecer no caixa como…” antes de salvar.<br />
+      2) Errou o texto ou o médico? Use o botão <b>“✏️ Editar”</b> na linha do paciente (com o caixa aberto). Ele muda <b>só o que foi feito e
+      o médico</b> — <b>valor e pagamento não mudam</b> — e pede o motivo. Fica marcado “✏️ editado” para quem confere.
+      Valor errado continua sendo: cancelar e lançar de novo.
+    </>,
+  },
+  {
     id: "novidade_caixa_divisao_medicos", // 02/12/2026, pedido da dona (pagamento de campo visual da Eveline + consulta do Pedro)
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
     texto: (nome) => <>

@@ -3,7 +3,7 @@
 // NÃO tem relação com o Repasse médico.
 // Caminho: aberto (recepção lança) → fechado (conta a gaveta) → conferido (telefone/WhatsApp) → aprovado (Luciano/Soraline).
 import { CampoSugestao } from "../components/CampoSugestao";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth, type Profissional } from "../lib/auth";
@@ -39,6 +39,8 @@ interface Atendimento {
   cortesia: boolean; motivo_cortesia: string | null; cortesia_autorizada_por: string | null; observacao: string | null;
   cancelado: boolean; motivo_cancelamento: string | null; criado_por: string | null; criado_em: string;
   venda_id?: string | null;
+  /** veio da Fatura da agenda (migração 0231) */
+  conta_id?: string | null;
   paciente_id?: string | null;
   tabela?: TabelaPreco;
   /** divisão do valor entre médicos (migração 0298); nula = tudo para medico_id */
@@ -46,6 +48,11 @@ interface Atendimento {
   caixa_pagamentos: Pagamento[];
 }
 interface ParteMedico { medico_id: string; valor: number; item?: string | null }
+/** histórico do botão ✏️ Editar (migração 0314) */
+interface Edicao {
+  id: string; atendimento_id: string; descricao_antes: string | null; descricao_depois: string | null;
+  medico_antes: string | null; medico_depois: string | null; motivo: string; editado_por: string | null; editado_em: string;
+}
 interface Saida {
   id: string; caixa_id: string; valor: number; motivo: string; autorizado_por: string | null;
   cancelado: boolean; motivo_cancelamento: string | null; criado_por: string | null; criado_em: string;
@@ -208,6 +215,53 @@ function MedicosDoAtendimento({ a, nome }: { a: Atendimento; nome: (id: string) 
   );
   return <>{a.medico_id ? nome(a.medico_id) : "—"}</>;
 }
+/** ✏️ Editar: só o texto do que foi feito e o médico; valor e pagamento NÃO mudam (migração 0314, pedido da dona 03/12). */
+function EditarAtendimento({ at, medicos, aoFechar, aoSalvar }: {
+  at: Atendimento; medicos: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void;
+}) {
+  const [descricao, setDescricao] = useState(at.descricao ?? "");
+  const [medico, setMedico] = useState(at.medico_id ?? "");
+  const [motivo, setMotivo] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [temNota, setTemNota] = useState(false);
+  const dividido = !!at.divisao?.length;
+  useEffect(() => {
+    void supabase.from("notas_fiscais").select("id").eq("origem", "caixa").eq("origem_id", at.id).in("status", ["processando", "autorizada"]).limit(1)
+      .then((r) => setTemNota(!!r.data?.length));
+  }, [at.id]);
+  async function salvar() {
+    setErro("");
+    if (descricao.trim().length < 2) return setErro("Escreva o que foi feito.");
+    if (motivo.trim().length < 3) return setErro("Escreva o motivo da edição (ex.: não fez consulta, só o procedimento).");
+    if (descricao.trim() === (at.descricao ?? "") && (medico || null) === (at.medico_id ?? null)) return setErro("Nada foi alterado.");
+    if (temNota && !window.confirm("A nota fiscal deste paciente JÁ FOI EMITIDA e não muda junto. Se a descrição da nota estiver errada, avise o Luciano ou a Soraline. Continuar?")) return;
+    setSalvando(true);
+    const { error } = await supabase.rpc("caixa_editar_atendimento", { p_id: at.id, p_descricao: descricao.trim(), p_medico: medico || null, p_motivo: motivo.trim() });
+    if (error) { setSalvando(false); return setErro(msgErro(error)); }
+    aoSalvar();
+  }
+  return (
+    <Modal largo titulo={`Editar o lançamento de ${at.paciente_nome}`} aoFechar={aoFechar}
+      rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar edição"}</button></>}>
+      <Aviso>{erro}</Aviso>
+      <div className="aviso info" style={{ marginBottom: 8 }}>
+        Aqui só se acerta <b>o que foi feito</b> e <b>o médico</b>. O <b>valor ({fmtMoeda(at.valor)}) e o pagamento não mudam</b>.
+        Se o valor estiver errado, cancele e lance de novo. A edição fica registrada (quem, quando, o motivo e como estava antes).
+      </div>
+      {temNota && <div className="aviso" style={{ marginBottom: 8 }}>⚠️ A nota fiscal deste paciente <b>já foi emitida</b> e <b>não muda junto</b>.</div>}
+      <div className="grade g2">
+        <Campo rotulo="O que foi feito" className="inteiro"><input value={descricao} onChange={(e) => setDescricao(e.target.value)} autoFocus /></Campo>
+        <Campo rotulo="Médico / profissional">
+          <select value={medico} onChange={(e) => setMedico(e.target.value)} disabled={dividido}><option value="">—</option>{medicos.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>
+          {dividido && <span className="pequeno muted">paciente dividido entre médicos: acerte pelo “➗ Dividir”</span>}
+        </Campo>
+        <Campo rotulo="Motivo da edição (obrigatório)"><input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: não fez consulta, só o procedimento" /></Campo>
+      </div>
+    </Modal>
+  );
+}
+
 /** Dividir (ou refazer a divisão) de um paciente já lançado. */
 function DividirAtendimento({ at, medicos, aoFechar, aoSalvar }: {
   at: Atendimento; medicos: { id: string; nome: string }[]; aoFechar: () => void; aoSalvar: () => void;
@@ -438,11 +492,12 @@ export function CaixaDetalhe() {
   const { eu } = useAuth();
   const nomes = useNomes();
   const { dados, erro, carregando, recarregar } = useCarregar(async () => {
-    const [cx, ats, pags, sais] = await Promise.all([
+    const [cx, ats, pags, sais, edicoes] = await Promise.all([
       supabase.from("caixas").select("*").eq("id", id!).single().then((r) => ok(r) as CaixaRow),
       supabase.from("caixa_atendimentos").select("*, caixa_pagamentos(*)").eq("caixa_id", id!).order("criado_em").then((r) => ok(r) as Atendimento[]),
       supabase.from("caixa_pagamentos").select("*, caixa_atendimentos(paciente_nome, caixa_id, descricao)").eq("caixa_id", id!).order("criado_em").then((r) => ok(r) as Pagamento[]),
       supabase.from("caixa_saidas").select("*").eq("caixa_id", id!).order("criado_em").then((r) => ok(r) as Saida[]),
+      supabase.from("caixa_edicoes").select("*").eq("caixa_id", id!).order("editado_em").then((r) => ok(r) as Edicao[]),
     ]);
     // total que deve estar na gaveta calculado pelo banco (a recepção não enxerga as saídas — migração 0290)
     const esperadoBanco = await supabase.rpc("caixa_esperado_dinheiro", { p_caixa: id! }).then((r) => (r.error ? null : Number(r.data)));
@@ -455,13 +510,14 @@ export function CaixaDetalhe() {
         .order("criado_em", { ascending: false }).limit(500)) as Atendimento[];
       pendentes = r.filter((a) => saldoDe(a) > 0);
     }
-    return { cx, ats, pags, sais, pendentes, esperadoBanco };
+    return { cx, ats, pags, sais, pendentes, esperadoBanco, edicoes };
   }, [id]);
   const [fechouAgora, setFechouAgora] = useState(false);
   const [modal, setModal] = useState<"" | "receber" | "cortesia" | "saida" | "entrega" | "fechar" | "dinheiro" | "conferir" | "aprovar" | "devolver">("");
   const [pagarAt, setPagarAt] = useState<Atendimento | null>(null);
   const [incluirAt, setIncluirAt] = useState<Atendimento | null>(null);
   const [dividirAt, setDividirAt] = useState<Atendimento | null>(null);
+  const [editarAt, setEditarAt] = useState<Atendimento | null>(null);
   const [notaAt, setNotaAt] = useState<Atendimento | null>(null);
   // lista de atendimentos: ordem (hora ou nome) e busca pelo nome do paciente (pedido da recepção, 26/11)
   const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
@@ -473,7 +529,7 @@ export function CaixaDetalhe() {
 
   if (carregando && !dados) return <Carregando />;
   if (erro || !dados) return <Aviso>{erro || "Caixa não encontrado."}</Aviso>;
-  const { cx, ats, pags, sais, pendentes, esperadoBanco } = dados;
+  const { cx, ats, pags, sais, pendentes, esperadoBanco, edicoes } = dados;
   const papel = papelCaixa(eu, cx.setor ?? "recepcao");
   const aberto = cx.status === "aberto";
   const podeLancar = aberto && papel.lancar;
@@ -726,7 +782,15 @@ export function CaixaDetalhe() {
                       {a.cancelado && <div className="pequeno"><Etiqueta cor="cinza">cancelado</Etiqueta> {a.motivo_cancelamento}</div>}
                       {a.observacao && <div className="pequeno muted">{a.observacao}</div>}</td>
                     <td><MedicosDoAtendimento a={a} nome={nomes.nomeCompleto} /></td>
-                    <td>{a.descricao ?? "—"}</td>
+                    <td>{a.descricao ?? "—"}
+                      {edicoes.filter((e) => e.atendimento_id === a.id).map((e) => (
+                        <div key={e.id} className="pequeno" style={{ marginTop: 4 }}>
+                          <Etiqueta cor="amarelo">✏️ editado</Etiqueta> por {nomes.nome(e.editado_por)} em {fmtDataHora(e.editado_em)} · motivo: {e.motivo}
+                          {e.descricao_antes !== e.descricao_depois && <div className="muted">antes: “{e.descricao_antes ?? "—"}”</div>}
+                          {e.medico_antes !== e.medico_depois && <div className="muted">médico antes: {e.medico_antes ? nomes.nomeCompleto(e.medico_antes) : "—"}</div>}
+                        </div>
+                      ))}
+                    </td>
                     <td style={num}>{a.cortesia ? <Etiqueta cor="azul">Cortesia</Etiqueta> : fmtMoeda(a.valor)}
                       {a.cortesia && <div className="pequeno muted">{a.motivo_cortesia}{a.cortesia_autorizada_por ? ` · autorizou: ${a.cortesia_autorizada_por}` : ""}</div>}</td>
                     <td>
@@ -745,6 +809,7 @@ export function CaixaDetalhe() {
                       {a.venda_id && <span className="pequeno muted">pela tela de vendas</span>}
                       {!a.cancelado && !a.cortesia && saldo <= 0 && Number(a.valor) > 0 && !a.venda_id && <button className="mini" onClick={() => setNotaAt(a)} title="Emitir a nota fiscal deste atendimento">🧾 Nota</button>}
                       {podeCorrigir && !a.cancelado && !a.cortesia && !a.venda_id && Number(a.valor) > 0 && <button className="mini" onClick={() => setDividirAt(a)} title="Dividir o valor deste paciente entre médicos">➗ Dividir</button>}
+                      {podeCorrigir && !a.cancelado && !a.venda_id && !a.conta_id && <button className="mini" onClick={() => setEditarAt(a)} title="Acertar o texto do que foi feito ou o médico (valor e pagamento não mudam)">✏️ Editar</button>}
                       {podeCorrigir && !a.cancelado && !a.cortesia && !a.venda_id && <button className="mini" onClick={() => setIncluirAt(a)} title="Incluir exames ou procedimentos neste mesmo paciente">➕ Incluir</button>}
                       {podeCorrigir && saldo > 0 && !a.venda_id && <button className="mini" onClick={() => setPagarAt(a)}>Receber</button>}
                       {podeCorrigir && !a.cancelado && !a.venda_id && <button className="mini" onClick={() => cancelar("caixa_atendimentos", a.id, `o atendimento de ${a.paciente_nome}`)}>Cancelar</button>}
@@ -874,6 +939,7 @@ export function CaixaDetalhe() {
       )}
       {notaAt && <EmitirNota origem="caixa" origemId={notaAt.id} pacienteId={notaAt.paciente_id ?? null} nome={notaAt.paciente_nome}
         descricao={notaAt.descricao ?? ""} valor={Number(notaAt.valor)} aoFechar={() => setNotaAt(null)} />}
+      {editarAt && <EditarAtendimento at={editarAt} medicos={nomes.medicos} aoFechar={() => setEditarAt(null)} aoSalvar={() => { setEditarAt(null); recarregar(); }} />}
       {dividirAt && <DividirAtendimento at={dividirAt} medicos={nomes.medicos} aoFechar={() => setDividirAt(null)} aoSalvar={() => { setDividirAt(null); recarregar(); }} />}
       {incluirAt && <IncluirNoAtendimento caixaId={cx.id} at={incluirAt} medicos={nomes.medicos} aoFechar={() => setIncluirAt(null)} aoSalvar={() => { setIncluirAt(null); recarregar(); }} />}
       {pagarAt && <ReceberSaldo caixaId={cx.id} at={pagarAt} aoFechar={() => setPagarAt(null)} aoSalvar={() => { setPagarAt(null); recarregar(); }} />}
@@ -937,7 +1003,8 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
   const [cortesia, setCortesia] = useState(!!cortesiaInicial);
   const [f, setF] = useState({ paciente: "", medico: "", valor: "", motivo: cortesia ? "Retorno" : "", autorizou: "", obs: "" });
   // tipos e itens marcados (pode marcar vários: ex. tonometria + mapeamento + microscopia no mesmo paciente)
-  const [tipos, setTipos] = useState<TipoRecebimento[]>(["Consulta"]);
+  // nada vem marcado: a recepção escolhe o que foi feito (pedido da dona, 03/12 — caso "Consulta + Iridotomia" sem consulta)
+  const [tipos, setTipos] = useState<TipoRecebimento[]>(cortesiaInicial ? ["Consulta"] : []);
   const [itens, setItens] = useState<string[]>(cortesia ? ["Retorno"] : []);
   const [outros, setOutros] = useState("");
   const [filtro, setFiltro] = useState("");
@@ -972,7 +1039,6 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
   ].join(" + ");
   function alternaTipo(t: TipoRecebimento) {
     if (tipos.includes(t)) {
-      if (tipos.length === 1) return; // pelo menos um tipo
       setTipos(tipos.filter((x) => x !== t));
       trocaItens(itens.filter((i) => !detalhes(t).includes(i)));
     } else setTipos([...tipos, t]);
@@ -1018,6 +1084,7 @@ function NovoAtendimento({ caixaId, medicos, cortesia: cortesiaInicial, aoFechar
   async function salvar() {
     setErro("");
     if (f.paciente.trim().length < 2) return setErro("Informe o nome do paciente.");
+    if (!descricao.trim()) return setErro("Marque o que foi feito: Consulta, Exame ou Procedimento.");
     if (cortesia && !f.motivo.trim()) return setErro("Informe o motivo da cortesia.");
     if (!cortesia) {
       if (lerValor(f.valor) === null || valor <= 0) {
@@ -1225,7 +1292,7 @@ function IncluirNoAtendimento({ caixaId, at, medicos, aoFechar, aoSalvar }: {
       if (ja) { ja.valor = n2(Number(ja.valor) + adicional); ja.item = [ja.item, novaDescricao].filter(Boolean).join(" + "); }
       else base.push({ medico_id: medicoInc, valor: adicional, item: novaDescricao });
       extra = { divisao: base };
-    } else if (medicoInc && !at.medico_id) extra = { medico_id: medicoInc };
+    }
     setSalvando(true);
     const { error } = await supabase.from("caixa_atendimentos")
       .update({ valor: n2(Number(at.valor) + adicional), descricao: [at.descricao, novaDescricao].filter(Boolean).join(" + "), ...extra })

@@ -1,4 +1,4 @@
-// CRM · Conversões (pedido da dona, 03/12/2026; migração 0314): o que cada conversa do WhatsApp virou — marcou, não marcou
+// CRM · Conversões (pedido da dona, 03/12/2026; migração 0315): o que cada conversa do WhatsApp virou — marcou, não marcou
 // e por quê, só dúvida, já era paciente —, quem atendeu e de onde a pessoa veio. A IA do assistente lê cada conversa e
 // anota o resultado; a atendente não digita nada. As marcações ainda são feitas na Micrologos, por isso "marcou" vem do
 // que ficou combinado na conversa (não da agenda do sistema).
