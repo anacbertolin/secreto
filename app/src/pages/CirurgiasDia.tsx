@@ -16,7 +16,7 @@ interface Linha {
   venda_id: string | null; repasse_id: string | null; venda_numero: number | null; repasse_numero: number | null;
   data_cirurgia: string | null; fora_clinica: boolean; paciente: string | null; prontuario: number | null; medico: string;
   procedimento: string; tipo: string; forma_pagamento: string; parcelas: number; valor_total: number;
-  situacao_venda: string | null; realizada_em: string | null; realizada_por: string | null;
+  situacao_venda: string | null; realizada_em: string | null; realizada_por: string | null; ajuste_pendente: boolean;
 }
 interface Valor { pessoa: string; papel: "medico" | "terceiro"; paga_no_dia: number; vai_dia_25: number }
 
@@ -105,13 +105,15 @@ export default function CirurgiasDia() {
                   <td>{l.realizada_em
                     ? <><Etiqueta cor="verde">✔ realizada</Etiqueta><div className="muted pequeno">{l.realizada_por?.split(" ")[0]} · {fmtDataHora(l.realizada_em)}</div></>
                     : <Etiqueta cor="amarelo">aguardando</Etiqueta>}
-                    {l.venda_id && l.situacao_venda !== "lancada" && <div className="pequeno" style={{ color: "#b26a00" }}>Luciano ainda não lançou o repasse</div>}</td>
+                    {l.venda_id && l.situacao_venda !== "lancada" && <div className="pequeno" style={{ color: "#b26a00" }}>Luciano ainda não lançou o repasse</div>}
+                    {l.ajuste_pendente && <div className="pequeno" style={{ color: "#b26a00" }}>⚠️ ajustar valores no dia (sala/anestesista)</div>}</td>
                   <td className="nao-imprimir" style={{ whiteSpace: "nowrap" }}>
                     {acesso.dados?.valores && l.repasse_id && (!l.venda_id || l.situacao_venda === "lancada") &&
                       <button className="sutil pequeno" title="Desconto, caridade ou custos diferentes combinados no dia" onClick={() => setAjuste(l.repasse_id)}>✏️ Ajustar valores</button>}{" "}
                     {l.realizada_em
                       ? <button className="sutil pequeno" onClick={() => confirm("Desfazer o check de realizada?") && marcar(l, false)}>desfazer</button>
-                      : <button className="primario pequeno" disabled={dia > isoDia(new Date())} title={dia > isoDia(new Date()) ? "Só a partir do dia da cirurgia" : ""} onClick={() => marcar(l, true)}>✔ Realizada</button>}
+                      : <button className="primario pequeno" disabled={dia > isoDia(new Date()) || l.ajuste_pendente}
+                          title={l.ajuste_pendente ? "Primeiro clique em ✏️ Ajustar valores (sala e anestesista do dia)" : dia > isoDia(new Date()) ? "Só a partir do dia da cirurgia" : ""} onClick={() => marcar(l, true)}>✔ Realizada</button>}
                   </td>
                 </tr>
               ))}

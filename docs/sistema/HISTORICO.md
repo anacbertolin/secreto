@@ -2759,3 +2759,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (passando o mouse mostra o nome todo); abas com nome curto ("Gisele" em vez do nome completo; setores ficam inteiros;
   primeiro nome repetido usa dois nomes) e numa linha só; "só agendas do dia" foi para a faixa de filtros.
 - Pendente (dona pediu para NÃO fazer ainda): ordenar a lista por nome (A–Z) e busca rápida dentro da própria lista.
+- (03/12) **"Sala e anestesista serão ajustados no dia da cirurgia"** (migração 0319, Dr. Gelson): no lançamento, quando os custos passam
+  do valor, a prévia oferece essa opção (padrão) ou a caridade. Com ela o repasse entra com `ajuste_pendente = true` (médico 0
+  provisório); Cirurgias do dia mostra "⚠️ ajustar valores no dia" e o ✔ Realizada fica bloqueado (também no banco,
+  `cirurgia_realizada`) até o "✏️ Ajustar valores" (repasse_ajustar tira a pendência). `cirurgias_lista` ganhou `ajuste_pendente`.
+  Testado (desfeito): ciclofoto 2.000 → pendente, check bloqueado → ajuste sala 900 + anestesista 200 → clínica 120, médico 480 → check ok.
