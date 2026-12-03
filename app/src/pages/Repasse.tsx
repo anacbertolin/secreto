@@ -489,17 +489,22 @@ function NovoRepasse({ base, contaId, venda, aoFechar, aoCriar }: {
               {custos.map((c, i) => <tr key={i}><td>{c.descricao || TIPOS_CUSTO[c.tipo]}{(() => { const q = custoDaClinica(c.tipo) ? "" : c.favorecido_profissional_id ? nomePor(base.medicos, c.favorecido_profissional_id) : c.favorecido_nome.trim(); return q && q !== c.descricao ? ` (${q})` : ""; })()}</td><td style={num}>− {fmtMoeda(custosNum[i] ?? 0)}</td></tr>)}
               {f.regra === "geral" ? <>
                 <tr><td className="muted">Honorários (o que sobra)</td><td style={num} className="muted">{fmtMoeda(prev.sobra)}</td></tr>
+                {prev.sobra < 0 ? <>
+                  <tr><td>Clínica</td><td style={num}>{negativo === "caridade" ? <>cobre {fmtMoeda(-prev.sobra)}</> : <span className="muted">até o ajuste do dia</span>}</td></tr>
+                  <tr><td><b>Médico</b></td><td style={num}><b>{fmtMoeda(0)}</b>{negativo === "ajuste" && <span className="muted pequeno"> (até o ajuste)</span>}</td></tr>
+                </> : <>
                 <tr><td>Clínica ({pct(base.cfg.centro_cirurgico_pct)} dos honorários)</td><td style={num}>− {fmtMoeda(prev.clinica)}</td></tr>
                 <tr><td><b>Médico ({pct(100 - base.cfg.centro_cirurgico_pct)} dos honorários)</b></td><td style={num}><b>{fmtMoeda(prev.medico)}</b></td></tr>
+                </>}
               </> : <tr><td><b>Médico (sem imposto e sem os 20%)</b></td><td style={num}><b>{fmtMoeda(prev.medico)}</b></td></tr>}
             </tbody>
           </table>
           {f.regra === "geral" && prev.sobra < 0 && <div style={{ marginTop: 8 }}>
             <Aviso tipo="alerta">Imposto, taxa e custos passam do valor cobrado em <b>{fmtMoeda(-prev.sobra)}</b>. Escolha como fica:</Aviso>
-            <label className="check"><input type="radio" name="negativo" checked={negativo === "ajuste"} onChange={() => setNegativo("ajuste")} />{" "}
-              <b>Sala e anestesista serão ajustados no dia da cirurgia</b> <span className="muted pequeno">(o médico fica com R$ 0 até o ajuste; o ✔ Realizada só libera depois do “✏️ Ajustar valores”)</span></label>
-            <label className="check"><input type="radio" name="negativo" checked={negativo === "caridade"} onChange={() => setNegativo("caridade")} />{" "}
-              <b>Caridade — a clínica cobre a diferença ({fmtMoeda(-prev.sobra)})</b></label>
+            <label className="check" style={{ alignItems: "flex-start", marginTop: 6 }}><input type="radio" name="negativo" checked={negativo === "ajuste"} onChange={() => setNegativo("ajuste")} />
+              <span><b>Sala e anestesista serão ajustados no dia da cirurgia</b><br /><span className="muted pequeno">O médico fica com R$ 0 até o ajuste; o ✔ Realizada só libera depois do “✏️ Ajustar valores”.</span></span></label>
+            <label className="check" style={{ alignItems: "flex-start", marginTop: 6 }}><input type="radio" name="negativo" checked={negativo === "caridade"} onChange={() => setNegativo("caridade")} />
+              <span><b>Caridade — a clínica cobre a diferença ({fmtMoeda(-prev.sobra)})</b><br /><span className="muted pequeno">O médico fica com R$ 0 e a clínica paga os {fmtMoeda(-prev.sobra)} que faltam.</span></span></label>
           </div>}
           {partes && <p className="pequeno">Pagamento em mais de uma forma: {descreverForma("misto", 1, partes)}. A parte à vista (dinheiro, PIX, débito) é paga ao médico no dia da cirurgia; cada cartão de crédito segue o fechamento do dia 20 / pagamento no dia 25.</p>}
           {n > 1 && (

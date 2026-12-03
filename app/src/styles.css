@@ -109,7 +109,7 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid #9fd3f7; border-color: var(--primaria); }
 textarea { min-height: 80px; resize: vertical; }
-input[type="checkbox"] { width: auto; }
+input[type="checkbox"], input[type="radio"] { width: auto; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; cursor: pointer; }
 
 table.tabela { width: 100%; border-collapse: collapse; }
