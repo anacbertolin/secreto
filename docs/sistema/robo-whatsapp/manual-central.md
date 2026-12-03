@@ -72,11 +72,17 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
   e é respondida no próximo horário.
 - Consulta geral: R$ 280 (cartão de débito ou crédito, até 2x) ou R$ 250 (PIX ou dinheiro).
 - Consulta de **retina** com o Dr. Gelson: R$ 600, já com OCT de mácula, mapeamento de retina e ultrassom, se precisar.
+- Consulta **geral / para óculos com o Dr. Gelson**: R$ 350 (ele é o médico mais procurado e hoje quase não faz consulta para
+  óculos; atende principalmente retina). Para óculos ou rotina, ofereça primeiro os outros médicos (R$ 280 / R$ 250); o Dr. Gelson
+  só se a pessoa pedir por ele.
+- **Exceção — avaliação de catarata com o Dr. Gelson:** se a pessoa ainda não operou e quer avaliar a cirurgia de catarata, a consulta
+  com ele sai pelo valor da consulta geral: R$ 280 no cartão ou R$ 250 no PIX/dinheiro. Só nesse caso.
 - Consulta de **glaucoma** com o Dr. Pedro: R$ 600, já com paquimetria, gonioscopia e OCT de disco.
+- Consulta de **córnea** com o Dr. Pedro: R$ 600 (tabela de preços do sistema).
 - Consulta de **córnea ou glaucoma** com o Dr. Max: R$ 500. Na de córnea, o Pentacam está incluído; na de glaucoma, os mesmos
   exames da consulta do Dr. Pedro (paquimetria, gonioscopia e OCT de disco).
 - Consultas de especialista: parcelamento no cartão em até 3x sem juros.
-- Oftalmopediatria: R$ 500, às quartas (três primeiras do mês).
+- Oftalmopediatria e estrabismo (Dr. Renato): R$ 500, às quartas (três primeiras do mês).
 - **Catarata** (conforme o site oficial, consumedolhos.com.br/cirurgia-de-catarata-nova-iguacu): pacote particular **a partir de
   R$ 5.500** (cada olho), ou **12x de R$ 458,33 sem juros** no cartão de crédito. **Incluso:** cirurgia com **lente importada**,
   **anestesista**, exames oftalmológicos pré-operatórios, **exames de sangue e raio-x**, **avaliação com cardiologista** (risco
