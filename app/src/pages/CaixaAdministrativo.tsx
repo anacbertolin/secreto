@@ -22,7 +22,7 @@ interface CaixaPend {
 const TIPOS: Record<Mov["tipo"], { rotulo: string; entra: boolean }> = {
   saldo_inicial: { rotulo: "🏁 Saldo inicial", entra: true },
   entrada_caixa: { rotulo: "➕ Entrada de caixa aprovado", entra: true },
-  pagamento: { rotulo: "➖ Pagamento", entra: false },
+  pagamento: { rotulo: "➖ Retirada", entra: false }, // nome na tela: "Retirada do caixa" (pedido da dona, 03/12)
   deposito: { rotulo: "🏦 Depósito no banco", entra: false },
 };
 const num = { textAlign: "right" as const, fontVariantNumeric: "tabular-nums" as const };
@@ -78,7 +78,7 @@ export default function CaixaAdministrativo() {
       <div className="cabecalho">
         <div>
           <h1>💼 Caixa do Administrativo</h1>
-          <p className="sub" style={{ margin: 0 }}>Dinheiro em espécie dos caixas aprovados (recepção e Orientação Cirúrgica) e os pagamentos feitos com ele.</p>
+          <p className="sub" style={{ margin: 0 }}>Dinheiro em espécie dos caixas aprovados (recepção e Orientação Cirúrgica) e as retiradas feitas com ele.</p>
         </div>
         <div className="linha nao-imprimir">
           <Link to="/caixa"><button>← Caixas</button></Link>
@@ -99,7 +99,7 @@ export default function CaixaAdministrativo() {
       {pend.length > 0 && (
         <div className="painel nao-imprimir" style={{ marginBottom: 16 }}>
           <h3 style={{ marginTop: 0 }}>Caixas esperando aprovação</h3>
-          <p className="pequeno muted" style={{ marginTop: 0 }}>O dinheiro só entra aqui depois que o caixa é <b>aprovado</b>. Aprove antes de pagar.</p>
+          <p className="pequeno muted" style={{ marginTop: 0 }}>O dinheiro só entra aqui depois que o caixa é <b>aprovado</b>. Aprove antes de fazer a retirada.</p>
           <ul className="lista-simples">
             {pend.map((c) => (
               <li key={c.id}><Link to={`/caixa/${c.id}`}>Caixa {c.setor === "orientacao" ? "da Orientação" : "da recepção"} de {fmtData(c.data)}</Link>
@@ -111,7 +111,7 @@ export default function CaixaAdministrativo() {
       )}
 
       <div className="linha nao-imprimir" style={{ marginBottom: 14, flexWrap: "wrap", gap: 8 }}>
-        <button className="primario" style={{ fontSize: "1.05rem", padding: "10px 18px" }} disabled={!temInicial} onClick={() => setModal("pagamento")}>➖ Registrar pagamento</button>
+        <button className="primario" style={{ fontSize: "1.05rem", padding: "10px 18px" }} disabled={!temInicial} onClick={() => setModal("pagamento")}>➖ Retirada do caixa</button>
         <button style={{ fontSize: "1.05rem", padding: "10px 18px" }} disabled={!temInicial} onClick={() => setModal("deposito")}>🏦 Depósito no banco</button>
         <input placeholder="🔎 Procurar" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ marginLeft: "auto", minWidth: 200 }} />
       </div>
@@ -162,7 +162,7 @@ function SaldoInicial({ pagamentosHoje, aoSalvar }: { pagamentosHoje: number; ao
     <div className="painel" style={{ marginBottom: 16, borderLeft: "4px solid #b26a00" }}>
       <h3 style={{ marginTop: 0 }}>🏁 Primeiro passo: quanto dinheiro está guardado agora?</h3>
       <p style={{ marginTop: 0 }}>Conte o dinheiro que está com o administrativo <b>neste momento</b> e digite abaixo.
-        {pagamentosHoje > 0 && <> Os pagamentos já registrados aqui ({fmtMoeda(pagamentosHoje)}) são considerados sozinhos — digite só o que tem <b>agora</b>.</>}</p>
+        {pagamentosHoje > 0 && <> As retiradas já registradas aqui ({fmtMoeda(pagamentosHoje)}) são considerados sozinhos — digite só o que tem <b>agora</b>.</>}</p>
       <Aviso>{erro}</Aviso>
       <div className="linha" style={{ gap: 8 }}>
         <input inputMode="decimal" value={v} onChange={(e) => setV(mascaraValor(e.target.value))} placeholder="0,00" style={{ maxWidth: 180 }} />
@@ -181,8 +181,8 @@ function NovoMovimento({ tipo, saldo, aoFechar, aoSalvar }: { tipo: "pagamento" 
     setErro("");
     const v = lerValor(f.valor);
     if (v === null || v <= 0) return setErro("Informe o valor.");
-    if (v > saldo + 0.004) return setErro(`O Caixa do Administrativo só tem ${fmtMoeda(saldo)}. Aprove o caixa antes de pagar.`);
-    if (f.descricao.trim().length < 2) return setErro(tipo === "deposito" ? "Escreva o banco/conta." : "Escreva o que foi pago.");
+    if (v > saldo + 0.004) return setErro(`O Caixa do Administrativo só tem ${fmtMoeda(saldo)}. Aprove o caixa antes de retirar.`);
+    if (f.descricao.trim().length < 2) return setErro(tipo === "deposito" ? "Escreva o banco/conta." : "Escreva o que foi feito com o dinheiro.");
     setSalvando(true);
     let caminho: string | null = null;
     if (arquivo) {
@@ -198,20 +198,20 @@ function NovoMovimento({ tipo, saldo, aoFechar, aoSalvar }: { tipo: "pagamento" 
     aoSalvar();
   }
   return (
-    <Modal titulo={tipo === "deposito" ? "🏦 Depósito no banco" : "➖ Registrar pagamento"} aoFechar={aoFechar}
+    <Modal titulo={tipo === "deposito" ? "🏦 Depósito no banco" : "➖ Retirada do caixa"} aoFechar={aoFechar}
       rodape={<><button onClick={aoFechar}>Cancelar</button><button className="primario" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar"}</button></>}>
       <Aviso>{erro}</Aviso>
       <p className="pequeno muted" style={{ marginTop: 0 }}>Saldo agora: <b>{fmtMoeda(saldo)}</b></p>
       <div className="grade g2">
         <Campo rotulo="Valor (R$)"><input inputMode="decimal" value={f.valor} onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} autoFocus /></Campo>
         <Campo rotulo="Data"><input type="date" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} /></Campo>
-        <Campo rotulo={tipo === "deposito" ? "Banco / conta" : "O que foi pago"} className="inteiro">
-          <input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder={tipo === "deposito" ? "Ex.: Itaú — conta da clínica" : "Ex.: Segurança de dezembro"} /></Campo>
-        {tipo === "pagamento" && <Campo rotulo="Para quem" className="inteiro"><input value={f.beneficiario} onChange={(e) => setF({ ...f, beneficiario: e.target.value })} placeholder="Ex.: Segurança Leitão" /></Campo>}
+        <Campo rotulo={tipo === "deposito" ? "Banco / conta" : "O que foi feito com o dinheiro"} className="inteiro">
+          <input value={f.descricao} onChange={(e) => setF({ ...f, descricao: e.target.value })} placeholder={tipo === "deposito" ? "Ex.: Itaú — conta da clínica" : "Ex.: pagamento do segurança, água, lanche pedido pelo médico, suco para o centro cirúrgico"} /></Campo>
+        {tipo === "pagamento" && <Campo rotulo="Para quem / onde (opcional)" className="inteiro"><input value={f.beneficiario} onChange={(e) => setF({ ...f, beneficiario: e.target.value })} placeholder="Ex.: Segurança Leitão, padaria, mercado" /></Campo>}
         <Campo rotulo={tipo === "deposito" ? "Foto do comprovante do depósito (opcional)" : "Foto do recibo ou da nota (recomendado)"} className="inteiro">
           <input type="file" accept="image/*,application/pdf" onChange={(e) => setArquivo(e.target.files?.[0] ?? null)} /></Campo>
       </div>
-      {tipo === "pagamento" && <p className="pequeno muted">Guarde sempre o recibo ou a nota — principalmente de médicos e da empresa de segurança.</p>}
+      {tipo === "pagamento" && <p className="pequeno muted">Guarde sempre o recibo ou a nota (tire a foto acima) — principalmente de médicos e da empresa de segurança.</p>}
     </Modal>
   );
 }

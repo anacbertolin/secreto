@@ -2696,3 +2696,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   `EmitirNota` passa a emitir NFS-e quando a NF-e da lente está desligada (antes mostrava "bloqueada"). Para voltar à NF-e:
   `liberacao.nfe = true`. Aviso de novidade para a orientação. ⚠️ Fiscal (registrado): lente vendida separada é mercadoria (ICMS);
   em nota de serviço o risco é de autuação do ICMS da venda — decisão consciente da dona, em discussão com o contador.
+
+### 03/12 — Caixa do Administrativo: "Registrar pagamento" → "Retirada do caixa" (só tela; pedido da dona)
+- Botão, título da janela e tipo na lista viram "Retirada"; campo "O que foi feito com o dinheiro" (obrigatório, ex.: segurança,
+  água, lanche, suco do centro cirúrgico) e "Para quem / onde (opcional)". No banco o tipo continua `pagamento` (lançamentos antigos valem).
