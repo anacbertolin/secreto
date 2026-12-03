@@ -38,6 +38,8 @@ export default function Login() {
   const [login, setLogin] = useState(() => fixo);
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  // aviso de saída automática (1 hora sem uso)
+  const [aviso] = useState(() => { try { const m = sessionStorage.getItem("consumed-motivo-saida"); sessionStorage.removeItem("consumed-motivo-saida"); return m ?? ""; } catch { return ""; } });
   const [enviando, setEnviando] = useState(false);
   const [esqueci, setEsqueci] = useState(false);
 
@@ -65,6 +67,7 @@ export default function Login() {
           <p className="muted" style={{ margin: "10px 0 0" }}>Sistema da clínica · acesso da equipe</p>
         </div>
         <Aviso>{erro}</Aviso>
+        {aviso && <Aviso tipo="info">{aviso}</Aviso>}
         {fixo ? (
           <div className="painel" style={{ padding: "8px 12px", textAlign: "center" }}>
             Entrando como <b>{fixo}</b>
