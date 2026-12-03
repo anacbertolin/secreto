@@ -2856,3 +2856,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   "Compareceu" e "Cirurgia realizada".
 - Snippet do site instalado pelo Dr. Gelson (Code Snippets id 12) e sufixo de URL salvo na conta Ads (03/12 ~20h35).
   Cache do LiteSpeed da página inicial ainda sem o script (limpar em LiteSpeed Cache → Purge All).
+- (03/12, noite) **Conferência automática com o Dr. Gelson** (pedido dele: não quer lembrar nem entrar na tela): tarefa agendada
+  `trig_01C6y3FQ9YLgi4yRLhBfHVgn`, terças e sextas 19h07, que volta para a aba "Robôs do WhatsApp". Em cada uma: (1) "vigia" de
+  mudanças da clínica, `public.robo_vigia_mudancas()` (migração 0348; foto de preços particulares, convênios/planos ativos, médicos
+  ativos, respostas rápidas e mensagens fora do horário, comparada com a anterior em `interno.robo_vigia_fotos`), para manter o
+  manual em dia sozinho; (2) 6 casos do robô sombra para ele dar 👍/👎 respondendo na própria conversa (o Claude grava em
+  `bot_sombra.revisao`); (3) boletim curto. Primeira foto tirada em 03/12.
+- Achados na tabela de preços particulares (03/12) que ainda não estão no manual — perguntar ao Dr. Gelson: "Consulta Córnea — Dr. Pedro"
+  R$ 600; "Consulta Drº Gelson" R$ 350 (×"Consulta Retinologo" R$ 600); "Consulta Drº Renato" R$ 500; "Olho Seco Severo Consulta" R$ 400;
+  "Consulta Òtica Júnior" R$ 120.
