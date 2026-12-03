@@ -177,7 +177,7 @@ export function ResumoAgendamento(props: {
                 }}>{m}</button>
             ))}
           </div>
-          <textarea id="resumo-notas" className="resumo-notas" rows={2} value={notas}
+          <textarea id="resumo-notas" className="resumo-notas" rows={4} value={notas}
             placeholder="Escreva aqui a nota (ex.: entregar laudo, jejum, paciente indicado por…). Salva sozinha ao sair do campo."
             onChange={(e) => setNotas(e.target.value)}
             onBlur={() => salvar(notas)}

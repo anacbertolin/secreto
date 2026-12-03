@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando } from "../components/ui";
@@ -9,7 +9,7 @@ import { FormPaciente } from "./Pacientes";
 import { Link } from "react-router-dom";
 import { CirurgiaVendidaAgenda } from "./VendasOrientacao";
 import { whatsapp } from "../lib/whatsapp";
-import { MiniCalendario, ResumoAgendamento } from "../components/AgendaTopo";
+import { MiniCalendario, ResumoAgendamento, NOTAS_RAPIDAS } from "../components/AgendaTopo";
 import { WhatsAppRapido, type PacienteWA } from "../components/WhatsAppRapido";
 import { podeResponderSetor } from "../lib/whatsapp";
 import { Modal } from "../components/ui";
@@ -56,8 +56,10 @@ export default function Agenda() {
   const [waPaciente, setWaPaciente] = useState<PacienteWA | null>(null);
   const podeWA = podeResponderSetor(eu, "orientacao") || podeResponderSetor(eu, "clinica");
   const [modoAbrir, setModoAbrir] = useState<ModoAgendamento>("");
-  const [visao, setVisaoBruta] = useState<"grade" | "lista">(() => (lerPreferencia("visao", "grade") === "lista" ? "lista" : "grade"));
-  const setVisao = (v: "grade" | "lista") => { setVisaoBruta(v); gravarPreferencia("visao", v); };
+  // Lista com abas (estilo Micrologos) é o padrão desde 03/12/2026 (pedido da dona); a grade continua num botão
+  const [visao, setVisaoBruta] = useState<"grade" | "lista">(() => (lerPreferencia("visao2", "lista") === "grade" ? "grade" : "lista"));
+  const setVisao = (v: "grade" | "lista") => { setVisaoBruta(v); gravarPreferencia("visao2", v); };
+  const [soDoDia, setSoDoDia] = useState(true);
   const [periodo, setPeriodo] = useState("dia");
   const [mostrarVagos, setMostrarVagos] = useState(false);
   const [confirmacoes, setConfirmacoes] = useState(false);
@@ -151,24 +153,24 @@ export default function Agenda() {
   }
 
   // ---------- Botões rápidos (agem no paciente selecionado, sem abrir o agendamento) ----------
-  async function mudar(campos: Record<string, unknown>, textoOk: string) {
-    if (!sel) return;
+  async function mudar(campos: Record<string, unknown>, textoOk: string, alvo: Agendamento | null = sel) {
+    if (!alvo) return;
     setAviso(null);
     setOcupado(true);
-    const { error } = await supabase.from("agendamentos").update(campos).eq("id", sel.id);
+    const { error } = await supabase.from("agendamentos").update(campos).eq("id", alvo.id);
     setOcupado(false);
     if (error) return setAviso({ tipo: "erro", texto: msgErro(error) });
     setAviso({ tipo: "ok", texto: textoOk });
     // deu chegada → abre o cadastro do paciente para conferir/completar (pedido da dona, 02/12/2026)
-    if (campos.status === "chegou") setCadastro(sel);
+    if (campos.status === "chegou") setCadastro(alvo);
     recarregar();
   }
   const consultaParticular = (a: Agendamento) => !a.convenio_id && a.tipo === "consulta";
-  function chegada() {
-    if (!sel) return;
+  function chegada(alvo: Agendamento | null = sel) {
+    if (!alvo) return;
     // consulta particular: pergunta cartão ou dinheiro/Pix antes (migração 0087)
-    if (consultaParticular(sel)) return abrir(sel, "chegada");
-    mudar({ status: "chegou" }, `Chegada de ${nomeExibicao(sel.pacientes!)} às ${fmtHora(new Date().toISOString())}.`);
+    if (consultaParticular(alvo)) return abrir(alvo, "chegada");
+    mudar({ status: "chegou" }, `Chegada de ${nomeExibicao(alvo.pacientes!)} às ${fmtHora(new Date().toISOString())}.`, alvo);
   }
   function mudarStatus(v: string) {
     if (!sel || !v) return;
@@ -301,6 +303,46 @@ export default function Agenda() {
   const nomeConv = (id?: string | null) => base.dados?.convenios.find((c) => c.id === id)?.nome ?? "";
   const ativoSel = sel && !["cancelado", "faltou", "atendido"].includes(sel.status);
 
+  // ---------- Abas com o nome de cada agenda, embaixo da lista (como no Micrologos; pedido da dona, 03/12/2026) ----------
+  const abas = useMemo(() => {
+    const vistas = new Set<string>();
+    const r: { valor: string; nome: string; n: number; temHorario: boolean }[] = [];
+    for (const m of medicos) {
+      const valor = ehAgendaOrientacao(m) ? "orientacao" : m.id;
+      if (vistas.has(valor)) continue;
+      vistas.add(valor);
+      const ids = m.membros ?? [m.id];
+      const n = (doDia.dados?.ags ?? []).filter((a) => colDe(a.profissional_id) === m.id && a.status !== "cancelado").length;
+      const temHorario = (doDia.dados?.horarios ?? []).some((h) => ids.includes(h.profissional_id) || h.profissional_id === m.id);
+      r.push({ valor, nome: nomeAgenda(m), n, temHorario });
+    }
+    return r;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [medicos, doDia.dados]);
+  const abasVisiveis = abas.filter((a) => !soDoDia || a.n > 0 || a.temHorario || a.valor === filtro);
+  const totalDia = abas.reduce((s, a) => s + a.n, 0);
+
+  // A lista ocupa o resto da tela: a parte de cima e as abas ficam paradas, só os pacientes rolam
+  const listaRef = useRef<HTMLDivElement>(null);
+  const [alturaLista, setAlturaLista] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    function medir() {
+      const el = listaRef.current;
+      if (!el || window.innerWidth < 860) return setAlturaLista(undefined);
+      const topo = el.getBoundingClientRect().top + window.scrollY;
+      setAlturaLista(Math.max(320, window.innerHeight - topo - 56));
+    }
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [doDia.dados, base.dados, visao, aviso, sel?.id]);
+
+  // Notas: destaca em cor os avisos rápidos (Jejum, Dilatar, Prioridade…) para bater o olho
+  const reNotas = useMemo(() => new RegExp(`(${NOTAS_RAPIDAS.join("|")})`, "gi"), []); // são só palavras, sem símbolos
+  function notaColorida(t: string) {
+    return t.split(reNotas).map((parte, i) => (i % 2 ? <span key={i} className="nota-tag">{parte}</span> : parte));
+  }
+
   return (
     <div>
       <div className="cabecalho">
@@ -357,7 +399,7 @@ export default function Agenda() {
           <button onClick={() => setNovo({ profissional_id: sel ? sel.profissional_id : filtro === "todos" ? undefined : filtro === "orientacao" ? colunas[0]?.id : filtro, inicio: sel ? new Date(sel.inicio) : new Date(dia.getTime() + 8 * 3600000) })}>➕ Incluir</button>
           <button disabled={!sel} title="Encaixar outro paciente no mesmo horário e médico do selecionado"
             onClick={() => sel && setNovo({ profissional_id: sel.profissional_id, inicio: new Date(sel.inicio), duracao: 15, encaixe: true })}>⤵️ Encaixar</button>
-          <button disabled={ocupado || !sel || !["agendado", "confirmado"].includes(sel.status)} onClick={chegada}>🛎️ Chegada</button>
+          <button disabled={ocupado || !sel || !["agendado", "confirmado"].includes(sel.status)} onClick={() => chegada()}>🛎️ Chegada</button>
           <button disabled={ocupado || !sel || !["chegou", "em_atendimento"].includes(sel.status)} title="Precisa ter chegado antes" onClick={() => mudar({ status: "atendido" }, `${nomeExibicao(sel!.pacientes!)}: atendido.`)}>✅ Atendido</button>
           <button disabled={!sel} title="Marcar o retorno deste paciente" onClick={retorno}>🔁 Retorno</button>
           {podeFaturar && <button disabled={!sel || ["cancelado", "faltou"].includes(sel.status) || sel.tipo === "orientacao"} title="Lançar a consulta e os exames que o paciente fez" onClick={() => setJanelaConta("procedim")}>📋 Procedim.</button>}
@@ -405,37 +447,65 @@ export default function Agenda() {
             <label className="check" style={{ marginLeft: "auto" }}><input type="checkbox" checked={mostrarCancelados} onChange={(e) => setMostrarCancelados(e.target.checked)} /> mostrar cancelados</label>
           </div>
           {visao === "lista" ? (
-            <div className="agenda-wrap">
+            <div className="agenda-wrap agenda-lista-wrap" ref={listaRef} style={{ height: alturaLista }}>
               <table className="tabela agenda-lista">
                 <thead>
-                  <tr><th>Hora</th><th>Paciente</th>{colunas.length > 1 && <th>Agenda</th>}<th>Convênio</th><th>Status / chegada</th><th>Notas</th></tr>
+                  <tr>
+                    <th>Hora</th><th>Paciente</th><th>Pront.</th><th>Tipo</th>{colunas.length > 1 && <th>Agenda</th>}
+                    <th>Convênio</th>{podeFaturar && <th>$</th>}<th>Status</th><th>Chegada</th><th>Procedimento</th>
+                    <th className="col-notas">Notas</th><th>Ação</th>{podeWA && <th />}
+                  </tr>
                 </thead>
                 <tbody>
-                  {lista.length === 0 && <tr><td colSpan={6} className="muted">Nada neste período.</td></tr>}
+                  {lista.length === 0 && <tr><td colSpan={13} className="muted">Nada neste período.</td></tr>}
                   {lista.map((l) => {
                     const hora = `${String(Math.floor(l.min / 60)).padStart(2, "0")}:${String(l.min % 60).padStart(2, "0")}`;
                     if (!l.ag) {
                       return (
-                        <tr key={"v" + l.col + l.min} className="vago" onClick={() => setNovo({ profissional_id: l.col, inicio: new Date(dia.getTime() + l.min * 60000), duracao: l.vago!.duracao, local_id: l.vago!.local_id })}>
-                          <td>{hora}</td><td className="muted">— vago (clique para agendar) —</td>{colunas.length > 1 && <td>{nomeCol(l.col)}</td>}<td /><td /><td />
+                        <tr key={"v" + l.col + l.min} className="vago" title="Dois cliques (ou um) para agendar neste horário"
+                          onClick={() => setNovo({ profissional_id: l.col, inicio: new Date(dia.getTime() + l.min * 60000), duracao: l.vago!.duracao, local_id: l.vago!.local_id })}>
+                          <td>{hora}</td><td colSpan={12} className="muted">horário vago — clique para agendar{colunas.length > 1 && ` · ${nomeCol(l.col)}`}</td>
                         </tr>
                       );
                     }
                     const a = l.ag;
                     const st = STATUS_AGENDA[a.status];
+                    const orient = a.tipo === "orientacao";
+                    const podeChegar = ["agendado", "confirmado"].includes(a.status);
+                    const podeProcedim = podeFaturar && !orient && ["chegou", "em_atendimento"].includes(a.status);
                     return (
                       <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => { setSelecionado(a); setCadastro(a); }}>
                         <td><b>{fmtHora(a.inicio)}</b></td>
-                        <td>
-                          <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>{marcaPagamento(a)}
-                          <div className="pequeno muted">
-                            {a.tipo === "orientacao" ? "Orientação" : TIPOS_AGENDA[a.tipo]}{a.primeira_vez && " · 1ª vez"}{a.encaixe && " · encaixe"} · Pront. {a.pacientes!.numero_prontuario}
-                          </div>
+                        <td className="col-nome">
+                          <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>
                         </td>
-                        {colunas.length > 1 && <td>{nomeCol(l.col)}{a.cirurgiao_id && <div className="pequeno">🩺 {nomeDe(a.cirurgiao_id)}</div>}</td>}
+                        <td>{a.pacientes!.numero_prontuario}</td>
+                        <td>
+                          {orient ? <span className="tipo-ag">Orientação</span>
+                            : a.primeira_vez ? <span className="tipo-ag pv">1ª vez</span> : <span className="tipo-ag">Seguim.</span>}
+                          {a.encaixe && <span className="tipo-ag enc">encaixe</span>}
+                        </td>
+                        {colunas.length > 1 && <td>{nomeCol(l.col)}</td>}
                         <td>{nomeConv(a.convenio_id) || "Particular"}</td>
-                        <td><span className={"etiqueta " + st.cor}>{st.rotulo}</span>{a.chegada_em && <div className="pequeno muted">chegou {fmtHora(a.chegada_em)}</div>}</td>
-                        <td className="nota-lista">{a.observacoes ? `📝 ${a.observacoes}` : ""}</td>
+                        {podeFaturar && <td>{marcaPagamento(a)}</td>}
+                        <td><span className={"etiqueta " + st.cor}>{st.rotulo}{a.status === "confirmado" && " ✓"}</span></td>
+                        <td>{a.chegada_em ? fmtHora(a.chegada_em) : ""}</td>
+                        <td>
+                          {orient ? "" : TIPOS_AGENDA[a.tipo] ?? a.tipo}
+                          {a.cirurgiao_id && <b className="ag-cirurgiao-lista"> · 🩺 {nomeDe(a.cirurgiao_id)}</b>}
+                        </td>
+                        <td className="col-notas" title={a.observacoes ?? undefined}>
+                          {a.observacoes && <div className="nota-lista">{notaColorida(a.observacoes)}</div>}
+                        </td>
+                        <td>
+                          {podeChegar && <button className="mini acao-linha" disabled={ocupado} onClick={(e) => { e.stopPropagation(); setSelecionado(a); chegada(a); }}>🛎️ Chegada</button>}
+                          {podeProcedim && <button className="mini acao-linha" onClick={(e) => { e.stopPropagation(); setSelecionado(a); setJanelaConta("procedim"); }}>📋 Procedim.</button>}
+                        </td>
+                        {podeWA && (
+                          <td>
+                            <button className="mini sutil" title="WhatsApp do paciente" onClick={(e) => { e.stopPropagation(); setSelecionado(a); setWaPaciente(a.pacientes as PacienteWA); }}>💬</button>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -443,7 +513,7 @@ export default function Agenda() {
               </table>
             </div>
           ) : (
-          <div className="agenda-wrap">
+          <div className="agenda-wrap" ref={listaRef} style={{ height: alturaLista }}>
             <div className="agenda" style={{ gridTemplateColumns: `64px repeat(${colunas.length}, minmax(200px, 1fr))` }}>
               <div className="col-cab" />
               {colunas.map((c) => (
@@ -505,6 +575,20 @@ export default function Agenda() {
             </div>
           </div>
           )}
+          <div className="agenda-abas" role="tablist">
+            {abasVisiveis.map((t) => (
+              <button key={t.valor} role="tab" className={"agenda-aba" + (filtro === t.valor ? " on" : "") + (t.n ? "" : " vazia")}
+                onClick={() => { setFiltro(t.valor); setSelecionado(null); }}>
+                {t.nome} <span className="n">{t.n}</span>
+              </button>
+            ))}
+            <button role="tab" className={"agenda-aba todas" + (filtro === "todos" ? " on" : "")} onClick={() => { setFiltro("todos"); setSelecionado(null); }}>
+              Todas as agendas <span className="n">{totalDia}</span>
+            </button>
+            <label className="check pequeno muted agenda-abas-so" title="Desmarque para ver também as agendas sem paciente nem horário neste dia">
+              <input type="checkbox" checked={soDoDia} onChange={(e) => setSoDoDia(e.target.checked)} /> só agendas do dia
+            </label>
+          </div>
         </div>
       )}
       {novo && base.dados && (

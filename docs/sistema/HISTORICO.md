@@ -2718,3 +2718,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   procedimentos de regra geral que estavam presos a um médico (Gisele: oculoplástica; Gelson: vitrectomias e injeções) passaram a
   "qualquer médico" (profissional_id vazio), com os mesmos valores e custos. Mantidos por médico: Facectomia/Facectomia + TREC do
   Dr. Pedro (mesmo valor da geral), Clínica Vital (Dr. Max, regra direto) e as cobranças de Campo Grande (Dr. Pedro).
+
+## 03/12/2026 — Agenda: lista com abas no estilo Micrologos (pedido da dona)
+- A dona e a equipe aprovaram o modelo (lista com abas, como no Micrologos), pedindo **notas maiores**.
+- **Visão em lista agora é o padrão** (preferência nova `agenda.visao2`; a grade continua no botão "▦ Grade").
+- Uma linha por paciente: Hora · Paciente · Pront. · Tipo (1ª vez / Seguim. / encaixe) · Agenda (só em "Todas") · Convênio · $ ·
+  Status · Chegada · Procedimento (com 🩺 cirurgião no Centro Cirúrgico) · **Notas** · Ação · 💬.
+- Linha inteira colorida pelo status (verde atendido, amarelo na espera, lilás em atendimento, riscado faltou/cancelou).
+- **Notas**: coluna larga (~30%), mesma letra do nome, até 2 linhas (passando o mouse mostra tudo); avisos rápidos
+  (Jejum, Dilatar, Prioridade, Entregar laudo…) destacados em amarelo. Caixa de notas do resumo passou de 2 para 4 linhas.
+- **Botão de ação na linha**: "🛎️ Chegada" (agendado/confirmado; particular pergunta a forma de pagamento como antes) e
+  "📋 Procedim." (na espera/em atendimento, só quem fatura).
+- **Abas embaixo** com o nome de cada agenda e o nº de pacientes do dia; por padrão só agendas com paciente ou horário no dia
+  (caixinha "só agendas do dia"); aba "Todas as agendas" na ponta. A lista (e a grade) ocupam o resto da tela, então a parte de
+  cima (calendário, resumo, botões) e as abas ficam visíveis; só os pacientes rolam.
+- Não testado com login (sem acesso de teste); build ok.
