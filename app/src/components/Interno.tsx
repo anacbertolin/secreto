@@ -164,8 +164,11 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
         () => { msgs.recarregar(); marcar(); })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "interno_mensagens", filter: `conversa_id=eq.${props.conversaId}` },
         () => msgs.recarregar())
+      // Colega leu → atualiza os ✓✓
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "interno_participantes", filter: `conversa_id=eq.${props.conversaId}` },
+        () => conversa.recarregar())
       .subscribe();
-    const t = window.setInterval(() => msgs.recarregar(), 15000);
+    const t = window.setInterval(() => { msgs.recarregar(); conversa.recarregar(); }, 15000);
     return () => {
       window.clearInterval(t); supabase.removeChannel(canal);
       document.removeEventListener("visibilitychange", marcar); window.removeEventListener("focus", marcar);
@@ -242,6 +245,18 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
               <div className="wa-rodape">
                 {new Date(m.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                 {m.editado_em && <span title={`Editada às ${new Date(m.editado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`}> · editada</span>}
+                {minha && (() => {
+                  // ✓ enviada · ✓✓ azul = lida (pedido da dona, 03/12/2026, como no WhatsApp). Em grupo: quantos leram.
+                  const outros = (c?.participantes ?? []).filter((p) => p.profissional_id !== eu?.id);
+                  const leram = outros.filter((p) => p.lida_em >= m.criado_em);
+                  const todos = outros.length > 0 && leram.length === outros.length;
+                  const dica = outros.length === 0 ? "Enviada"
+                    : todos ? (c?.tipo === "grupo" ? "Lida por todos" : "Lida")
+                    : leram.length ? `Lida por ${leram.map((p) => p.profissionais?.nome.split(" ")[0]).join(", ")}` : "Enviada, ainda não lida";
+                  return <span className={"wa-sit" + (todos ? " lida" : "")} title={dica}>
+                    {" "}{leram.length ? "✓✓" : "✓"}{c?.tipo === "grupo" && leram.length > 0 && !todos ? ` ${leram.length}/${outros.length}` : ""}
+                  </span>;
+                })()}
                 {minha && m.texto && Date.now() - new Date(m.criado_em).getTime() < 86400000 && (
                   <button className="wa-corrigir" title="Corrigir esta mensagem"
                     onClick={() => { setEditando(m); setTexto(m.texto); window.setTimeout(() => caixaInt.current?.focus(), 0); }}>✏️ Editar</button>

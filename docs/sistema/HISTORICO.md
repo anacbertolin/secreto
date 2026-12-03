@@ -2785,3 +2785,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - 💬N = conversas de WhatsApp abertas com a pessoa; 📞 + "Em ligação" (borda vermelha) quando o ramal dela está numa ligação
   (só funciona quando o telefone for ligado, depois da Telecall).
 - Filtros: Todos · Livres · Ocupados (em ligação) · Em pausa. Aviso em Novidades (`novidade_foto_equipe`).
+
+## 03/12/2026 — Conversa interna: ✓ enviada / ✓✓ lida
+- Pedido da dona: na conversa interna não aparecia que a mensagem foi lida. Agora cada mensagem própria mostra ✓ (enviada)
+  e ✓✓ azul quando o colega leu (usa `interno_participantes.lida_em`, atualizado ao vivo; em grupo mostra "2/4" e quem leu no passar do mouse).
+- O número que não sumia ao ler foi corrigido mais cedo no mesmo dia pela migração 0313 (`interno_marcar_lida`, hora do servidor);
+  quem estava com o sistema aberto desde antes precisa atualizar a página (F5).
