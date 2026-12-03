@@ -2714,6 +2714,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   lançamento do Repasse o valor vem sugerido e pode ser corrigido; a divisão é feita sobre o valor realmente pago.
 - (03/12) Cirurgias do dia: Gelson e Max (sócios, `repasse_sociedade`) já veem todas as cirurgias do dia e as metades de cada um;
   a venda nº 11 (Max) recebeu data de hoje por engano e voltou a ficar sem data (pedido do Dr. Gelson).
+- (03/12) **Todo procedimento vale para qualquer médico** (Dr. Gelson: "como são médicos, todo mundo pode fazer"). Os 14
+  procedimentos de regra geral que estavam presos a um médico (Gisele: oculoplástica; Gelson: vitrectomias e injeções) passaram a
+  "qualquer médico" (profissional_id vazio), com os mesmos valores e custos. Mantidos por médico: Facectomia/Facectomia + TREC do
+  Dr. Pedro (mesmo valor da geral), Clínica Vital (Dr. Max, regra direto) e as cobranças de Campo Grande (Dr. Pedro).
 
 ## 03/12/2026 — Agenda: lista com abas no estilo Micrologos (pedido da dona)
 - A dona e a equipe aprovaram o modelo (lista com abas, como no Micrologos), pedindo **notas maiores**.
