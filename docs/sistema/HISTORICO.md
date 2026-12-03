@@ -2641,3 +2641,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 4. **Nota de serviço "valendo":** emissão em PRODUÇÃO ativa (87 NFS-e autorizadas, 1 cancelada = cancelamento já testado);
    NF-e da lente liberada e série 2 configurada, mas nenhuma NF-e de lente emitida em produção ainda — a 1ª real vai confirmar.
 5. **Repasse:** faltam as regras dos próximos médicos e o cadastro dos procedimentos de dois médicos (dona informa quais).
+
+### 03/12 — Pendências do Caixa vindas da aba Dúvidas (conferência)
+1. "O caixa da recepção deve deixar de registrar cartão/PIX?" (pendente desde a 0153): nunca respondida formalmente, mas as
+   decisões seguintes da dona pressupõem que REGISTRA (conferência com check de cartões/PIX/notas, filtro por forma, extrato do
+   PIX, relatório da maquininha). Só o caixa da Orientação Cirúrgica é só dinheiro. A confirmar com a dona.
+2. "Consulta Glaucoma"/"Consulta Córnea" com valores trocados (Micrologos): RESOLVIDO em 26/11 (0170) — preço particular dos
+   genéricos desativado; no caixa só aparecem os itens por médico (Glaucoma Max 500 / Pedro 600; Córnea Max 500 / Pedro 600). Conferido no banco.
+3. Pagamento em mais de uma forma: FEITO em 26/11 (0187) na venda da Orientação e no repasse; no "Receber paciente" do caixa já dá para
+   várias formas. Ainda é UMA forma só no faturamento particular pela agenda (🧾 Fatura → `conta_particular_faturar`); a recepção
+   contorna dividindo no caixa? Não: o pagamento da agenda não se edita no caixa. Perguntar à dona se precisa lá também.
