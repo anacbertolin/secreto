@@ -38,15 +38,12 @@ PASSO A PASSO
 Não mostre nomes de pacientes nem textos das conversas na sua resposta final; só o resumo em números.
 ```
 
-# Tarefa agendada do Robô sombra (03/12/2026, migração 0340)
+# Robô sombra (03/12/2026, migração 0340) — roda DENTRO da tarefa do Assistente
 
 Pedido do Dr. Gelson. O robô escreve em segredo a resposta que daria a cada mensagem real e depois compara com a da equipe,
 pelo manual do número (`bot_manual`). Resultado na tela 🤖 Assistente → 📈 Evolução do robô. Nada é enviado a pacientes.
-
-- **Nome:** Robô sombra do WhatsApp — treino e notas
-- **Quando:** `CRON_TZ=America/Sao_Paulo 37 8-20 * * *` (de hora em hora, 8h37 às 20h37), sessão nova a cada vez
-- **Modelo:** o padrão da conta (Opus), escolhido para medir o melhor que o robô consegue
-- **Id:** `trig_014SCWMkMtrRmon9w8HKaeXg`
-- **Conectores:** **Supabase — precisa ser ligado pela dona no claude.ai** (a sessão que criou a tarefa não conseguiu passar o conector)
+- A tarefa própria criada em 03/12 ficou sem o conector do Supabase (a conta não deixa passar conector por aqui) e foi apagada.
+  O robô sombra virou a **PARTE 2 da tarefa do Assistente** (`trig_01LZifj2S2htrZMt1RXH5Hkc`, mesmo horário, Sonnet 5.5),
+  que já tem o conector. Texto em vigor: o desta tarefa no claude.ai (PARTE 1 = análise acima; PARTE 2 = robô sombra).
 - Funções (só service_role/tarefa): `robo_sombra_preparar(8, 8)`, `robo_sombra_escrever`, `robo_sombra_avaliar`, `robo_sombra_concluir`;
   instruções detalhadas no banco: `robo_sombra_instrucoes()`.

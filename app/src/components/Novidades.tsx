@@ -8,6 +8,16 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_whatsapp_urgencia", // 03/12/2026, regra do Dr. Gelson (paciente com fivela no olho recebeu "não atendemos urgência" + vaga para o dia seguinte)
+    para: (eu) => (eu?.funcao === "recepcao" && eu?.atende_central !== false) || eu?.orientacao_cirurgica === true,
+    texto: (nome) => <>
+      <b>⚠️ Regra nova do Dr. Gelson para urgência no WhatsApp, {nome}.</b> Paciente com <b>dor forte, pancada ou algo no olho, olho muito
+      vermelho, produto químico, perda de visão de repente</b> ou pós-operatório piorando: não responda só “não atendemos urgência”. Faça nesta ordem:
+      <b> 1)</b> tente <b>encaixar HOJE</b>; <b>2)</b> se não der, <b>recomende procurar um pronto-socorro oftalmológico</b>;
+      <b> 3)</b> se a pessoa não conseguir ir ao pronto-socorro, marque o <b>primeiro horário do dia seguinte</b>.
+    </>,
+  },
+  {
     id: "novidade_caixa_editar", // 03/12/2026, pedido da dona (Manoel lançado como "Consulta + Iridotomia", mas só fez o procedimento)
     para: (eu) => (eu?.funcao === "recepcao" && !eu?.orientacao_cirurgica) || !!eu?.caixa_conferir || !!eu?.caixa_aprovar,
     texto: (nome) => <>
