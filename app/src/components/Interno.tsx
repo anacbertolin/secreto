@@ -151,10 +151,14 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
   const msgs = useCarregar(async () => (ok(await supabase.from("interno_mensagens").select("*").eq("conversa_id", props.conversaId)
     .order("criado_em", { ascending: false }).limit(300)) as MensagemInterna[]).reverse(), [props.conversaId]);
 
-  // Ao vivo + marca como lida
+  // Ao vivo + marca como lida (hora do servidor; só com a tela visível)
   useEffect(() => {
-    const marcar = () => { if (eu) void supabase.from("interno_participantes").update({ lida_em: new Date().toISOString() }).eq("conversa_id", props.conversaId).eq("profissional_id", eu.id); };
+    const marcar = () => {
+      if (eu && document.visibilityState === "visible") void supabase.rpc("interno_marcar_lida", { p_conversa: props.conversaId });
+    };
     marcar();
+    document.addEventListener("visibilitychange", marcar);
+    window.addEventListener("focus", marcar);
     const canal = supabase.channel("interno-conversa-" + props.conversaId)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "interno_mensagens", filter: `conversa_id=eq.${props.conversaId}` },
         () => { msgs.recarregar(); marcar(); })
@@ -162,9 +166,19 @@ export function InternoChat(props: { conversaId: string; aoVoltar: () => void })
         () => msgs.recarregar())
       .subscribe();
     const t = window.setInterval(() => msgs.recarregar(), 15000);
-    return () => { window.clearInterval(t); supabase.removeChannel(canal); };
+    return () => {
+      window.clearInterval(t); supabase.removeChannel(canal);
+      document.removeEventListener("visibilitychange", marcar); window.removeEventListener("focus", marcar);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.conversaId, eu?.id]);
+  // Mensagem nova de colega que apareceu na tela aberta (ao vivo ou pela conferência a cada 15 s) = lida
+  const dosOutros = (msgs.dados ?? []).filter((m) => m.autor_id !== eu?.id);
+  const ultimaDosOutros = dosOutros[dosOutros.length - 1]?.id;
+  useEffect(() => {
+    if (ultimaDosOutros && eu && document.visibilityState === "visible") void supabase.rpc("interno_marcar_lida", { p_conversa: props.conversaId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultimaDosOutros]);
   const qtd = msgs.dados?.length ?? 0;
   useEffect(() => { fim.current?.scrollIntoView({ block: "end" }); }, [qtd]);
 

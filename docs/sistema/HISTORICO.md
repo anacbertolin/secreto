@@ -2616,3 +2616,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (`useNaoLidas` em `App.tsx`): a Alessandra é `recepcao` + `orientacao_cirurgica`, então recebia também o aviso da Central.
 - Correção: o contador/som/título da Central só liga para recepção/admin **sem** a marcação "atende a orientação".
   Quem atende a orientação continua com o aviso só da orientação. Telas e listas já filtravam por setor.
+
+### 03/12/2026 — Conversa interna: mensagem lida continuava "não lida"
+- Relato da dona: lia a mensagem e ela continuava contando como não lida (acontecia com todos). Causa: a leitura só era
+  marcada ao ABRIR a conversa ou quando o aviso ao vivo chegava; mensagem que aparecia com a conversa já aberta (pela
+  conferência a cada 15 s) não marcava. Ex.: conversa da dona com mensagem de 01/12 e última leitura em 27/11.
+- **Migração 0313 `interno_marcar_lida`** (aplicada): função que marca a própria leitura com a hora do SERVIDOR e nunca
+  volta no tempo (só a própria linha; anônimo não executa; SECURITY INVOKER, respeita o RLS). Testada no banco real numa
+  transação desfeita.
+- `Interno.tsx`: marca como lida ao abrir, a cada mensagem nova de colega que aparece na tela e ao voltar para a aba —
+  só com a tela visível (mensagem que chega com a aba escondida continua contando até a pessoa olhar).
+- Obs.: o sistema ainda NÃO tem telefone ligado (só WhatsApp) — dona, 03/12.
