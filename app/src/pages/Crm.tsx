@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth, type Profissional } from "../lib/auth";
 import { useCarregar, ok, Carregando, Aviso } from "../components/ui";
 import { FUNCOES, type Funcao } from "../lib/util";
+import CrmConversoes from "../components/CrmConversoes";
 
 export type LinhaCrm = {
   profissional_id: string; nome: string; funcao: Funcao;
@@ -59,7 +60,7 @@ const GRUPOS: { titulo: string; dica: string; filtro: (l: LinhaCrm) => boolean; 
 export default function Crm() {
   const { eu } = useAuth();
   const [mes, setMes] = useState(mesAtual());
-  const [aba, setAba] = useState<"origem" | "equipe">("origem");
+  const [aba, setAba] = useState<"conversoes" | "origem" | "equipe">("conversoes");
   const dados = useCarregar(async () => {
     const d = `${mes}-01`;
     const [eq, or] = await Promise.all([supabase.rpc("crm_desempenho", { p_mes: d }), supabase.rpc("crm_origem", { p_mes: d })]);
@@ -83,16 +84,17 @@ export default function Crm() {
       <div className="linha" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div>
           <h1>📈 CRM</h1>
-          <p className="sub">De onde vêm os pacientes e como está a equipe em {nomeMes(mes)}.</p>
+          <p className="sub">{aba === "conversoes" ? "O que cada conversa do WhatsApp virou e quem atendeu." : `De onde vêm os pacientes e como está a equipe em ${nomeMes(mes)}.`}</p>
         </div>
-        <input type="month" value={mes} max={mesAtual()} onChange={(e) => e.target.value && setMes(e.target.value)} />
+        {aba !== "conversoes" && <input type="month" value={mes} max={mesAtual()} onChange={(e) => e.target.value && setMes(e.target.value)} />}
       </div>
-      <div className="abas">
+      <div className="abas nao-imprimir">
+        <button className={aba === "conversoes" ? "ativa" : ""} onClick={() => setAba("conversoes")}>Conversões</button>
         <button className={aba === "origem" ? "ativa" : ""} onClick={() => setAba("origem")}>Origem dos contatos</button>
         <button className={aba === "equipe" ? "ativa" : ""} onClick={() => setAba("equipe")}>Desempenho da equipe</button>
       </div>
       <Aviso>{dados.erro}</Aviso>
-      {dados.carregando ? <Carregando /> : aba === "origem" ? (
+      {aba === "conversoes" ? <CrmConversoes /> : dados.carregando ? <Carregando /> : aba === "origem" ? (
         <>
           <div className="cartoes">
             <div className="cartao"><div className="num">{tot.c}</div><div className="rot">Contatos novos no WhatsApp</div></div>
