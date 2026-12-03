@@ -43,6 +43,8 @@ Passos:
    - recepcao@cmdolhos.com.br: marcação/desmarcação de consulta ou exame, horários, chegada/atendimento do dia.
    - 'triagem' (deixar para a administração): só se for realmente impossível decidir, se parecer golpe/fraude, assunto
      jurídico/trabalhista/fiscal sensível, ou assunto pessoal dos sócios.
+   MICHO (dona, 03/12): tudo do escritório do contador Micho ("DP Micho", "Paulo Micho", contabilidade/DP, endereço com
+   "micho") → financeiro@ (quem avalia é o Luciano), aprender=true. Regra fixa já gravada: dpmicho@gmail.com → Financeiro.
    Propaganda, newsletter e avisos automáticos sem importância: mande para contato@ com aviso=false e aprender=true.
 3. aprender: true na maioria; false se o remetente é genérico e manda assuntos variados (ex.: um paciente que pode
    escrever sobre consulta e depois sobre cirurgia, ou um endereço que serve a vários setores).
