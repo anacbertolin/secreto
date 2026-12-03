@@ -2663,3 +2663,22 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Trava `interno.tg_caixa_atendimento_edicao`: ninguém muda descrição/médico/paciente por fora (só Editar; Incluir só acrescenta
   " + …" com valor maior; Dividir muda médico junto com a divisão; rotinas da agenda/venda pelas flags). Teste (desfeito) OK.
 - Tela: marca "✏️ editado" com quem/quando/motivo e como estava antes. Aviso de novidade para recepção/conferentes.
+## 03/12/2026 — CRM: conversões do WhatsApp (migração 0315, aba CRM)
+- Pedido da dona: saber o que cada conversa virou e quem atendeu, **sem mexer na agenda** (as meninas ainda marcam na
+  Micrologos) e sem a atendente digitar nada.
+- A IA do assistente (tarefa de hora em hora; instruções vêm do banco, o texto da tarefa NÃO mudou) agora devolve o campo
+  `desfecho`: marcou / remarcou / nao_marcou (+ motivo: preço, convênio não atendido, sem horário, vai pensar, parou de
+  responder, a clínica não respondeu, não fazemos, outro) / so_duvida / ja_paciente / em_andamento / outro, tipo, data, médico
+  e origem citada. `interno.crm_gravar_desfecho` (chamado pelo `whatsapp_extrator_gravar`) guarda em `whatsapp_analises`
+  (`desfecho*`, `atendente_id` = última pessoa da equipe que respondeu no trecho).
+- Origem: Central sem origem = "Google Ads" (dona, 03/12); "Vim pelo site…" = "Site". `whatsapp_conversas.origem_auto`
+  = preenchida pelo sistema/IA (pode ser corrigida pela IA); o código do anúncio, quando existir, deve gravar `origem_auto=false`.
+- Conversas analisadas antes de 03/12: resultado **estimado** (`desfecho_estimado`), pelas anotações da IA; as 27 análises
+  da Central foram revisadas uma a uma pelos resumos. A Orientação antiga ficou só com o que dava para estimar.
+- Relatório `public.crm_conversoes(de, ate)` (só `interno.pode_ver_crm`): uma linha por conversa no período com o melhor
+  resultado (marcou > não marcou > só dúvida > remarcou > já paciente > em andamento > outro). Tela: CRM → aba
+  **Conversões** (`app/src/components/CrmConversoes.tsx`): hoje/semana/mês/datas, Central/Orientação, por atendente, motivos,
+  por origem, conversa por conversa, 🖨️ Imprimir e ⬇️ Planilha.
+- Limite: "veio" só aparece quando a marcação existe na agenda do sistema novo. Pendentes: mostrar conversões no "Meu mês";
+  botão de resultado ao encerrar na Central (combinar com a aba da telefonia); código do anúncio no WhatsApp.
+- Lembrete marcado para segunda 07/12 8h40 (pedido da dona): testar o assistente marcando direto na agenda nova.
