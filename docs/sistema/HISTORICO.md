@@ -2843,3 +2843,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Próximos: 2) devolver ao Google Ads quem marcou/veio (conversões offline pelo gclid); 3) custo por paciente no CRM;
   4) pedido de avaliação no Google; 5) marcação pelo site.
 - (03/12, depois) **Horário seg–sex = 8h–17h** (Dr. Gelson; sábado 8h–12h), igual ao site. Corrigidos (migração 0345): resposta automática fora do horário da Central (estava 8h–18h, alterada às 8h33 de 03/12), horário padrão do assistente e manual do robô. A Orientação já estava 8h–17h.
+- (03/12, depois) **Correção:** são dois horários (Dr. Gelson): **consultas seg–sex 8h–17h** e **WhatsApp com gente seg–sex 8h–18h** (sábado 8h–12h nos dois). Migração 0346: resposta automática da Central voltou a 8h–18h; horário padrão de consultas do assistente continua 17h; manual explica os dois. Orientação Cirúrgica segue 8h–17h na resposta automática (perguntar se deve ser 18h).
