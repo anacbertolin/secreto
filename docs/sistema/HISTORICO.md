@@ -2750,3 +2750,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   sala 1.500 + anestesista 350 = 2.150). `repasse_lancar` aceita `caridade: true` (GUC `app.repasse_caridade`) e o gatilho grava
   médico 0, centro cirúrgico negativo (clínica cobre) e `caridade = true`. Tela do Repasse: na prévia, aviso + caixinha
   "Caridade — a clínica cobre a diferença". Testado (desfeito): sem a caixinha recusa; com ela, cc −150, médico 0, parcela 2.000.
+
+## 03/12/2026 — Agenda: ajustes da lista (nome gigante, tamanho da letra, caber na tela)
+- **Nome do paciente enorme**: a lista usava a classe `col-nome`, que já existia (impressão de colírios, 26px). Renomeada para `ag-nome`.
+- **Tamanho da letra por pessoa**: botões **A− A A+** na faixa de filtros da lista. Muda a letra da linha inteira por igual.
+  Guardado no login (tabela `agenda_preferencias`, migração **0320**, RLS: cada um lê/grava só a própria) e no navegador.
+- **Caber na tela como no Micrologos**: nome quebra em até 2 linhas em vez de alargar; Convênio/Agenda com largura máxima
+  (passando o mouse mostra o nome todo); abas com nome curto ("Gisele" em vez do nome completo; setores ficam inteiros;
+  primeiro nome repetido usa dois nomes) e numa linha só; "só agendas do dia" foi para a faixa de filtros.
+- Pendente (dona pediu para NÃO fazer ainda): ordenar a lista por nome (A–Z) e busca rápida dentro da própria lista.
