@@ -2766,3 +2766,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - **Busca rápida na lista**: campo "Filtrar nesta lista" na faixa de filtros (nome sem acento, nº do prontuário ou texto da nota),
   filtra na hora, só no dia/agenda da tela. A busca do alto da página continua para outros dias.
 - **Ordem**: clique no título "Paciente" = A–Z; em "Hora" = por horário (padrão). Em A–Z os horários vagos não aparecem.
+
+- (03/12) **"Sala e anestesista serão ajustados no dia da cirurgia"** (migração 0319, Dr. Gelson): no lançamento, quando os custos passam
+  do valor, a prévia oferece essa opção (padrão) ou a caridade. Com ela o repasse entra com `ajuste_pendente = true` (médico 0
+  provisório); Cirurgias do dia mostra "⚠️ ajustar valores no dia" e o ✔ Realizada fica bloqueado (também no banco,
+  `cirurgia_realizada`) até o "✏️ Ajustar valores" (repasse_ajustar tira a pendência). `cirurgias_lista` ganhou `ajuste_pendente`.
+  Testado (desfeito): ciclofoto 2.000 → pendente, check bloqueado → ajuste sala 900 + anestesista 200 → clínica 120, médico 480 → check ok.
