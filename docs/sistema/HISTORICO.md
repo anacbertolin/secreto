@@ -2798,3 +2798,27 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   Olhos da Baixada") e a troca de DNS para ela estão **canceladas** e devem ser esquecidas por todas as abas.
 - O trabalho de site/Ads da conta dele vai passar para esta conta (aba "Site e Google Ads"); até lá nada muda no site nem no Ads.
 - O serviço Railway `site` continua no ar no endereço provisório, sem uso; desligar/apagar só com ok da dona/Dr. Gelson.
+## 03/12/2026 — Robôs do WhatsApp: Raio-X, manual por número, robô sombra e painel de evolução (migrações 0340/0341)
+- Nova aba "Robôs do WhatsApp" assumiu o assistente (passagem da aba Orientação Cirúrgica). Dr. Gelson lidera o projeto
+  (objetivo: robô quase igual ao humano, com venda; com o tempo substituir a maior parte do atendimento). Plano em 12 passos;
+  feitos hoje os passos 1–7, sempre na fase "só aprender" (nada muda no atendimento).
+- Números: Central (21) 97873-4616 = **só site/Google Ads** (decisão do Dr. Gelson: manter exclusivo); Orientação Cirúrgica;
+  um 3º número antigo (pacientes da casa, estava no Ads até 02/12) vai entrar depois como setor próprio (`casa` já previsto em `bot_manual`).
+- **Raio-X** (`docs/sistema/robo-whatsapp/raio-x-2026-12-03.md`): Central no 1º dia de anúncio ≈ 37 conversas, 14% marcaram, ≈24%
+  convênio/rede não atendido, ≈22% "vou pensar" após o preço; resposta rápida (mediana 1,6 min). Problema = conversão (preço sem
+  valor e sem horário, convênio não atendido encerra a conversa, queixas com dor/trauma tratadas como rotina). Orientação: 5% das
+  mensagens sem resposta, inclusive dúvidas de pós-operatório.
+- **Pesquisa** com fontes (`pesquisa-conversao.md`) e **manuais v1 rascunho** (`manual-central.md`, `manual-orientacao.md`), também em
+  `public.bot_manual` (versões; tela 📘 Manual; gestão salva nova versão e aprova; vale o aprovado, senão o rascunho mais novo).
+- **Robô sombra** (`public.bot_sombra`): para cada mensagem de paciente, o robô escreve a resposta SEM ver a da equipe (ação:
+  responder/passar_pessoa/urgencia/aguardar; o que faltou de informação ao vivo); depois avalia robô × equipe pela mesma régua
+  (notas 0–100, % parecido, vencedor, erros de cada um, "aprendizado"). Gestão marca 👍/👎 em cada caso para calibrar o juiz.
+  Tarefa agendada `trig_014SCWMkMtrRmon9w8HKaeXg` (8h37–20h37). 1ª rodada feita à mão pela aba: 8 casos, robô 80 × equipe ~60.
+- **Painel** 🤖 Assistente → 📈 Evolução do robô (`app/src/components/RoboEvolucao.tsx`, RPC `robo_evolucao`): semana a semana por
+  número (conversas, marcou, convênio não atendido, vai pensar, 1ª resposta, sem resposta, notas), metas para a Fase 2,
+  onde o robô erra, o que faltou, onde a equipe perde. Acesso: `interno.pode_ver_crm()` (Ana Carolina e Dr. Gelson).
+- Pendências: (1) ligar o conector Supabase na tarefa do robô sombra (claude.ai → tarefas agendadas); (2) áudios do Dr. Gelson
+  com o jeito dele de vender → manual v2; (3) ⚠️ a equipe responde "não atendemos urgência" e ofereceu vaga para o dia seguinte
+  a trauma no olho — definir regra (encaixe no dia × orientar pronto-socorro); (4) avisar a aba CRM: conversões para o Google Ads
+  sem nenhum dado de saúde (LGPD art. 11 §4º); (5) ≈24% dos contatos do anúncio têm convênio/rede não atendido — avisar a aba
+  Site e Google Ads; (6) próximos passos 8–12 só com o "ok" da dona e do Dr. Gelson.

@@ -9,6 +9,7 @@ import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo, type PacienteResumo } from "../components/ui";
 import { NovoAgendamento } from "../components/AgendamentoModais";
+import { RoboEvolucao, RoboManual } from "../components/RoboEvolucao";
 import { listaConvenios, listaLocais, listaProfissionais, nomePor } from "../lib/dados";
 import { TIPOS_AGENDA, fmtData, fmtDataHora, isoDia } from "../lib/util";
 
@@ -51,8 +52,10 @@ function Cartao({ num, rot }: { num: ReactNode; rot: string }) {
 }
 
 export default function AssistenteWhatsApp() {
-  const { pode } = useAuth();
+  const { pode, eu } = useAuth();
   const admin = pode("admin");
+  // Gestão (Ana Carolina e Dr. Gelson; igual a interno.pode_ver_crm): robô sombra e manual (migração 0340)
+  const gestao = admin || (eu?.funcao === "medico" && !!eu?.acesso_gestao);
   // Médicos só revisam a base do robô da Orientação Cirúrgica (conteúdo clínico; migração 0253)
   const medico = pode("medico") && !admin;
   const [params, setParams] = useSearchParams();
@@ -61,6 +64,8 @@ export default function AssistenteWhatsApp() {
     ["pedidos", "Pedidos de agendamento", !medico],
     ["qualidade", "Qualidade do atendimento", admin],
     ["robo", "Preparação do robô", true],
+    ["evolucao", "📈 Evolução do robô", gestao],
+    ["manual", "📘 Manual", gestao],
     ["config", "Configuração", admin],
   ];
   return (
@@ -81,6 +86,8 @@ export default function AssistenteWhatsApp() {
       {aba === "qualidade" && admin && <Qualidade />}
       {aba === "robo" && <Robo admin={admin || medico} medico={medico} />}
       {aba === "config" && admin && <Configuracao />}
+      {aba === "evolucao" && gestao && <RoboEvolucao />}
+      {aba === "manual" && gestao && <RoboManual />}
     </div>
   );
 }
