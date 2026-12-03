@@ -2822,3 +2822,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   a trauma no olho — definir regra (encaixe no dia × orientar pronto-socorro); (4) avisar a aba CRM: conversões para o Google Ads
   sem nenhum dado de saúde (LGPD art. 11 §4º); (5) ≈24% dos contatos do anúncio têm convênio/rede não atendido — avisar a aba
   Site e Google Ads; (6) próximos passos 8–12 só com o "ok" da dona e do Dr. Gelson.
+- (03/12, depois) Decisões do Dr. Gelson: **regra de urgência** no WhatsApp = 1) encaixar hoje; 2) se não der, recomendar pronto-socorro
+  oftalmológico; 3) se não conseguir ir, primeiro horário do dia seguinte. **Jeito de atender:** "não convenço ninguém" — honestidade e
+  paciente à vontade para escolher. Os dois entraram no **manual v2** (migração 0342, rascunho) e num aviso de novidade para a recepção/
+  Central e a Orientação (`novidade_whatsapp_urgencia`). O robô sombra passou a rodar como PARTE 2 da tarefa do Assistente
+  (a tarefa própria não recebeu o conector do Supabase e foi apagada).
