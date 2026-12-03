@@ -2700,3 +2700,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 ### 03/12 — Caixa do Administrativo: "Registrar pagamento" → "Retirada do caixa" (só tela; pedido da dona)
 - Botão, título da janela e tipo na lista viram "Retirada"; campo "O que foi feito com o dinheiro" (obrigatório, ex.: segurança,
   água, lanche, suco do centro cirúrgico) e "Para quem / onde (opcional)". No banco o tipo continua `pagamento` (lançamentos antigos valem).
+
+### 03/12 — E-mail: assinatura com logo logo depois da resposta (pedido da dona; função `email` v12)
+- Antes, ao responder/encaminhar, a assinatura com o logo ia no fim de tudo, depois do e-mail antigo citado (com ">").
+- Agora (versão "verde" aprovada pela dona): texto novo → assinatura com logo → embaixo, "Em …, Fulano escreveu:" e o
+  e-mail antigo com uma barrinha cinza à esquerda (sem os ">"). Vale para o texto simples e para o HTML do editor.
+- Só mudou a montagem no envio (`separarCitacao`, `textoComAssinatura`, `citacaoHtml`, `montarHtml`); sem migração.
