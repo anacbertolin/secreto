@@ -67,7 +67,7 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
 ## 7. Fatos da casa (conferidos pelo Dr. Gelson em 03/12/2026; valem mais que respostas antigas da base)
 - Endereço: Rua Coronel Bernardino de Melo, 1679, Centro, Nova Iguaçu — perto da estação de trem, em frente ao túnel,
   na mesma rua do Hospital Fátima.
-- Atendimento: segunda a sexta 8h–18h; sábado 8h–12h (alguns sábados).
+- Atendimento: segunda a sexta 8h–17h; sábado 8h–12h (alguns sábados).
 - Consulta geral: R$ 280 (cartão de débito ou crédito, até 2x) ou R$ 250 (PIX ou dinheiro).
 - Consulta de **retina** com o Dr. Gelson: R$ 600, já com OCT de mácula, mapeamento de retina e ultrassom, se precisar.
 - Consulta de **glaucoma** com o Dr. Pedro: R$ 600, já com paquimetria, gonioscopia e OCT de disco.

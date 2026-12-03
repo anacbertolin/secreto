@@ -2842,3 +2842,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   e salvar o sufixo de URL no Google Ads (`utm_campaign={campaignid}`, `loc={loc_physical_ms}` …) para vir campanha e cidade.
 - Próximos: 2) devolver ao Google Ads quem marcou/veio (conversões offline pelo gclid); 3) custo por paciente no CRM;
   4) pedido de avaliação no Google; 5) marcação pelo site.
+- (03/12, depois) **Horário seg–sex = 8h–17h** (Dr. Gelson; sábado 8h–12h), igual ao site. Corrigidos (migração 0345): resposta automática fora do horário da Central (estava 8h–18h, alterada às 8h33 de 03/12), horário padrão do assistente e manual do robô. A Orientação já estava 8h–17h.
