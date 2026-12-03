@@ -2746,3 +2746,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - As travas (`tg_repasse_regras`, `tg_repasse_parcela_calculo`, `tg_repasse_custo_trava`) deixam passar só com `app.repasse_ajuste = on`,
   ligado apenas dentro de `repasse_ajustar`. Testado no banco (desfeito): 5.500 → 3.000 refez tudo; caridade 300 → médico 0, clínica cobre 574,16.
 - Aviso de novidade para faturamento e sócios.
+- (03/12) **Caridade também no LANÇAMENTO** (migração 0318): a Ciclofotocoagulação vendida por R$ 2.000 não lançava (imposto 300 +
+  sala 1.500 + anestesista 350 = 2.150). `repasse_lancar` aceita `caridade: true` (GUC `app.repasse_caridade`) e o gatilho grava
+  médico 0, centro cirúrgico negativo (clínica cobre) e `caridade = true`. Tela do Repasse: na prévia, aviso + caixinha
+  "Caridade — a clínica cobre a diferença". Testado (desfeito): sem a caixinha recusa; com ela, cc −150, médico 0, parcela 2.000.
