@@ -118,3 +118,11 @@ aos da conta antiga, com "(conta clínica)" no fim. Texto completo dentro de cad
    O Mac continua na conta pessoal dele até as tarefas de lá serem desligadas.
 4. Desligar na conta antiga as 9 tarefas (lista no documento original, seção 6) e ligar as daqui.
 5. Na segunda/quinta seguinte, conferir que saiu só UM artigo do blog.
+
+## 7. Integração com o sistema (esta conta) — 03/12/2026
+- Divisão combinada com o Dr. Gelson: as tarefas de rotina (checagem diária, blog, avaliações, Reclame Aqui, lembretes) ficam na
+  conta pessoal dele; ESTA conta cuida da ligação site/anúncios ↔ WhatsApp ↔ sistema. Antes de mudar o site, olhar o histórico do
+  GitHub e o status das alterações para ver o que a outra conta fez.
+- Origem do paciente: `site/js/origem.js` (repositório consumed-blog) põe "(cód. XXXXXX)" na mensagem do WhatsApp da Central e grava
+  o clique em `public.site_cliques`; o gatilho do banco preenche origem/campanha/cidade da conversa (migração 0343).
+- O Chrome que esta conta usa é o do computador da Ana Carolina (pelo aplicativo do Claude lá; a aba na nuvem não enxerga o Chrome).

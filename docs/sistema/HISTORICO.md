@@ -2829,3 +2829,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (a tarefa própria não recebeu o conector do Supabase e foi apagada).
 - (03/12, depois) **Manuais APROVADOS pelo Dr. Gelson** (migração 0343): Central v3, com preços e exames incluídos de cada consulta conferidos por ele (geral 280 cartão/250 PIX; retina Dr. Gelson 600 com OCT de mácula, mapeamento e ultrassom; glaucoma Dr. Pedro 600 com paquimetria, gonioscopia e OCT de disco; córnea/glaucoma Dr. Max 500, córnea com Pentacam), e Orientação v2. Versões anteriores arquivadas.
 - (03/12, depois) Catarata no manual da Central agora segue o **site oficial** (pedido do Dr. Gelson; migração 0344): a partir de R$ 5.500 ou 12x de R$ 458,33, com lente importada, anestesista, exames pré (inclusive sangue e raio-x), avaliação com cardiologista e retornos. ⚠️ O site diz atendimento seg–sex **8h–17h**; a mensagem automática do WhatsApp e o manual dizem **8h–18h** — perguntar ao Dr. Gelson qual vale.
+
+## 03/12/2026 — Origem do paciente: site/anúncio → WhatsApp da Central → CRM (aba "Site e Google Ads")
+- Pedido do Dr. Gelson (passo 1 da integração site + WhatsApp + sistema). Migração **0343**: `public.site_cliques` (cada clique
+  no WhatsApp da Central no site, com código curto, gclid/gbraid/wbraid, utm_*, `loc`/`interesse`, página; o site só INSERE com a
+  chave publicável; leitura só `interno.pode_ver_crm`), `public.ads_campanhas` e `public.ads_locais` (nomes das 3 campanhas e das
+  cidades do anúncio), gatilho `site_codigo` em `whatsapp_mensagens` → `interno.site_vincular_codigo()`: mensagem recebida com
+  "cód. XXXXXX" liga o clique à conversa e preenche `origem` (Google Ads/Site), `campanha`, `cidade`, `origem_auto=false`
+  (a IA não passa por cima; não sobrescreve origem marcada por pessoa). Testado com conversa fictícia (desfeita).
+- Site: script `site/js/origem.js` + snippet `snippets/origem-paciente.php` no repositório `mourabrasil-ops/consumed-blog`
+  (o snippet busca o script no GitHub a cada 15 min). Falta instalar o snippet uma vez pelo Chrome (WordPress → Code Snippets)
+  e salvar o sufixo de URL no Google Ads (`utm_campaign={campaignid}`, `loc={loc_physical_ms}` …) para vir campanha e cidade.
+- Próximos: 2) devolver ao Google Ads quem marcou/veio (conversões offline pelo gclid); 3) custo por paciente no CRM;
+  4) pedido de avaliação no Google; 5) marcação pelo site.
