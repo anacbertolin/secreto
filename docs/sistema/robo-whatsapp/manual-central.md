@@ -90,4 +90,6 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
   o médico explica na avaliação. Anestesia com colírio + sedação; volta para casa no mesmo dia, com acompanhante; opera-se um olho
   de cada vez. Para a avaliação não precisa de encaminhamento. Convênio: confirmar a cobertura do plano com a equipe.
 - Telefone fixo da clínica: (21) 2667-0532.
+- **NÃO oferecer** a quem chega pelo anúncio: "Consulta Òtica Júnior" (R$ 120, convênio interno com uma ótica; não aparece
+  para ninguém) e "Consulta Olho Seco Severo" (R$ 400).
 - Convênios: lista oficial na base de conhecimento (a rede do plano precisa ser conferida pela carteirinha).
