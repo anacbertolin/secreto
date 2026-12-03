@@ -2682,3 +2682,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Limite: "veio" só aparece quando a marcação existe na agenda do sistema novo. Pendentes: mostrar conversões no "Meu mês";
   botão de resultado ao encerrar na Central (combinar com a aba da telefonia); código do anúncio no WhatsApp.
 - Lembrete marcado para segunda 07/12 8h40 (pedido da dona): testar o assistente marcando direto na agenda nova.
+
+## 03/12/2026 — Repasse: imposto da venda de lente VOLTOU a 15% (decisão provisória da dona)
+- "Eu sei que não está certo, mas volta para os 15% enquanto a gente discute." `repasse_config.imposto_lente_pct` 28 → **15**
+  (dado; a regra de 0243 continua, só o percentual mudou; editável em Repasse → Regras e taxas).
+- Ficaram 3 repasses de lente lançados em 02/12 com 28% (nacional, Rayner, Clareon Toric) — aguardando a dona dizer se recalcula.
+- Ponto fiscal (aberto): a venda de lente separada paga de fato ~28,7% (ICMS 20% + FECP 2% − crédito da compra, PIS/COFINS,
+  IRPJ/CSLL 8%/12%); com 15% no repasse, a diferença sai da parte da clínica.
