@@ -55,6 +55,7 @@
   na conta pessoal dele (Hostinger/WordPress pelo Chrome do Mac, repositório GitHub `mourabrasil-ops/consumed-blog`
   para alterações do site e blog, tarefas programadas). Até a passagem terminar, nada muda no site nem no Ads sem pedido dele.
 - Mensagens antigas do formulário da cópia continuam em `public.site_mensagens` (Supabase).
+- **Guia de trabalho (regras, acessos, receitas, tarefas programadas): `docs/site-ads/LEIAME.md`** — leia antes de mexer em site, Ads ou Perfil da Empresa.
 
 ## Próximos passos (pendentes)
 1. Passagem do site/Ads da conta pessoal do Dr. Gelson para esta conta (aba "Site e Google Ads").
