@@ -2706,3 +2706,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Agora (versão "verde" aprovada pela dona): texto novo → assinatura com logo → embaixo, "Em …, Fulano escreveu:" e o
   e-mail antigo com uma barrinha cinza à esquerda (sem os ">"). Vale para o texto simples e para o HTML do editor.
 - Só mudou a montagem no envio (`separarCitacao`, `textoComAssinatura`, `citacaoHtml`, `montarHtml`); sem migração.
+
+## 03/12/2026 — Procedimento novo: Ciclofotocoagulação (dado, pedido do Dr. Gelson)
+- `repasse_procedimentos` "Ciclofotocoagulação" (regra geral, qualquer médico): R$ 7.500; anestesista R$ 350 (Fábio); taxa de sala
+  R$ 1.500. No PIX: 7.500 − imposto 15% (1.125) − custos 1.850 = 4.525 → centro cirúrgico 20% 905 → médico 3.620.
+- Dr. Gelson: o valor pode ser negociado na hora com o paciente (desconto) — já é possível: na venda da Orientação e no
+  lançamento do Repasse o valor vem sugerido e pode ser corrigido; a divisão é feita sobre o valor realmente pago.
+- (03/12) Cirurgias do dia: Gelson e Max (sócios, `repasse_sociedade`) já veem todas as cirurgias do dia e as metades de cada um;
+  a venda nº 11 (Max) recebeu data de hoje por engano e voltou a ficar sem data (pedido do Dr. Gelson).
