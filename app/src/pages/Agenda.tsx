@@ -60,6 +60,9 @@ export default function Agenda() {
   const [visao, setVisaoBruta] = useState<"grade" | "lista">(() => (lerPreferencia("visao2", "lista") === "grade" ? "grade" : "lista"));
   const setVisao = (v: "grade" | "lista") => { setVisaoBruta(v); gravarPreferencia("visao2", v); };
   const [soDoDia, setSoDoDia] = useState(true);
+  // Busca rápida dentro da lista e ordem (hora ou A–Z) — pedido da dona, 03/12/2026
+  const [filtroTexto, setFiltroTexto] = useState("");
+  const [ordem, setOrdem] = useState<"hora" | "nome">("hora");
   // Tamanho da letra da lista: cada pessoa escolhe (A− A A+), guardado no login (migração 0320; pedido da dona, 03/12/2026)
   const [fonte, setFonteBruta] = useState<"p" | "m" | "g">(() => (lerPreferencia("fonte", "m") as "p" | "m" | "g"));
   useEffect(() => {
@@ -308,9 +311,16 @@ export default function Agenda() {
       }
     }
     const ordemCol = (id: string) => colunas.findIndex((c) => c.id === id);
-    return r.sort((a, b) => a.min - b.min || ordemCol(a.col) - ordemCol(b.col));
+    const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const termo = semAcento(filtroTexto.trim());
+    const nomeDaLinha = (l: LinhaLista) => (l.ag ? semAcento(nomeExibicao(l.ag.pacientes!)) : "");
+    const filtradas = termo
+      ? r.filter((l) => l.ag && (nomeDaLinha(l).includes(termo) || String(l.ag.pacientes!.numero_prontuario) === termo || semAcento(l.ag.observacoes ?? "").includes(termo)))
+      : r;
+    if (ordem === "nome") return filtradas.filter((l) => l.ag).sort((a, b) => nomeDaLinha(a).localeCompare(nomeDaLinha(b), "pt-BR") || a.min - b.min);
+    return filtradas.sort((a, b) => a.min - b.min || ordemCol(a.col) - ordemCol(b.col));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doDia.dados, colunas, periodo, mostrarVagos, mostrarCancelados]);
+  }, [doDia.dados, colunas, periodo, mostrarVagos, mostrarCancelados, filtroTexto, ordem]);
   const nomeCol = (id: string) => { const m = medicos.find((x) => x.id === id); return m ? nomeAgenda(m) : ""; };
   const nomeColCurto = (id: string) => nomeCurto(nomeCol(id), medicos.map((m) => nomeAgenda(m)));
   const nomeConv = (id?: string | null) => base.dados?.convenios.find((c) => c.id === id)?.nome ?? "";
@@ -382,29 +392,11 @@ export default function Agenda() {
       <Aviso>{base.erro || doDia.erro}</Aviso>
       {base.dados && (
         <div className="agenda-topo">
+          {/* calendário + botões na mesma coluna: some o vazio embaixo do calendário (pedido da dona, 03/12/2026) */}
+          <div className="agenda-topo-esq">
           <div className="painel" style={{ padding: 10 }}>
             <MiniCalendario dia={dia} aoEscolher={(d) => { setDia(inicioDoDia(d)); setSelecionado(null); }} colunas={colunas.flatMap((c) => c.membros ?? [c.id])} versao={versao} />
           </div>
-          <div className="painel" style={{ padding: 10 }}>
-            <ResumoAgendamento
-              ag={sel}
-              nomeDe={nomeDe}
-              convenio={(id) => base.dados!.convenios.find((c) => c.id === id)?.nome ?? ""}
-              agenda={(id) => { const m = medicos.find((x) => x.id === colDe(id)); return m ? nomeAgenda(m) : ""; }}
-              aoAbrir={() => sel && setAberto(sel)}
-              aoWhatsApp={podeWA && sel?.pacientes ? () => setWaPaciente(sel.pacientes as PacienteWA) : undefined}
-              aoSalvarNotas={async (texto) => {
-                if (!sel) return "";
-                const { error } = await supabase.from("agendamentos").update({ observacoes: texto || null }).eq("id", sel.id);
-                if (error) return msgErro(error);
-                doDia.recarregar();
-                return "";
-              }}
-            />
-          </div>
-        </div>
-      )}
-      {base.dados && (
         <div className="painel barra-rapida">
           <span className="pequeno muted barra-rapida-quem">
             {sel ? <><b>{nomeExibicao(sel.pacientes!)}</b> · {fmtHora(sel.inicio)} · {STATUS_AGENDA[sel.status]?.rotulo}</> : "Selecione um paciente na agenda (um clique) para usar os botões"}
@@ -434,6 +426,25 @@ export default function Agenda() {
           <button disabled={!sel} title="Cadastro do paciente (também com dois cliques no paciente)" onClick={() => sel && setCadastro(sel)}>👤 Cadastro</button>
           <button disabled={!sel} title="Abre o agendamento (chegada, remarcar, cancelar…)" onClick={() => sel && abrir(sel)}>Abrir agendamento…</button>
         </div>
+          </div>
+          <div className="painel" style={{ padding: 10 }}>
+            <ResumoAgendamento
+              ag={sel}
+              nomeDe={nomeDe}
+              convenio={(id) => base.dados!.convenios.find((c) => c.id === id)?.nome ?? ""}
+              agenda={(id) => { const m = medicos.find((x) => x.id === colDe(id)); return m ? nomeAgenda(m) : ""; }}
+              aoAbrir={() => sel && setAberto(sel)}
+              aoWhatsApp={podeWA && sel?.pacientes ? () => setWaPaciente(sel.pacientes as PacienteWA) : undefined}
+              aoSalvarNotas={async (texto) => {
+                if (!sel) return "";
+                const { error } = await supabase.from("agendamentos").update({ observacoes: texto || null }).eq("id", sel.id);
+                if (error) return msgErro(error);
+                doDia.recarregar();
+                return "";
+              }}
+            />
+          </div>
+        </div>
       )}
       <AvisoCaixaOrientacao />
       {sel?.tipo === "orientacao" && sel.paciente_id && <CirurgiaVendidaAgenda pacienteId={sel.paciente_id} />}
@@ -461,6 +472,10 @@ export default function Agenda() {
               <input type="checkbox" checked={soDoDia} onChange={(e) => setSoDoDia(e.target.checked)} /> só agendas do dia
             </label>
             {visao === "lista" && (
+              <input className="filtro-lista" type="search" value={filtroTexto} onChange={(e) => setFiltroTexto(e.target.value)}
+                placeholder="🔎 Filtrar nesta lista (nome, prontuário ou nota)" title="Mostra só quem combina, nesta agenda e neste dia. Para outros dias, use a busca lá em cima." />
+            )}
+            {visao === "lista" && (
               <span className="grupo-botoes" title="Tamanho da letra da lista (fica guardado para você)" style={{ marginLeft: "auto" }}>
                 <button className={fonte === "p" ? "primario mini" : "mini"} onClick={() => setFonte("p")} aria-label="Letra pequena">A−</button>
                 <button className={fonte === "m" ? "primario mini" : "mini"} onClick={() => setFonte("m")} aria-label="Letra média">A</button>
@@ -474,13 +489,14 @@ export default function Agenda() {
               <table className="tabela agenda-lista">
                 <thead>
                   <tr>
-                    <th>Hora</th><th>Paciente</th><th>Pront.</th><th>Tipo</th>{colunas.length > 1 && <th>Agenda</th>}
+                    <th className="ordenavel" title="Ordenar por horário" onClick={() => setOrdem("hora")}>Hora{ordem === "hora" && " ▾"}</th>
+                    <th className="ordenavel" title="Ordenar por nome (A–Z)" onClick={() => setOrdem("nome")}>Paciente{ordem === "nome" && " ▾ A–Z"}</th><th>Pront.</th><th>Tipo</th>{colunas.length > 1 && <th>Agenda</th>}
                     <th>Convênio</th>{podeFaturar && <th>$</th>}<th>Status</th><th>Chegada</th><th>Procedimento</th>
                     <th className="col-notas">Notas</th><th>Ação</th>{podeWA && <th />}
                   </tr>
                 </thead>
                 <tbody>
-                  {lista.length === 0 && <tr><td colSpan={13} className="muted">Nada neste período.</td></tr>}
+                  {lista.length === 0 && <tr><td colSpan={13} className="muted">{filtroTexto.trim() ? `Ninguém com “${filtroTexto.trim()}” nesta agenda neste dia.` : "Nada neste período."}</td></tr>}
                   {lista.map((l) => {
                     const hora = `${String(Math.floor(l.min / 60)).padStart(2, "0")}:${String(l.min % 60).padStart(2, "0")}`;
                     if (!l.ag) {

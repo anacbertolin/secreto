@@ -2759,3 +2759,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (passando o mouse mostra o nome todo); abas com nome curto ("Gisele" em vez do nome completo; setores ficam inteiros;
   primeiro nome repetido usa dois nomes) e numa linha só; "só agendas do dia" foi para a faixa de filtros.
 - Pendente (dona pediu para NÃO fazer ainda): ordenar a lista por nome (A–Z) e busca rápida dentro da própria lista.
+
+## 03/12/2026 — Agenda: sem vazio embaixo do calendário, busca rápida e ordem A–Z na lista
+- O quadro do calendário esticava até a altura do resumo (notas) e sobrava um vazio. A barra de botões rápidos passou para
+  dentro dessa coluna, logo abaixo do calendário (`.agenda-topo-esq`); a lista de pacientes sobe na tela.
+- **Busca rápida na lista**: campo "Filtrar nesta lista" na faixa de filtros (nome sem acento, nº do prontuário ou texto da nota),
+  filtra na hora, só no dia/agenda da tela. A busca do alto da página continua para outros dias.
+- **Ordem**: clique no título "Paciente" = A–Z; em "Hora" = por horário (padrão). Em A–Z os horários vagos não aparecem.
