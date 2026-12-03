@@ -2689,3 +2689,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Ficaram 3 repasses de lente lançados em 02/12 com 28% (nacional, Rayner, Clareon Toric) — aguardando a dona dizer se recalcula.
 - Ponto fiscal (aberto): a venda de lente separada paga de fato ~28,7% (ICMS 20% + FECP 2% − crédito da compra, PIS/COFINS,
   IRPJ/CSLL 8%/12%); com 15% no repasse, a diferença sai da parte da clínica.
+- (03/12, depois) **Os 3 repasses de lente de 02/12 (nº 37, 38, 39) recalculados com 15%** (dona: "volte tudo para 15%").
+  Migrações 0316/0316b: travas "regras" (repasses) e "calculo" (parcelas) desligadas só durante a correção; nenhuma parcela
+  tinha sido paga ao médico. Médico: nº 37 331,20 → 404,00; nº 38 1.318,42 → 1.620,02; nº 39 2.620,44 → 3.322,44.
+- **Nota da venda de lente volta a ser NOTA DE SERVIÇO** (dona: "eu sei o que estou fazendo"): `liberacao.nfe = false` e a tela
+  `EmitirNota` passa a emitir NFS-e quando a NF-e da lente está desligada (antes mostrava "bloqueada"). Para voltar à NF-e:
+  `liberacao.nfe = true`. Aviso de novidade para a orientação. ⚠️ Fiscal (registrado): lente vendida separada é mercadoria (ICMS);
+  em nota de serviço o risco é de autuação do ICMS da venda — decisão consciente da dona, em discussão com o contador.
