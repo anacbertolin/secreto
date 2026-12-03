@@ -2827,3 +2827,16 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   paciente à vontade para escolher. Os dois entraram no **manual v2** (migração 0342, rascunho) e num aviso de novidade para a recepção/
   Central e a Orientação (`novidade_whatsapp_urgencia`). O robô sombra passou a rodar como PARTE 2 da tarefa do Assistente
   (a tarefa própria não recebeu o conector do Supabase e foi apagada).
+
+## 03/12/2026 — Origem do paciente: site/anúncio → WhatsApp da Central → CRM (aba "Site e Google Ads")
+- Pedido do Dr. Gelson (passo 1 da integração site + WhatsApp + sistema). Migração **0343**: `public.site_cliques` (cada clique
+  no WhatsApp da Central no site, com código curto, gclid/gbraid/wbraid, utm_*, `loc`/`interesse`, página; o site só INSERE com a
+  chave publicável; leitura só `interno.pode_ver_crm`), `public.ads_campanhas` e `public.ads_locais` (nomes das 3 campanhas e das
+  cidades do anúncio), gatilho `site_codigo` em `whatsapp_mensagens` → `interno.site_vincular_codigo()`: mensagem recebida com
+  "cód. XXXXXX" liga o clique à conversa e preenche `origem` (Google Ads/Site), `campanha`, `cidade`, `origem_auto=false`
+  (a IA não passa por cima; não sobrescreve origem marcada por pessoa). Testado com conversa fictícia (desfeita).
+- Site: script `site/js/origem.js` + snippet `snippets/origem-paciente.php` no repositório `mourabrasil-ops/consumed-blog`
+  (o snippet busca o script no GitHub a cada 15 min). Falta instalar o snippet uma vez pelo Chrome (WordPress → Code Snippets)
+  e salvar o sufixo de URL no Google Ads (`utm_campaign={campaignid}`, `loc={loc_physical_ms}` …) para vir campanha e cidade.
+- Próximos: 2) devolver ao Google Ads quem marcou/veio (conversões offline pelo gclid); 3) custo por paciente no CRM;
+  4) pedido de avaliação no Google; 5) marcação pelo site.
