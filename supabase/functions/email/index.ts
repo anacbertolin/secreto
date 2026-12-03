@@ -470,17 +470,43 @@ function limparHtmlEnvio(h: string): string {
     .replace(/expression\s*\(/gi, "");
 }
 
-/** Corpo em HTML: o texto como foi escrito (citação do e-mail anterior em cinza) + assinatura com o logo.
- *  Com `corpoHtml` (editor com formatação, 02/12), usa ele no lugar do texto. Sem assinatura, vai só o corpo. */
+// Início do e-mail antigo citado numa resposta/encaminhamento ("Em 03/12/2026, 13:11, Fulano escreveu:")
+const MARCA_CITACAO = /(Em \d{1,2}\/\d{1,2}\/\d{4}[^\n]{0,400}?escreveu:|-{5,}\s*Mensagem encaminhada\s*-{5,})/;
+/** Separa a mensagem nova do e-mail antigo citado (03/12: a assinatura vai ANTES da citação, como no Gmail). */
+function separarCitacao(s: string): [string, string | null] {
+  const i = s.search(MARCA_CITACAO);
+  if (i < 0) return [s, null];
+  return [s.slice(0, i), s.slice(i)];
+}
+/** Texto simples: mensagem + assinatura + e-mail antigo citado. */
+function textoComAssinatura(texto: string, assinatura: string | null): string {
+  if (!assinatura) return texto;
+  const [antes, cit] = separarCitacao(texto);
+  return `${antes.trimEnd()}\n\n--\n${assinatura}` + (cit ? `\n\n${cit.trimEnd()}` : "");
+}
+/** E-mail antigo citado, em HTML: cabeçalho "Em … escreveu:" + texto com barrinha cinza ao lado (sem os ">"). */
+function citacaoHtml(cit: string, jaHtml: boolean): string {
+  const linhas = jaHtml ? cit.split(/<br\s*\/?>/i) : cit.split("\n").map((l) => linkar(escHtml(l)));
+  const tirarSinal = (l: string) => l.replace(/^((?:\s|<[^>]+>)*)(?:&gt;|>)\s?/, "$1");
+  const cab = linhas.shift() ?? "";
+  return `<div style="color:#555;font-size:13px;margin-top:14px">${cab}</div>` +
+    `<blockquote style="margin:6px 0 0 4px;padding-left:12px;border-left:3px solid #ccc;color:#666">${linhas.map(tirarSinal).join("<br>")}</blockquote>`;
+}
+
+/** Corpo em HTML: a mensagem (formatada no editor, ou o texto) + assinatura com o logo + o e-mail antigo citado
+ *  embaixo (03/12: antes a assinatura ia depois da citação, lá no fim). Sem assinatura, vai só o corpo. */
 function montarHtml(texto: string, assinatura: string | null, comLogo: boolean, corpoHtml?: string | null): string {
-  const corpo = corpoHtml ? limparHtmlEnvio(corpoHtml) : texto.split("\n").map((l) => l.startsWith(">")
-    ? `<span style="color:#777">${escHtml(l)}</span>` : linkar(escHtml(l))).join("<br>");
-  if (!assinatura) return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}</div>`;
+  const [antes, cit] = separarCitacao(corpoHtml ? limparHtmlEnvio(corpoHtml) : texto);
+  const corpo = corpoHtml
+    ? antes.replace(/(?:<br\s*\/?>|\s|&nbsp;)+$/i, "")
+    : antes.trimEnd().split("\n").map((l) => linkar(escHtml(l))).join("<br>");
+  const citado = cit ? citacaoHtml(cit, !!corpoHtml) : "";
+  if (!assinatura) return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}${citado}</div>`;
   const ass = assinatura.split("\n").map((l, i) => i === 0 ? `<b>${escHtml(l)}</b>` : linkar(escHtml(l))).join("<br>");
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222">${corpo}` +
     `<br><br><table cellpadding="0" cellspacing="0" style="border-top:1px solid #ddd;padding-top:10px;margin-top:6px"><tr><td style="padding-top:10px">` +
     (comLogo ? `<img src="cid:logo-consumed" alt="Consumed Clínica de Olhos" width="200" style="display:block;width:200px;height:auto;margin-bottom:8px">` : "") +
-    `<div style="font-size:13px;color:#444;line-height:1.5">${ass}</div></td></tr></table></div>`;
+    `<div style="font-size:13px;color:#444;line-height:1.5">${ass}</div></td></tr></table>${citado}</div>`;
 }
 
 async function enviarGmail(token: string, mime: Uint8Array, fio: string | null): Promise<{ id: string; threadId: string }> {
@@ -779,7 +805,7 @@ Deno.serve(async (req) => {
       const total = arquivos.reduce((s, a) => s + a.bytes.length, 0);
       if (total * 1.37 > LIMITE_ENVIO) return resposta({ erro: "Os anexos passam do limite do Gmail (25 MB por e-mail). Mande em mais de um e-mail." }, 413);
 
-      const corpoFinal = caixa.assinatura ? `${texto.trimEnd()}\n\n--\n${caixa.assinatura}` : texto;
+      const corpoFinal = textoComAssinatura(texto, caixa.assinatura);
       // Com assinatura: vai também em HTML, com o logo da clínica embutido (0232)
       const logo = caixa.assinatura ? await logoClinica() : null;
       const html = caixa.assinatura || corpoHtml ? montarHtml(texto.trimEnd(), caixa.assinatura, !!logo, corpoHtml) : null;
