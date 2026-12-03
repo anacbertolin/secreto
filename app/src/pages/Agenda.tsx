@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando } from "../components/ui";
@@ -60,6 +60,18 @@ export default function Agenda() {
   const [visao, setVisaoBruta] = useState<"grade" | "lista">(() => (lerPreferencia("visao2", "lista") === "grade" ? "grade" : "lista"));
   const setVisao = (v: "grade" | "lista") => { setVisaoBruta(v); gravarPreferencia("visao2", v); };
   const [soDoDia, setSoDoDia] = useState(true);
+  // Tamanho da letra da lista: cada pessoa escolhe (A− A A+), guardado no login (migração 0320; pedido da dona, 03/12/2026)
+  const [fonte, setFonteBruta] = useState<"p" | "m" | "g">(() => (lerPreferencia("fonte", "m") as "p" | "m" | "g"));
+  useEffect(() => {
+    if (!eu?.id) return;
+    supabase.from("agenda_preferencias").select("tamanho_fonte").eq("profissional_id", eu.id).maybeSingle()
+      .then(({ data }) => { if (data?.tamanho_fonte) { setFonteBruta(data.tamanho_fonte as "p" | "m" | "g"); gravarPreferencia("fonte", data.tamanho_fonte); } });
+  }, [eu?.id]);
+  function setFonte(v: "p" | "m" | "g") {
+    setFonteBruta(v);
+    gravarPreferencia("fonte", v);
+    if (eu?.id) supabase.from("agenda_preferencias").upsert({ profissional_id: eu.id, tamanho_fonte: v, atualizado_em: new Date().toISOString() }, { onConflict: "profissional_id" }).then(() => undefined);
+  }
   const [periodo, setPeriodo] = useState("dia");
   const [mostrarVagos, setMostrarVagos] = useState(false);
   const [confirmacoes, setConfirmacoes] = useState(false);
@@ -300,6 +312,7 @@ export default function Agenda() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doDia.dados, colunas, periodo, mostrarVagos, mostrarCancelados]);
   const nomeCol = (id: string) => { const m = medicos.find((x) => x.id === id); return m ? nomeAgenda(m) : ""; };
+  const nomeColCurto = (id: string) => nomeCurto(nomeCol(id), medicos.map((m) => nomeAgenda(m)));
   const nomeConv = (id?: string | null) => base.dados?.convenios.find((c) => c.id === id)?.nome ?? "";
   const ativoSel = sel && !["cancelado", "faltou", "atendido"].includes(sel.status);
 
@@ -316,7 +329,7 @@ export default function Agenda() {
       const temHorario = (doDia.dados?.horarios ?? []).some((h) => ids.includes(h.profissional_id) || h.profissional_id === m.id);
       r.push({ valor, nome: nomeAgenda(m), n, temHorario });
     }
-    return r;
+    return r.map((t) => ({ ...t, nome: nomeCurto(t.nome, r.map((x) => x.nome)) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [medicos, doDia.dados]);
   const abasVisiveis = abas.filter((a) => !soDoDia || a.n > 0 || a.temHorario || a.valor === filtro);
@@ -444,10 +457,20 @@ export default function Agenda() {
             {visao === "grade"
               ? <span>Clique num horário livre para agendar · listrado = fora do horário do médico</span>
               : <label className="check"><input type="checkbox" checked={mostrarVagos} onChange={(e) => setMostrarVagos(e.target.checked)} /> mostrar horários vagos</label>}
-            <label className="check" style={{ marginLeft: "auto" }}><input type="checkbox" checked={mostrarCancelados} onChange={(e) => setMostrarCancelados(e.target.checked)} /> mostrar cancelados</label>
+            <label className="check" title="Desmarque para ver nas abas também as agendas sem paciente nem horário neste dia">
+              <input type="checkbox" checked={soDoDia} onChange={(e) => setSoDoDia(e.target.checked)} /> só agendas do dia
+            </label>
+            {visao === "lista" && (
+              <span className="grupo-botoes" title="Tamanho da letra da lista (fica guardado para você)" style={{ marginLeft: "auto" }}>
+                <button className={fonte === "p" ? "primario mini" : "mini"} onClick={() => setFonte("p")} aria-label="Letra pequena">A−</button>
+                <button className={fonte === "m" ? "primario mini" : "mini"} onClick={() => setFonte("m")} aria-label="Letra média">A</button>
+                <button className={fonte === "g" ? "primario mini" : "mini"} onClick={() => setFonte("g")} aria-label="Letra grande">A+</button>
+              </span>
+            )}
+            <label className="check" style={visao === "lista" ? undefined : { marginLeft: "auto" }}><input type="checkbox" checked={mostrarCancelados} onChange={(e) => setMostrarCancelados(e.target.checked)} /> mostrar cancelados</label>
           </div>
           {visao === "lista" ? (
-            <div className="agenda-wrap agenda-lista-wrap" ref={listaRef} style={{ height: alturaLista }}>
+            <div className={"agenda-wrap agenda-lista-wrap fonte-" + fonte} ref={listaRef} style={{ height: alturaLista }}>
               <table className="tabela agenda-lista">
                 <thead>
                   <tr>
@@ -476,7 +499,7 @@ export default function Agenda() {
                     return (
                       <tr key={a.id} className={"st-" + st.cor + (sel?.id === a.id ? " sel" : "")} onClick={() => setSelecionado(a)} onDoubleClick={() => { setSelecionado(a); setCadastro(a); }}>
                         <td><b>{fmtHora(a.inicio)}</b></td>
-                        <td className="col-nome">
+                        <td className="ag-nome">
                           <span className={doDia.dados?.faturados.has(a.id) ? "faturado" : ""} title={doDia.dados?.faturados.has(a.id) ? "Faturado (TISS conferido)" : undefined}>{nomeExibicao(a.pacientes!)}</span>
                         </td>
                         <td>{a.pacientes!.numero_prontuario}</td>
@@ -485,8 +508,8 @@ export default function Agenda() {
                             : a.primeira_vez ? <span className="tipo-ag pv">1ª vez</span> : <span className="tipo-ag">Seguim.</span>}
                           {a.encaixe && <span className="tipo-ag enc">encaixe</span>}
                         </td>
-                        {colunas.length > 1 && <td>{nomeCol(l.col)}</td>}
-                        <td>{nomeConv(a.convenio_id) || "Particular"}</td>
+                        {colunas.length > 1 && <td className="col-curta" title={nomeCol(l.col)}>{nomeColCurto(l.col)}</td>}
+                        <td className="col-curta" title={nomeConv(a.convenio_id) || "Particular"}>{nomeConv(a.convenio_id) || "Particular"}</td>
                         {podeFaturar && <td>{marcaPagamento(a)}</td>}
                         <td><span className={"etiqueta " + st.cor}>{st.rotulo}{a.status === "confirmado" && " ✓"}</span></td>
                         <td>{a.chegada_em ? fmtHora(a.chegada_em) : ""}</td>
@@ -585,9 +608,6 @@ export default function Agenda() {
             <button role="tab" className={"agenda-aba todas" + (filtro === "todos" ? " on" : "")} onClick={() => { setFiltro("todos"); setSelecionado(null); }}>
               Todas as agendas <span className="n">{totalDia}</span>
             </button>
-            <label className="check pequeno muted agenda-abas-so" title="Desmarque para ver também as agendas sem paciente nem horário neste dia">
-              <input type="checkbox" checked={soDoDia} onChange={(e) => setSoDoDia(e.target.checked)} /> só agendas do dia
-            </label>
           </div>
         </div>
       )}
@@ -690,4 +710,14 @@ function Linha({ min, children }: { min: number; children: React.ReactNode }) {
       {children}
     </>
   );
+}
+
+/** Nome curto para abas e coluna Agenda: "Dra. Gisele Ribeiro Moura Brasil" → "Gisele" (setores ficam inteiros).
+ *  Se dois tiverem o mesmo primeiro nome, usa os dois primeiros. */
+function nomeCurto(nome: string, todos: string[]) {
+  const palavras = (n: string) => n.replace(/^(dra?\.?|dr\(a\)\.?)\s+/i, "").split(/\s+/);
+  const p = palavras(nome);
+  if (p.length <= 2 || /cir[uú]rg|ortóp|ortop|contat|campo|orienta|exame|\(/i.test(nome)) return nome;
+  const repetido = todos.filter((t) => t !== nome && palavras(t)[0]?.toLowerCase() === p[0].toLowerCase()).length > 0;
+  return repetido ? `${p[0]} ${p[1]}` : p[0];
 }

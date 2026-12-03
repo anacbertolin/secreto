@@ -717,13 +717,20 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 
 /* ---------- Agenda em lista com abas (estilo Micrologos; pedido da dona, 03/12/2026) ---------- */
 .agenda-lista-wrap { overflow: auto; }
-.agenda-lista { font-size: 0.86rem; }
+.agenda-lista { font-size: 0.86rem; width: 100%; }
+/* tamanho da letra escolhido por cada pessoa (A− A A+); tudo na linha do mesmo tamanho */
+.agenda-lista-wrap.fonte-p .agenda-lista { font-size: 0.78rem; }
+.agenda-lista-wrap.fonte-m .agenda-lista { font-size: 0.88rem; }
+.agenda-lista-wrap.fonte-g .agenda-lista { font-size: 1.02rem; }
+.agenda-lista-wrap .agenda-lista th { font-size: 0.72rem; }
+.agenda-lista-wrap .agenda-lista .nota-lista, .agenda-lista-wrap .agenda-lista .etiqueta, .agenda-lista-wrap .agenda-lista .acao-linha { font-size: inherit; }
 .agenda-lista th { position: sticky; top: 0; z-index: 2; background: #eef2f6; white-space: nowrap; padding: 6px 8px; }
 .agenda-lista td { padding: 4px 8px; white-space: nowrap; }
-.agenda-lista td.col-nome { font-weight: 600; }
-.agenda-lista .col-notas { white-space: normal; min-width: 260px; width: 30%; }
+.agenda-lista td.ag-nome { font-weight: 600; white-space: normal; min-width: 150px; }
+.agenda-lista td.col-curta { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.agenda-lista .col-notas { white-space: normal; min-width: 200px; width: 28%; }
 .agenda-lista .nota-lista {
-  max-width: none; font-size: 0.86rem; color: #4a3b00; line-height: 1.3;
+  max-width: none; color: #4a3b00; line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .agenda-lista .nota-tag { background: #ffe9a8; color: #7a4b00; border-radius: 4px; padding: 0 4px; font-weight: 600; }
@@ -732,17 +739,16 @@ textarea.resumo-notas { width: 100%; min-height: 44px; font-size: 0.85rem; paddi
 .agenda-lista tr.st-roxo td { background: #f1ecfb; }
 .agenda-lista tr.sel td { background: #cfe8fb; box-shadow: inset 0 1px 0 #7cc0ef, inset 0 -1px 0 #7cc0ef; }
 .agenda-lista tr.vago td { color: #9aa5b1; font-style: italic; }
-.agenda-lista .tipo-ag { font-size: 0.75rem; font-weight: 600; border-radius: 4px; padding: 0 5px; background: #eef1f4; color: #475467; margin-right: 3px; }
+.agenda-lista .tipo-ag { font-size: 0.85em; font-weight: 600; border-radius: 4px; padding: 0 5px; background: #eef1f4; color: #475467; margin-right: 3px; }
 .agenda-lista .tipo-ag.pv { background: var(--azul-claro); color: var(--azul); }
 .agenda-lista .tipo-ag.enc { background: var(--alerta-claro); color: var(--alerta); }
 .agenda-lista .acao-linha { padding: 2px 8px; font-size: 0.8rem; color: var(--primaria); border-color: #9fd3f7; background: white; }
 .agenda-lista .ag-cirurgiao-lista { font-weight: 600; }
-.agenda-abas { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; padding: 0 8px; background: #e4e9ee; border-top: 1px solid #cfd7df; border-radius: 0 0 var(--raio) var(--raio); }
-.agenda-aba { border: 0; background: transparent; border-radius: 0 0 8px 8px; padding: 8px 11px; font-size: 0.86rem; color: #3e4c59; display: inline-flex; align-items: center; gap: 6px; }
+.agenda-abas { display: flex; flex-wrap: nowrap; overflow-x: auto; align-items: stretch; gap: 2px; padding: 0 8px; background: #e4e9ee; border-top: 1px solid #cfd7df; border-radius: 0 0 var(--raio) var(--raio); }
+.agenda-aba { white-space: nowrap; flex-shrink: 0; border: 0; background: transparent; border-radius: 0 0 8px 8px; padding: 8px 11px; font-size: 0.86rem; color: #3e4c59; display: inline-flex; align-items: center; gap: 6px; }
 .agenda-aba:hover { background: rgba(255, 255, 255, 0.6); }
 .agenda-aba .n { background: white; border-radius: 99px; padding: 0 7px; font-size: 0.75rem; font-weight: 700; color: var(--suave); }
 .agenda-aba.on { background: white; color: var(--primaria); font-weight: 700; box-shadow: inset 0 3px 0 var(--primaria); }
 .agenda-aba.on .n { background: var(--primaria); color: white; }
 .agenda-aba.vazia { opacity: 0.6; }
 .agenda-aba.todas { margin-left: auto; font-weight: 600; }
-.agenda-abas-so { align-self: center; margin-left: 6px; }
