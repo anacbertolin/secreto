@@ -2845,3 +2845,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (03/12, depois) **Horário seg–sex = 8h–17h** (Dr. Gelson; sábado 8h–12h), igual ao site. Corrigidos (migração 0345): resposta automática fora do horário da Central (estava 8h–18h, alterada às 8h33 de 03/12), horário padrão do assistente e manual do robô. A Orientação já estava 8h–17h.
 - (03/12, depois) **Correção:** são dois horários (Dr. Gelson): **consultas seg–sex 8h–17h** e **WhatsApp com gente seg–sex 8h–18h** (sábado 8h–12h nos dois). Migração 0346: resposta automática da Central voltou a 8h–18h; horário padrão de consultas do assistente continua 17h; manual explica os dois. Orientação Cirúrgica segue 8h–17h na resposta automática (perguntar se deve ser 18h).
 - (03/12, depois) Dr. Gelson confirmou: Orientação Cirúrgica (Alessandra) atende seg–sex 8h–17h (a resposta automática já estava certa). Horário incluído no manual da Orientação (migração 0347).
+- (03/12, noite) **Conferência automática com o Dr. Gelson** (pedido dele: não quer lembrar nem entrar na tela): tarefa agendada
+  `trig_01C6y3FQ9YLgi4yRLhBfHVgn`, terças e sextas 19h07, que volta para a aba "Robôs do WhatsApp". Em cada uma: (1) "vigia" de
+  mudanças da clínica, `public.robo_vigia_mudancas()` (migração 0348; foto de preços particulares, convênios/planos ativos, médicos
+  ativos, respostas rápidas e mensagens fora do horário, comparada com a anterior em `interno.robo_vigia_fotos`), para manter o
+  manual em dia sozinho; (2) 6 casos do robô sombra para ele dar 👍/👎 respondendo na própria conversa (o Claude grava em
+  `bot_sombra.revisao`); (3) boletim curto. Primeira foto tirada em 03/12.
+- Achados na tabela de preços particulares (03/12) que ainda não estão no manual — perguntar ao Dr. Gelson: "Consulta Córnea — Dr. Pedro"
+  R$ 600; "Consulta Drº Gelson" R$ 350 (×"Consulta Retinologo" R$ 600); "Consulta Drº Renato" R$ 500; "Olho Seco Severo Consulta" R$ 400;
+  "Consulta Òtica Júnior" R$ 120.
