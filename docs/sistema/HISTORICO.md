@@ -2772,3 +2772,5 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   provisório); Cirurgias do dia mostra "⚠️ ajustar valores no dia" e o ✔ Realizada fica bloqueado (também no banco,
   `cirurgia_realizada`) até o "✏️ Ajustar valores" (repasse_ajustar tira a pendência). `cirurgias_lista` ganhou `ajuste_pendente`.
   Testado (desfeito): ciclofoto 2.000 → pendente, check bloqueado → ajuste sala 900 + anestesista 200 → clínica 120, médico 480 → check ok.
+- (03/12) Venda nº 13 (Jorge Luiz da Silveira Guimarães, Ciclofotocoagulação R$ 2.000 PIX, Dr. Max, cirurgia 10/12) voltou para a
+  conferência do Luciano (migração 0321) — tinha sido cancelada junto com o repasse nº 43 ("erro"). Repasse 43 segue cancelado (histórico).
