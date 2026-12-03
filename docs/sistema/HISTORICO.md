@@ -2627,3 +2627,17 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - `Interno.tsx`: marca como lida ao abrir, a cada mensagem nova de colega que aparece na tela e ao voltar para a aba —
   só com a tela visível (mensagem que chega com a aba escondida continua contando até a pessoa olhar).
 - Obs.: o sistema ainda NÃO tem telefone ligado (só WhatsApp) — dona, 03/12.
+
+## 03/12/2026 — Pendências do Financeiro (repassadas pela aba DÚVIDAS, a pedido da dona) — estado conferido
+1. **Arquivo de pagamentos do Itaú:** 1 arquivo já gerado no sistema; ainda NÃO validado no banco — o Luciano não tem a
+   "Transmissão de arquivos" e o serviço talvez não esteja contratado (dona escreveu à gerente em 02/12). Falta: validar o 1º
+   arquivo (Itaú Empresas → Transmissão de arquivos → Validação) e, depois, fazer o sistema ler o ARQUIVO DE RETORNO (baixa automática do "pago").
+2. **Alcon:** 46 títulos em aberto, todos com código (leitura automática do portal do Citi 3x/dia, última 03/12 7h24). Vencidos:
+   0248528-01 R$ 528,14 (20/11) e 0767832-01 R$ 761,39 (27/11) — confirmar com o Luciano se foram pagos.
+   "Boleto do seguro não legível": não há boleto de seguro em Contas a pagar; a única dúvida registrada é a **conta de luz**
+   (e-mail do Dr. Gelson de 29/11, vence dia 10) sem boleto legível — pedir o PDF/código.
+3. **Notas pelo portal da prefeitura/governo:** orientar a equipe a emitir SÓ pelo sistema (as do portal não entram no Resumo fiscal).
+   Sugestão: aviso de novidade para quem emite nota (Soraline, Luciano) — aguardando o ok da dona.
+4. **Nota de serviço "valendo":** emissão em PRODUÇÃO ativa (87 NFS-e autorizadas, 1 cancelada = cancelamento já testado);
+   NF-e da lente liberada e série 2 configurada, mas nenhuma NF-e de lente emitida em produção ainda — a 1ª real vai confirmar.
+5. **Repasse:** faltam as regras dos próximos médicos e o cadastro dos procedimentos de dois médicos (dona informa quais).
