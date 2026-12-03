@@ -2842,3 +2842,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   e salvar o sufixo de URL no Google Ads (`utm_campaign={campaignid}`, `loc={loc_physical_ms}` …) para vir campanha e cidade.
 - Próximos: 2) devolver ao Google Ads quem marcou/veio (conversões offline pelo gclid); 3) custo por paciente no CRM;
   4) pedido de avaliação no Google; 5) marcação pelo site.
+
+## 03/12/2026 — Conversões do sistema para o Google Ads (passo 2, aba "Site e Google Ads")
+- Migração **0344** + função Edge **`ads-conversoes`** (sem login; exige `?chave=`, guardada em `interno.ads_conversoes_chave`,
+  NUNCA no repositório). Devolve CSV no formato de importação de conversões de clique (`Parameters:TimeZone=America/Sao_Paulo`,
+  `Google Click ID,Conversion Name,Conversion Time,...`): uma linha por gclid de `site_cliques` cuja conversa teve desfecho
+  `marcou` em `whatsapp_analises` (últimos 85 dias). Nome da conversão: **"Consulta marcada (sistema)"**. Só gclid + hora.
+- Falta (pelo Chrome, conta Ads gelsimdt): criar a ação de conversão de importação com esse nome exato (começar como
+  SECUNDÁRIA, só observação) e programar o upload diário por HTTPS desse endereço. Quando a agenda sair da Micrologos, somar
+  "Compareceu" e "Cirurgia realizada".
+- Snippet do site instalado pelo Dr. Gelson (Code Snippets id 12) e sufixo de URL salvo na conta Ads (03/12 ~20h35).
+  Cache do LiteSpeed da página inicial ainda sem o script (limpar em LiteSpeed Cache → Purge All).
