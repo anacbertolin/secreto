@@ -292,3 +292,22 @@ Roteiro (dia da troca, com o Marcio):
   - depois da carga: `analyze` nas tabelas grandes.
 - 0189: índices pela chave do telefone (WhatsApp achava o paciente em 5,4 s, agora em 3 ms).
 - 0188 aplicada: cobranças novas a partir de 20.001.
+
+## Envio diário automático da cópia do Micrologos (04/12/2026) — FUNCIONANDO
+- A pasta do Marcio é `\\192.168.10.114\BdGelson` (sem senha). Ela guarda uma CÓPIA que ele atualiza (MLMASTER.FDB,
+  SECURITY.FDB e MLCORREIO.FDB), não o banco ao vivo; por isso copiar dela é seguro.
+- Computador LUCIANO da clínica (notebook, Windows 11; deve ficar na tomada à noite):
+  - `C:\CopiaMicrologos\enviar_micrologos.ps1` (cópia em `migracao/diario/`);
+  - tarefa "Envio Micrologos" do Agendador, às 23h30, só com o usuário conectado;
+  - registro em `C:\CopiaMicrologos\log.txt`. Só envia se o MLMASTER mudou desde o último envio.
+- O envio é autenticado pela função Edge `migracao-envio`:
+  - recebe o token `MIGRACAO_ENVIO_TOKEN` (segredo do Supabase; mesmo valor em `C:\CopiaMicrologos\token.txt`);
+  - devolve um endereço assinado só para `migracao-micrologos/diario/<data do MLMASTER>/`.
+- Arquivos: `MLMASTER.FDB.gz`, `SECURITY.FDB.gz`, `MLCORREIO.FDB.gz` e, por último, `pronto.json` (tamanhos e datas).
+  O pronto.json só existe se tudo chegou.
+- 1º teste (04/12, 18h09): cópia de 01/12. MLMASTER tem 2,55 GB, que viram 454 MB compactados. Tamanhos e gzip conferidos.
+- Remote Control nesse computador não funcionou (pasta "not_available"); o Claude local dele não abre caminhos `\\`.
+- FALTA: o lado da nuvem. Restaurar a cópia → `bruto_*` → transformações → enviar só o que mudou (regra aprovada pela
+  dona em 04/12: o que nasceu no sistema novo nunca é tocado; o que veio do Micrologos e foi mexido no sistema novo fica
+  como está e entra no resumo) → resumo diário para a dona.
+  Avisar a aba "Site e Google Ads" (session_01RxZddpMSMZ6t61Y1Q19jjT) com o horário e o sinal de fim (`legacy_micrologos.cargas`).
