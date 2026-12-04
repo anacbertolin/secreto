@@ -15,5 +15,9 @@ Lista viva da aba "Robôs do WhatsApp". Na conferência, perguntar o que estiver
       (Dr. Gelson decide encaixe ou encaminhamento)". Precisa do "ok" do Dr. Gelson.
 - [ ] **"Retomar em" com data** para quem adia ("depois das férias"): o manual v5 já pede a data; falta um lugar na conversa
       para anotar a data e a lista "Retomar hoje" mostrar no dia (combinar com a aba Site e Google Ads).
-- [ ] **Tela "Retomar hoje" (Ana Carolina, 04/12):** botão "Tirar da lista"; tirar sozinho quem recusou; marca convênio/particular
+- [x] (aprovado pela Ana Carolina 04/12; ajudas na migração 0398, tela com a aba Site/Ads) **Tela "Retomar hoje" (Ana Carolina, 04/12):** botão "Tirar da lista"; tirar sozinho quem recusou; marca convênio/particular
       e mensagem de convênio — aguardando o "pode fazer" dela.
+
+## Regra da Ana Carolina (04/12/2026) sobre as rodadas de troca de ideias
+As ideias das rodadas (3x por dia) ficam guardadas no mural `docs/site-ads/mural-ideias.md`. **Nada delas é aplicado** até a
+Ana Carolina pedir "o resumo das rodadas": aí o Claude faz um resumo único de tudo o que está pendente para o Dr. Gelson decidir.
