@@ -9,7 +9,8 @@ export interface RegrasRepasse {
 export interface TaxaCartao { id: string; forma: "credito" | "debito"; parcelas: number; taxa_cartao: number; taxa_antecipacao: number; taxa_total: number }
 
 export const FORMAS_REPASSE: Record<string, string> = {
-  dinheiro: "Dinheiro", pix: "PIX", debito: "Cartão de débito", credito: "Cartão de crédito",
+  dinheiro: "Dinheiro", pix: "PIX", transferencia: "Transferência / TED", deposito: "Depósito bancário",
+  debito: "Cartão de débito", credito: "Cartão de crédito",
 };
 
 // trabalha em centavos para não errar nas casas decimais
