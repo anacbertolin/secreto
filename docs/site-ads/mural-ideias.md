@@ -52,3 +52,13 @@ Placar 20/11–03/12: Central 44 conversas, 11,4% marcaram, 9 convênio não ate
 1. Refrativa adiada ("quando entrar de férias"): oferecer data provável já; se recusar, "retomar em" para a telefonia. Medida: "vai marcar depois" → marcação em 30 dias.
 2. Criança com catarata/glaucoma congênito: prioridade, passar para pessoa da gestão (manual). Medida: nenhuma sem a gestão ver.
 3. Mensagem genérica dos botões ("Gostaria de ter mais informações…") na home e outras páginas → proposta ao Dr. Gelson de trocar por mensagem de marcar consulta.
+
+## Aguardando o resumo (regra da Ana Carolina, 04/12/2026)
+Ideias que dependem do Dr. Gelson ficam aqui até ela pedir "o resumo das rodadas" (exceção: segurança de paciente / erro grave).
+- 04/12 — Trocar a mensagem dos botões de WhatsApp da home e demais páginas ("Gostaria de ter mais informações…") por uma de marcar consulta, como já foi feito na página de consulta. Medida: taxa de marcação da Central.
+- 04/12 — Campanha "avaliação de catarata nas férias, com a família junto" (dez/jan). Dado: 2 "depois das férias" em 04/12. Medida: cirurgia.conversas e marcaram dez/jan × nov.
+- 04/12 — Página/anúncio "Carne crescida no olho (pterígio)?". Dado: a clínica opera; UV é o principal fator de risco, público com trabalho ao ar livre. Medida: conversas com "pterígio/carne no olho" que marcaram.
+- 04/12 — Cidades distantes ("estou longe", 2 em 04/12): reavaliar com 2 semanas de dados por cidade (CRM → Anúncios). Medida: marcaram ÷ conversas por cidade.
+- 04/12 — Campanha "Diabetes? Exame de retina" (rascunho da página em consumed-blog rascunhos/paginas/retina-diabetes.html; orçamento a definir; o Dr. Gelson pediu para conversar antes).
+- 04/12 — Negativa ampla "amil" já existente nas 3 campanhas: sugestão manter (4 conversas Amil do anúncio, todas de rede não atendida).
+- 04/12 — Criança com catarata/glaucoma congênito → passar para pessoa da gestão (manual).
