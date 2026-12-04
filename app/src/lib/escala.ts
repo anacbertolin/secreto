@@ -136,13 +136,14 @@ export function sabadoDaSemana(setor: SetorEscala, rodizio: MembroEscala[], w: n
 }
 
 /** Gera a escala do mês do setor (sem avisos; use conferirEscala depois) */
-export function gerarEscala(setor: SetorEscala, membros: MembroEscala[], mes: string, feriados: Set<string>): DiaEscala[] {
+/** opts.semTurno2: o setor tem a escala de Turnos separada (telefone), então a folga não decide quem entra às 9h */
+export function gerarEscala(setor: SetorEscala, membros: MembroEscala[], mes: string, feriados: Set<string>, opts: { semTurno2?: boolean } = {}): DiaEscala[] {
   const coords = membros.filter((m) => m.papel === "coordenadora").sort(porOrdem);
   const rodizio = membros.filter((m) => m.papel === "rodizio").sort(porOrdem);
   const fixos = membros.filter((m) => m.papel === "fixo").sort(porOrdem);
   const todos = [...coords, ...rodizio, ...fixos];
   // segundo turno: revezam coordenadora + rodízio
-  const turno2 = setor.turno2_inicio && setor.turno2_fim && setor.turno2_min > 0 ? [...coords, ...rodizio] : [];
+  const turno2 = !opts.semTurno2 && setor.turno2_inicio && setor.turno2_fim && setor.turno2_min > 0 ? [...coords, ...rodizio] : [];
   const saida: DiaEscala[] = [];
 
   for (const data of diasDoMes(mes)) {
@@ -194,7 +195,7 @@ const fmtCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** Confere as regras e devolve os avisos (falta de gente, horas, folgas) */
 export function conferirEscala(
-  setor: SetorEscala, membros: MembroEscala[], dias: DiaEscala[], mes: string, regras: RegrasEscala,
+  setor: SetorEscala, membros: MembroEscala[], dias: DiaEscala[], mes: string, regras: RegrasEscala, opts: { semTurno2?: boolean } = {},
 ): AvisoEscala[] {
   const avisos: AvisoEscala[] = [];
   const nome = new Map(membros.map((m) => [m.profissional_id, m.nome.split(" ")[0]]));
@@ -211,7 +212,7 @@ export function conferirEscala(
       avisos.push({ data, texto: `${NOMES_DIA[ds]} ${fmtCurta(data)}: só ${trab.length} pessoa(s) trabalhando; o mínimo é ${minimo}.` });
     if (ds === 6 && !setor.trabalha_sabado && trab.length)
       avisos.push({ data, texto: `Sábado ${fmtCurta(data)}: este setor não trabalha no sábado.` });
-    if (setor.turno2_inicio && setor.turno2_min > 0 && ds <= 5) {
+    if (!opts.semTurno2 && setor.turno2_inicio && setor.turno2_min > 0 && ds <= 5) {
       const t2 = trab.filter((d) => hh(d.inicio) === hh(setor.turno2_inicio)).length;
       if (t2 < setor.turno2_min)
         avisos.push({ data, texto: `${NOMES_DIA[ds]} ${fmtCurta(data)}: só ${t2} pessoa(s) das ${hh(setor.turno2_inicio)} às ${hh(setor.turno2_fim)}; o mínimo é ${setor.turno2_min}.` });
