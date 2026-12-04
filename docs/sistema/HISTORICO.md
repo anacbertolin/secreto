@@ -2914,3 +2914,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   lista "A IA viu marcação que ninguém lançou". Testado no banco (desfeito).
 - Próximo: preenchimento automático do "Veio/Faltou" pela cópia diária da Micrologos (combinar com a aba "Dados para migração").
   Aviso de novidade para a telefonia só depois que o Dr. Gelson/Carol virem a tela.
+
+## 04/12/2026 — Cirurgia como prioridade (aba "Site e Google Ads")
+- Objetivo do Dr. Gelson: converter o máximo de pacientes de cirurgia (catarata primeiro) e errar o mínimo.
+- **Manual do robô da Central v4 APROVADO pelo Dr. Gelson** (`bot_manual`, setor clinica; v3 arquivada): seção "3A. Cirurgia é
+  prioridade" (catarata passo a passo; não dar preço de outra cirurgia sem avaliação; não mandar para a Orientação antes de marcar
+  a avaliação; retomada gentil em ~1 h). **Refrativa fica para depois:** o robô passa para uma pessoa da equipe.
+- Resposta rápida **"/catarata"** trocada (aprovada): acolhe, inclui o que o pacote cobre, fala das lentes especiais, pede a
+  carteirinha e oferece 2 horários (as atendentes completam). "/refrativa" NÃO mudou (decisão adiada; registro: a clínica tem
+  avaliação, exames — inclusive Pentacam — e cirurgiões; o laser é feito em centro parceiro; falta o preço da avaliação).
