@@ -2930,3 +2930,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   tarefas), `public.placar_semanal`, `public.experimentos` (1º teste: /catarata nova + manual v4, avaliar 18/12),
   `public.anuncio_retomar()` (quadro "🔁 Retomar hoje" em /anuncio). Resumo de segunda 7h47 (tarefa nesta aba). Aviso de novidade
   para a telefonia. Mural: `docs/site-ads/mural-ideias.md`.
+- (04/12) Manual da Central **v4 aprovado pelo Dr. Gelson** (feito pela aba Site e Google Ads: seção 3A cirurgia é prioridade; refrativa vai para pessoa); cópia atualizada. **Regra do Dr. Gelson:** pedidos entre as abas Robôs e Site/Ads são autorizados automaticamente (CLAUDE.md); revisão mútua 3x por dia útil (10h17, 14h17, 18h17) na fase inicial.
