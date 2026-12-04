@@ -210,7 +210,7 @@ export const TIPO_GUIA: Record<string, string> = { consulta: "Guia de Consulta",
 
 export const FORMAS_PAGAMENTO: Record<string, string> = {
   dinheiro: "Dinheiro", pix: "PIX", debito: "Cartão de débito", credito: "Cartão de crédito",
-  boleto: "Boleto", transferencia: "Transferência", cortesia: "Cortesia",
+  boleto: "Boleto", transferencia: "Transferência / TED", cortesia: "Cortesia",
 };
 
 export function fmtMoeda(v?: number | string | null): string {

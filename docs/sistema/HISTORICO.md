@@ -3003,3 +3003,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   documento". Ao digitar o CPF, o sistema busca o nome no cadastro de pacientes (e, se não achar, na última nota daquele CPF);
   preenche se o nome estiver vazio e avisa em amarelo quando o nome é diferente ou o CPF é novo. Grátis (sem Serpro; preço do
   Serpro levantado: ~R$ 0,36–0,56 por consulta, tabela oficial a confirmar na Loja Serpro). Só front-end; aviso de novidade.
+- (04/12) **Formas de pagamento "Transferência / TED" e "Depósito bancário"** na venda da Orientação e no repasse (pedido do Dr. Gelson;
+  a Alessandra não tinha como lançar). Migração **0386**: aceitas nas vendas, repasses e no "pagou com mais de uma forma"; tratadas
+  como o PIX (sem taxa, recebido na data do pagamento).
