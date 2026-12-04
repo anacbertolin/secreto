@@ -2867,3 +2867,14 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   "Consulta Òtica Júnior" R$ 120.
 - (03/12, noite) Dr. Gelson: consulta geral/óculos com ele = **R$ 350** (quase não faz mais; atende principalmente retina, R$ 600); **exceção: avaliação de catarata (paciente que ainda não operou) com ele = R$ 280 cartão / R$ 250 PIX**. Incluídos no manual também Dr. Pedro córnea R$ 600 (tabela) e Dr. Renato na oftalmopediatria (migração 0349). Em aberto: 'Olho Seco Severo Consulta' R$ 400 e 'Consulta Òtica Júnior' R$ 120.
 - (03/12, noite) Dr. Gelson: 'Consulta Òtica Júnior' é convênio interno com uma ótica — o robô nunca oferece; 'Olho Seco Severo' também não é oferecida no anúncio (quem atende: perguntar na conferência de sexta). Migração 0350. Pendências da conferência ficam em docs/sistema/robo-whatsapp/pendencias.md (a tarefa lê no início).
+
+## 03/12/2026 (noite) — Google Ads recebendo as conversões do sistema (aba "Site e Google Ads")
+- Pelo Chrome do computador da Ana Carolina, com autorização da **Carol (Ana Carolina)**: ação de conversão
+  **"Consulta marcada (sistema)"** (ctId 7928787783; categoria Reservar horário; Uma; janela 90 dias; **SECUNDÁRIA**, fora dos
+  lances) e conexão **Central de dados → HTTPS → conversoes.csv** ligada a ela, **diária entre 6h e 7h** (São Paulo).
+  Mapeamento: Conversion_Time → data/hora; Google_Click_ID → GCLID. Usuário/senha da conexão são só preenchimento
+  (o cabeçalho Authorization não chega à função); a proteção é a chave no caminho do endereço.
+- CSV ajustado para a Central de dados (0355 linha-modelo temporária, já desligada; 0356 cabeçalho na 1ª linha e fuso -03:00).
+- "Reservar horário" virou meta padrão da conta, mas só com essa ação secundária. Decidir em 3–4 semanas (com ~30 marcadas)
+  se ela passa a primária (o Google passa a buscar quem marca, não só quem clica) — decisão do Dr. Gelson.
+- Snippet do site com `data-no-optimize` (LiteSpeed não atrasa mais o script); caches limpos; conferido sem login.
