@@ -146,6 +146,7 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | 9 | Com venda de lente com ICMS, a clínica precisa entregar todo mês o SPED Fiscal (EFD ICMS/IPI) no RJ | multa mensal por falta de entrega | perguntar ao contador se já entrega | aberto |
 | 10 | LC 224/2025 (+10% na presunção acima de R$ 5 mi/ano) — há decisões do TRF-3 suspendendo | pagar a mais ou a menos | saber o faturamento anual e se a clínica tem ação judicial | aberto |
 | 11 | Porte "Microempresa" no CNPJ (até R$ 360 mil/ano) | cadastro desatualizado | corrigir junto com a alteração do contrato | perguntado ao Júnior (29/11) |
+| 12 | Nota emitida depois do atendimento (data de competência, 04/12) | ISS do mês errado; guia já paga fica a menor | Sistema usa a data do atendimento como competência e avisa quando cai em mês anterior; contador complementa a guia desse mês | ok (migração 0385) |
 
 ## Prazos de cancelamento e substituição (levantado em 30/11/2026)
 - **NFS-e (Nova Iguaçu, sistema nacional):** cancelar até **60 dias** depois da emissão (Diário Oficial de Nova Iguaçu,

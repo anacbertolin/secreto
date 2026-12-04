@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { useCarregar, ok, Aviso, Carregando, Etiqueta, Modal, Campo } from "../components/ui";
-import { fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
+import { fmtData, fmtDataHora, fmtMoeda, isoDia, somaDias } from "../lib/util";
 import { ResumoFiscal } from "../components/ResumoFiscal";
 import { NovidadesFiscais } from "../components/NovidadesFiscais";
 import { EmitirNota, ResumoNota, STATUS_NOTA, chamarNotas, emitirEAcompanhar, fmtDocumento, mascaraValor, type NotaFiscal } from "../components/EmitirNota";
@@ -97,7 +97,8 @@ export default function NotasFiscais() {
             <tbody>
               {lista.map((n) => (
                 <tr key={n.id} className="clicavel" onClick={() => setAbrir(n)}>
-                  <td>{fmtDataHora(n.criado_em)}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
+                  <td>{fmtDataHora(n.criado_em)}{n.data_competencia && n.data_competencia !== new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(n.criado_em))
+                    && <div className="pequeno" title={n.competencia_motivo ?? ""}>📅 atendimento {fmtData(n.data_competencia)}</div>}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
                   <td><b>{n.tomador_nome}</b><div className="muted pequeno">{fmtDocumento(n.tomador_documento)}</div></td>
                   <td>{n.tipo === "nfe" && <Etiqueta cor="roxo">NF-e lente</Etiqueta>} {n.descricao}<div className="muted pequeno">{n.origem === "caixa" ? "Caixa" : n.origem === "venda" ? "Venda da Orientação" : "Avulsa"}{n.retem_federais ? " · com retenção" : ""}</div></td>
                   <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor)}</td>
@@ -146,7 +147,7 @@ function DetalheNota({ n, altera, aoFechar, aoMudar }: { n: NotaFiscal; altera: 
     </>}>
       <Aviso>{erro}</Aviso>
       <ResumoNota n={n} />
-      <p className="pequeno muted">Emitida em {fmtDataHora(n.criado_em)} · ISS {fmtMoeda(n.valor_iss)}
+      <p className="pequeno muted">Emitida em {fmtDataHora(n.criado_em)}{n.data_competencia ? ` · atendimento em ${fmtData(n.data_competencia)}${n.competencia_motivo ? ` (${n.competencia_motivo})` : ""}` : ""} · ISS {fmtMoeda(n.valor_iss)}
         {n.retem_federais && <> · retidos IR {fmtMoeda(n.valor_irrf)} + PIS/COFINS/CSLL {fmtMoeda(n.valor_csrf)}</>}
         {n.status === "cancelada" && <><br />Cancelada em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}
         {n.status === "substituida" && <><br />🔁 Substituída por outra nota em {fmtDataHora(n.cancelada_em)}: {n.motivo_cancelamento}</>}

@@ -60,7 +60,8 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
   const federais = r2(corta(v, CLINICA.pis) + corta(v, CLINICA.cofins));
   const dps: Json = {
     data_emissao: agoraSP(),
-    data_competencia: n._competencia ?? hojeSP(), // substituição: a mesma competência da nota original (regra E0059)
+    // data do atendimento (0385): escolhida na tela; substituição: a mesma competência da nota original (regra E0059)
+    data_competencia: n._competencia ?? n.data_competencia ?? hojeSP(),
     serie_dps: n.serie_dps,
     numero_dps: n.numero_dps,
     emitente_dps: 1,
@@ -280,7 +281,7 @@ async function emitir(db: SupabaseClient, cfg: Config, n: Json) {
       ? await db.from("orientacao_vendas").select("forma_pagamento, valor_total, pagamentos").eq("id", n.origem_id).maybeSingle() : { data: null };
     corpoNota = montarNfe(n, cfg, venda);
   } else {
-    if (n.substitui_id) {
+    if (n.substitui_id && !n.data_competencia) {
       const { data: o } = await db.from("notas_fiscais").select("criado_em").eq("id", n.substitui_id).maybeSingle();
       if (o?.criado_em) n._competencia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(o.criado_em));
     }

@@ -4,13 +4,14 @@
 import { useEffect, useState } from "react";
 import { supabase, msgErro } from "../lib/supabase";
 import { Aviso, Campo, Etiqueta, Modal, BuscaPaciente } from "./ui";
-import { fmtMoeda, soNumeros, cpfValido, fmtCPF } from "../lib/util";
+import { fmtMoeda, soNumeros, cpfValido, fmtCPF, fmtData } from "../lib/util";
 
 export interface NotaFiscal {
   id: string; tipo?: "nfse" | "nfe"; chave_nfe?: string | null; valor_icms?: number; ambiente: string; origem: string; origem_id: string | null; paciente_id: string | null;
   tomador_documento: string; tomador_nome: string; tomador_email: string | null; descricao: string; valor: number;
   retem_federais: boolean; valor_irrf: number; valor_csrf: number; valor_iss: number;
   status: "processando" | "autorizada" | "erro" | "cancelada" | "substituida";
+  data_competencia?: string | null; competencia_motivo?: string | null;
   substitui_id?: string | null; substituida_por?: string | null; motivo_substituicao?: string | null; numero_nfse: string | null; url: string | null; url_pdf: string | null;
   mensagem: string | null; emitida_por: string | null; criado_em: string; cancelada_em: string | null; motivo_cancelamento: string | null;
   numero_dps: number;
@@ -150,6 +151,24 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<{ status: string; msg?: string; nota?: NotaFiscal } | null>(null);
   const [amb, setAmb] = useState<string>("");
+  // data do atendimento / competência (0385, Dr. Gelson 04/12): emissão é sempre hoje; o atendimento pode ter sido antes
+  const [comp, setComp] = useState<{ hoje: string; sugerida: string; limite: string | null } | null>(null);
+  const [mudarData, setMudarData] = useState(false);
+  const [dataAt, setDataAt] = useState("");
+  const [motivoData, setMotivoData] = useState("");
+
+  useEffect(() => {
+    void supabase.rpc("nota_competencia_sugerida", { p_origem: props.origem, p_origem_id: props.origemId ?? null }).then(({ data }) => {
+      const c = data as { hoje: string; sugerida: string; limite: string | null } | null;
+      if (!c) return;
+      setComp(c);
+      // veio do caixa/da cirurgia de outro dia: já sugere a data daquele atendimento
+      if (c.sugerida < c.hoje && (!c.limite || c.sugerida >= c.limite)) {
+        setMudarData(true); setDataAt(c.sugerida);
+        setMotivoData(`${props.origem === "venda" ? "Cirurgia/venda" : "Atendimento"} de ${fmtData(c.sugerida)}, nota emitida depois`);
+      }
+    });
+  }, [props.origem, props.origemId]);
 
   useEffect(() => {
     void supabase.rpc("notas_situacao").then(({ data }) => {
@@ -206,9 +225,17 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       if (soNumeros(end.cep).length !== 8 || !end.logradouro.trim() || !end.bairro.trim() || !end.cidade.trim())
         return setErro("Nota da lente precisa do endereço completo: CEP, rua, número e bairro.");
     }
+    const dataComp = !nfe && mudarData && comp && dataAt && dataAt !== comp.hoje ? dataAt : null;
+    if (!nfe && mudarData && !dataAt) return setErro("Escolha a data do atendimento (ou clique em \"Voltar para hoje\").");
+    if (dataComp && comp) {
+      if (dataComp > comp.hoje) return setErro("A data do atendimento não pode ser no futuro.");
+      if (comp.limite && dataComp < comp.limite) return setErro(`Data antes de ${fmtData(comp.limite)}: peça à Soraline, ao Luciano, à Ana Carolina ou ao Dr. Gelson.`);
+      if (motivoData.trim().length < 4) return setErro("Escreva o motivo de a data do atendimento não ser hoje (ex.: esqueceu de emitir ontem).");
+    }
     setEnviando(true);
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
       tipo: nfe ? "nfe" : "nfse", confirmar_duplicada: confirmarRepetida,
+      data_competencia: dataComp, competencia_motivo: dataComp ? motivoData.trim() : null,
       itens: nfe ? [{ descricao: lente.descricao.trim(), codigo: lente.codigo.trim() || null, serie: lente.serie.trim() || null, lote: lente.lote.trim() || null,
         validade: lente.validade, fabricacao: lente.fabricacao || null, anvisa: lente.anvisa.trim() || null }] : null,
       origem: props.origem, origem_id: props.origemId ?? null, paciente_id: pac, tomador_documento: doc, tomador_nome: f.nome.trim(),
@@ -294,6 +321,31 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
             <Campo rotulo="Valor (R$)"><input inputMode="numeric" value={f.valor} placeholder="0,00" onChange={(e) => setF({ ...f, valor: mascaraValor(e.target.value) })} /></Campo>
             <Campo rotulo="E-mail para receber a nota (opcional)" className="span2"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Campo>
           </div>
+          {!nfe && comp && (
+            <div className="painel" style={{ margin: "6px 0", padding: 8 }}>
+              {!mudarData ? (
+                <div className="linha" style={{ gap: 8, alignItems: "center" }}>
+                  <span>📅 Data do atendimento: <b>hoje ({fmtData(comp.hoje)})</b></span>
+                  <button type="button" className="mini" onClick={() => { setMudarData(true); setDataAt(comp.hoje); }}>📅 Mudar data</button>
+                </div>
+              ) : (
+                <>
+                  <div className="grade g3">
+                    <Campo rotulo="📅 Data do atendimento"><input type="date" value={dataAt} max={comp.hoje} min={comp.limite ?? undefined} onChange={(e) => setDataAt(e.target.value)} /></Campo>
+                    <Campo rotulo="Motivo de não ser hoje (obrigatório)" className="span2"><input value={motivoData} placeholder="Ex.: esqueceu de emitir ontem; convênio pediu a data da fatura" onChange={(e) => setMotivoData(e.target.value)} /></Campo>
+                  </div>
+                  <div className="linha" style={{ gap: 8, alignItems: "center" }}>
+                    <button type="button" className="mini" onClick={() => { setMudarData(false); setDataAt(""); setMotivoData(""); }}>Voltar para hoje</button>
+                    <span className="pequeno muted">A nota sai com a data de hoje e, como data do serviço (competência), {dataAt ? fmtData(dataAt) : "a data escolhida"}.{comp.limite ? ` Antes de ${fmtData(comp.limite)}, só Soraline, Luciano, Ana Carolina ou Dr. Gelson.` : ""}</span>
+                  </div>
+                  {dataAt && dataAt.slice(0, 7) < comp.hoje.slice(0, 7) && (
+                    <Aviso tipo="alerta">⚠️ Esta nota entra no ISS de <b>{new Date(dataAt + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</b>.
+                      Se a guia do ISS desse mês já foi paga, avise o contador para complementar.</Aviso>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {cnpjInfo && soNumeros(f.doc).length === 14 && <p className="pequeno" style={{ color: cnpjInfo.tipo === "ok" ? "var(--ok, #2e7d32)" : cnpjInfo.tipo === "alerta" ? "#b26a00" : "var(--perigo)" }}>{cnpjInfo.texto}</p>}
           {nfe && (
             <div className="painel" style={{ margin: "6px 0" }}>
