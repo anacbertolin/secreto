@@ -205,11 +205,41 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       .then(({ data }) => setRecentes((data as typeof recentes) ?? []));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, nfe]);
+  // CPF → nome pelo NOSSO cadastro (grátis; pedido do Dr. Gelson, 04/12): pacientes e notas já emitidas
+  const [cpfInfo, setCpfInfo] = useState<{ doc: string; tipo: "cadastro" | "nota" | "novo"; nome: string | null } | null>(null);
+  useEffect(() => {
+    if (doc.length !== 11 || !cpfValido(doc)) { setCpfInfo(null); return; }
+    let vivo = true;
+    // espera a pessoa parar de digitar (um CNPJ passa pelos 11 números no meio do caminho)
+    const t = setTimeout(() => void (async () => {
+      const { data: p } = await supabase.from("pacientes").select("id, nome").eq("cpf", doc).maybeSingle();
+      let info: { doc: string; tipo: "cadastro" | "nota" | "novo"; nome: string | null } = { doc, tipo: "novo", nome: null };
+      if (p) {
+        info = { doc, tipo: "cadastro", nome: p.nome };
+        if (!pac && props.origem === "avulsa") { setPac(p.id); void carregarPaciente(p.id, false); }
+      } else {
+        const { data: n } = await supabase.from("notas_fiscais").select("tomador_nome").eq("tomador_documento", doc)
+          .in("status", ["autorizada", "substituida"]).order("criado_em", { ascending: false }).limit(1);
+        if (n?.[0]) info = { doc, tipo: "nota", nome: n[0].tomador_nome };
+      }
+      if (!vivo) return;
+      setCpfInfo(info);
+      if (info.nome) setF((x) => (x.nome.trim() ? x : { ...x, nome: info.nome! }));
+    })(), 700);
+    return () => { vivo = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc]);
+  const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const nomeDiferente = !!cpfInfo?.nome && cpfInfo.doc === doc && semAcento(cpfInfo.nome) !== semAcento(f.nome);
+  const cpfNovo = cpfInfo?.tipo === "novo" && cpfInfo.doc === doc;
+  // prévia obrigatória antes de emitir (pedido do Dr. Gelson, 04/12): só se emite de dentro da prévia, com a caixinha marcada
+  const [conferindo, setConferindo] = useState(false);
+  const [conferi, setConferi] = useState(false);
   const repetida = recentes.find((r) => Math.round(Number(r.valor) * 100) === Math.round(valor * 100));
   const bloqueioLente = nfe && libera !== null && !libera.nfe;
   const bloqueioCnpj = ehEmpresa && libera !== null && !libera.cnpj;
 
-  async function emitir() {
+  async function emitir(soConferir = false) {
     setErro("");
     if (!f.nome.trim()) return setErro("Informe o nome de quem recebe a nota.");
     if (doc.length !== 11 && doc.length !== 14) return setErro("Informe o CPF (11 números) ou o CNPJ (14 números).");
@@ -232,6 +262,8 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       if (comp.limite && dataComp < comp.limite) return setErro(`Data antes de ${fmtData(comp.limite)}: peça à Soraline, ao Luciano, à Ana Carolina ou ao Dr. Gelson.`);
       if (motivoData.trim().length < 4) return setErro("Escreva o motivo de a data do atendimento não ser hoje (ex.: esqueceu de emitir ontem).");
     }
+    if (soConferir) { setConferi(false); setConferindo(true); return; }
+    if (!conferindo || !conferi) return setErro("Confira a nota e marque a caixinha antes de emitir.");
     setEnviando(true);
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
       tipo: nfe ? "nfe" : "nfse", confirmar_duplicada: confirmarRepetida,
@@ -272,8 +304,13 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   return (
     <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
       rodape={resultado || existente ? <button onClick={props.aoFechar}>Fechar</button> : <>
-        <button onClick={props.aoFechar}>Cancelar</button>
-        <button className="primario" disabled={enviando || bloqueioLente || bloqueioCnpj || (!!repetida && !confirmarRepetida)} onClick={emitir}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "Emitir nota"}</button>
+        {conferindo ? <>
+          <button disabled={enviando} onClick={() => { setConferindo(false); setConferi(false); }}>✏️ Corrigir</button>
+          <button className="primario" disabled={enviando || !conferi || bloqueioLente || bloqueioCnpj || (!!repetida && !confirmarRepetida)} onClick={() => void emitir()}>{enviando ? "Emitindo… (pode levar até 1 minuto)" : "✔ Está certo, emitir"}</button>
+        </> : <>
+          <button onClick={props.aoFechar}>Cancelar</button>
+          <button className="primario" disabled={bloqueioLente || bloqueioCnpj || (!!repetida && !confirmarRepetida)} onClick={() => void emitir(true)}>👁️ Conferir nota</button>
+        </>}
       </>}>
       {amb === "homologacao" && <Aviso tipo="alerta">🧪 MODO DE TESTE: esta nota NÃO vale de verdade (ambiente de homologação). Serve para conferir.</Aviso>}
       <Aviso>{erro}</Aviso>
@@ -306,7 +343,36 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           {resultado.nota && <ResumoNota n={resultado.nota} />}
         </div>
       )}
-      {!existente && !resultado && (
+      {!existente && !resultado && conferindo && (
+        <div>
+          <div className="painel" style={{ padding: 12, border: "2px solid #888" }}>
+            <h3 style={{ marginTop: 0 }}>👁️ Prévia — {nfe ? "nota da lente (NF-e)" : "nota fiscal de serviço"}</h3>
+            <p className="pequeno muted" style={{ marginTop: -6 }}>É assim que a nota vai sair. Confira com o documento antes de emitir.</p>
+            <table className="tabela"><tbody>
+              <tr style={nomeDiferente || cpfNovo ? { background: "#fff3cd" } : undefined}><th style={{ width: 170 }}>Quem recebe a nota</th>
+                <td style={{ fontSize: "1.2em" }}><b>{f.nome.trim()}</b>
+                  {nomeDiferente && <div className="pequeno" style={{ color: "#b26a00" }}>⚠️ No {cpfInfo?.tipo === "cadastro" ? "cadastro" : "última nota"}, este CPF é de <b>{cpfInfo?.nome}</b>.</div>}</td></tr>
+              <tr style={nomeDiferente || cpfNovo ? { background: "#fff3cd" } : undefined}><th>{ehEmpresa ? "CNPJ" : "CPF"}</th>
+                <td style={{ fontSize: "1.2em" }}><b>{fmtDocumento(doc)}</b>
+                  {cpfNovo && <div className="pequeno" style={{ color: "#b26a00" }}>🆕 CPF que nunca passou pela clínica: confira o nome com o documento.</div>}</td></tr>
+              <tr><th>{nfe ? "Lente" : "O que foi feito"}</th><td>{nfe ? `${lente.descricao.trim()}${lente.serie.trim() ? ` · nº de série ${lente.serie.trim()}` : ""}${lente.lote.trim() ? ` · lote ${lente.lote.trim()}` : ""}` : f.descricao.trim()}</td></tr>
+              <tr><th>Valor</th><td style={{ fontSize: "1.2em" }}><b>{fmtMoeda(valor)}</b></td></tr>
+              {ret && <tr><th>Impostos retidos pela empresa</th><td>IR {fmtMoeda(ret.irrf)} · PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} · a empresa paga à clínica <b>{fmtMoeda(Math.round((valor - ret.irrf - ret.csrf) * 100) / 100)}</b></td></tr>}
+              {ehEmpresa && !ret && <tr><th>Impostos retidos</th><td>Não (a empresa não retém)</td></tr>}
+              <tr><th>Data da nota</th><td>hoje{comp ? ` (${fmtData(comp.hoje)})` : ""}</td></tr>
+              {!nfe && <tr style={mudarData && comp && dataAt && dataAt !== comp.hoje ? { background: "#fff3cd" } : undefined}><th>Data do atendimento</th>
+                <td>{mudarData && comp && dataAt && dataAt !== comp.hoje ? <><b>{fmtData(dataAt)}</b> — {motivoData.trim()}</> : "hoje"}</td></tr>}
+              <tr><th>Enviar por e-mail para</th><td>{f.email.trim() || <span className="muted">ninguém (sem e-mail)</span>}</td></tr>
+              {soNumeros(end.cep).length === 8 && <tr><th>Endereço</th><td>{[end.logradouro, end.numero, end.complemento, end.bairro, end.cidade && `${end.cidade}${end.uf ? "/" + end.uf : ""}`].filter((x) => x && String(x).trim()).join(", ")}</td></tr>}
+            </tbody></table>
+          </div>
+          <label className="check" style={{ marginTop: 10 }}>
+            <input type="checkbox" checked={conferi} disabled={enviando} onChange={(e) => setConferi(e.target.checked)} />{" "}
+            <b>Conferi o nome e o {ehEmpresa ? "CNPJ com o cartão da empresa" : "CPF com o documento do paciente"}</b>
+          </label>
+        </div>
+      )}
+      {!existente && !resultado && !conferindo && (
         <fieldset disabled={enviando} style={{ border: 0, padding: 0, margin: 0 }}>
           {props.origem === "avulsa" && !pac && (
             <div className="campo">Paciente (opcional — preenche nome e CPF)
@@ -345,6 +411,14 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
                 </>
               )}
             </div>
+          )}
+          {cpfInfo && cpfInfo.doc === doc && (
+            <p className="pequeno" style={{ color: nomeDiferente || cpfNovo ? "#b26a00" : "var(--ok, #2e7d32)" }}>
+              {nomeDiferente ? <>⚠️ No {cpfInfo.tipo === "cadastro" ? "cadastro" : "última nota"}, este CPF é de <b>{cpfInfo.nome}</b> — o nome digitado é diferente.{" "}
+                <button type="button" className="mini" onClick={() => setF((x) => ({ ...x, nome: cpfInfo.nome ?? x.nome }))}>Usar este nome</button></>
+                : cpfNovo ? "🆕 CPF novo (não está no cadastro de pacientes nem em notas): confira o nome com o documento."
+                : `✔ CPF de ${cpfInfo.nome} (${cpfInfo.tipo === "cadastro" ? "cadastro de pacientes" : "nota anterior"}).`}
+            </p>
           )}
           {cnpjInfo && soNumeros(f.doc).length === 14 && <p className="pequeno" style={{ color: cnpjInfo.tipo === "ok" ? "var(--ok, #2e7d32)" : cnpjInfo.tipo === "alerta" ? "#b26a00" : "var(--perigo)" }}>{cnpjInfo.texto}</p>}
           {nfe && (
