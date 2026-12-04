@@ -78,6 +78,8 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
   casos de médico × convênio o robô aprende pelas conversas da equipe e confirma com o Dr. Gelson.
 - **Conferir convênio sem foto:** se a pessoa não puder mandar a foto da carteirinha (está na rua, sem a carteirinha), aceitar
   os **4 primeiros números da carteirinha + a abrangência/rede** escrita no cartão ou no aplicativo.
+- **Criança, qualquer problema de olho** (Dr. Gelson, 04/12/2026): é **sempre com o Dr. Renato** (oftalmopediatra), inclusive
+  glaucoma de nascença, reflexo branco na pupila e olho que entortou. Unimed/Hapvida → particular com ele (R$ 500).
 - **Bebê ou criança com catarata de nascença (congênita)** (decisão do Dr. Gelson, 04/12/2026): marcar **SEMPRE com o Dr. Renato**
   (oftalmopediatra, R$ 500, às quartas). O Dr. Renato **não atende Unimed** (nem Hapvida): nesses casos oferecer a consulta
   **particular** com ele, com acolhimento ("entendemos a preocupação; o Dr. Renato é o nosso especialista em olhos de criança").
@@ -149,7 +151,10 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
 - Consulta de **córnea ou glaucoma** com o Dr. Max: R$ 500. Na de córnea, o Pentacam está incluído; na de glaucoma, os mesmos
   exames da consulta do Dr. Pedro (paquimetria, gonioscopia e OCT de disco).
 - Consultas de especialista: parcelamento no cartão em até 3x sem juros.
-- Oftalmopediatria e estrabismo (Dr. Renato): R$ 500, às quartas (três primeiras do mês).
+- Oftalmopediatria e estrabismo (Dr. Renato): R$ 500, às quartas (três primeiras do mês). **Toda criança é com ele.**
+- **Olho seco** (consulta "Olho Seco Severo", R$ 400): Dra. Gisele — não oferecer no anúncio.
+- **Vias lacrimais** (lacrimejamento, canal entupido): Dra. Gisele, consulta R$ 400 (Dr. Gelson, 04/12/2026).
+- **Retinólogo** atende de segunda a sexta, menos quinta. **Injeções** do Dr. Gelson: só às quintas.
 - **Catarata** (conforme o site oficial, consumedolhos.com.br/cirurgia-de-catarata-nova-iguacu): pacote particular **a partir de
   R$ 5.500** (cada olho), ou **12x de R$ 458,33 sem juros** no cartão de crédito. **Incluso:** cirurgia com **lente importada**,
   **anestesista**, exames oftalmológicos pré-operatórios, **exames de sangue e raio-x**, **avaliação com cardiologista** (risco
