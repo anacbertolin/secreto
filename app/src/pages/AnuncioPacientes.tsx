@@ -16,7 +16,8 @@ type Linha = {
 };
 type Esquecida = { conversa_id: string; contato: string; data_marcada: string | null; medico: string | null; visto_em: string };
 type Retomar = { conversa_id: string; contato: string; catarata: boolean; ultima_do_paciente: string | null; ultima_da_clinica: string | null;
-  situacao: "sem_resposta_da_clinica" | "paciente_parou"; sugestao: string; passou_24h: boolean };
+  situacao: "sem_resposta_da_clinica" | "paciente_parou"; sugestao: string; passou_24h: boolean;
+  pagamento: "convenio" | "particular" | "nao_disse"; plano: string | null; aviso: string | null };
 
 const hojeIso = () => new Date().toLocaleDateString("sv-SE");
 const somaDias = (d: string, n: number) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv-SE"); };
@@ -32,6 +33,12 @@ export default function AnuncioPacientes() {
   // Retomar hoje (0364): conversas de cirurgia da Central dos últimos 3 dias que estão se perdendo
   const retomar = useCarregar(async () => ok(await supabase.rpc("anuncio_retomar")) as Retomar[], []);
   const [copiado, setCopiado] = useState("");
+
+  async function tirar(conversa: string) {
+    setErro("");
+    const { error } = await supabase.rpc("anuncio_retomar_tirar", { p_conversa: conversa });
+    if (error) setErro(msgErro(error)); else retomar.recarregar();
+  }
 
   async function marcar(l: Linha, situacao: string) {
     setErro("");
@@ -66,6 +73,8 @@ export default function AnuncioPacientes() {
                   <td style={{ whiteSpace: "nowrap" }}>
                     {r.situacao === "sem_resposta_da_clinica" ? <b style={{ color: "#b42318" }}>⏰ Esperando a clínica</b> : "💤 Parou de responder"}
                     <div className="muted pequeno">{r.catarata ? "catarata" : "cirurgia"}</div>
+                    <div className="pequeno">{r.pagamento === "convenio" ? `💳 Convênio${r.plano ? `: ${r.plano}` : ""}` : r.pagamento === "particular" ? "💵 Particular" : "❔ Não disse"}</div>
+                    {r.aviso && <div className="pequeno" style={{ color: "#b54708", fontWeight: 600 }}>{r.aviso}</div>}
                   </td>
                   <td><b>{r.contato}</b><div className="muted pequeno">
                     {r.ultima_do_paciente ? `paciente: ${fmtData(r.ultima_do_paciente)} ${fmtHora(r.ultima_do_paciente)}` : ""}
@@ -81,6 +90,7 @@ export default function AnuncioPacientes() {
                       </button>
                     )}{" "}
                     <Link className="mini" to={`/central?conversa=${r.conversa_id}`}>💬 Abrir</Link>
+                    {podeConferir && <>{" "}<button className="mini" title="Some da lista; volta se o paciente escrever de novo" onClick={() => tirar(r.conversa_id)}>✖ Tirar da lista</button></>}
                   </td>
                 </tr>
               ))}
