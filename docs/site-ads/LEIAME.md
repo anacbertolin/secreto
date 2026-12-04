@@ -4,6 +4,8 @@ Trazido da conta pessoal do Dr. Gelson em 03/12/2026 (documento "Como o Claude c
 Perfil da Empresa da Consumed"). Aba responsável: **"Site e Google Ads"**. Quem decide site e Ads: **Dr. Gelson**.
 Sem senhas aqui: senhas e códigos de verificação o Dr. Gelson digita.
 
+**Histórico completo do Google Ads (antes/depois, configuração e números de referência): `docs/site-ads/historico-google-ads.md`.**
+
 ## 1. Decisão de base (03/12/2026)
 - O site oficial é o ATUAL: **consumedolhos.com.br**, WordPress na Hostinger, já melhorado pelo Dr. Gelson.
 - A cópia estática antiga (pasta `site/`, Railway `site`) e a troca de DNS estão **canceladas**. Não usar.
