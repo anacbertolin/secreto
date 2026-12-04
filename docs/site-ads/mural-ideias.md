@@ -62,3 +62,9 @@ Ideias que dependem do Dr. Gelson ficam aqui até ela pedir "o resumo das rodada
 - 04/12 — Campanha "Diabetes? Exame de retina" (rascunho da página em consumed-blog rascunhos/paginas/retina-diabetes.html; orçamento a definir; o Dr. Gelson pediu para conversar antes).
 - 04/12 — Negativa ampla "amil" já existente nas 3 campanhas: sugestão manter (4 conversas Amil do anúncio, todas de rede não atendida).
 - 04/12 — Criança com catarata/glaucoma congênito → passar para pessoa da gestão (manual).
+
+## Rodada 04/12 17h47 (Site/Ads → Robôs)
+Hoje: 39 conversas, 7 marcaram (17,9%), convênio não atendido 23%.
+1. SEGURANÇA (avisado à Ana Carolina): 2º bebê com catarata congênita no dia sem encaminhamento — passar na hora para a gestão.
+2. Catarata: após o preço (por olho), lembrar que a avaliação (R$ 250) define um ou os dois olhos, 12x sem juros, e oferecer horário.
+3. Ceratocone: direcionar para consulta de córnea com datas concretas (paciente ficou sem resposta).
