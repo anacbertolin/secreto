@@ -28,6 +28,12 @@ Resumo trazido da conta pessoal do Dr. Gelson, atualizado em 04/12/2026. Serve d
 - **03/12 (noite, esta conta):** Duque de Caxias e Nilópolis também EXCLUÍDAS da principal (já não eram incluídas; desde 24/11 a
   principal não gastou lá). Sufixo de URL salvo na conta; conversão "Consulta marcada (sistema)" (secundária) com envio diário;
   script "Custos para o sistema da clínica" (diário 7h–8h). Ver `docs/sistema/HISTORICO.md` (03–04/12).
+- **04/12 (aprovado pelo Dr. Gelson):** página de consulta (1565) com preço do particular (R$ 250 PIX / R$ 280 cartão), aviso
+  das redes não atendidas (Amil, Bradesco, Hapvida/Intermédica — ex.: Smart 200/500), "Consultas para hoje ou amanhã" e botão
+  do WhatsApp "Quero marcar uma consulta para hoje ou amanhã." (alteracoes.json, ids 2026-12-04-consulta-*). Rascunho da página
+  "Diabetes? Exame de retina" em consumed-blog `rascunhos/paginas/retina-diabetes.html`. Pendentes pelo Chrome: relatório de
+  termos com nomes de planos → negativar SÓ redes/planos não atendidos (nunca "amil", "bradesco", "hapvida" sozinhos, pois
+  atendemos parte deles); títulos "Consulta Hoje ou Amanhã"; campanha de retina/diabetes criada PAUSADA (orçamento a definir).
 
 ## 3. Configuração (04/12/2026)
 Conta gelsimdt@gmail.com (ocid 6985451030; conta 623-035-6215). Orçamento total R$ 1.400/dia.
@@ -66,6 +72,8 @@ Conta gelsimdt@gmail.com (ocid 6985451030; conta 623-035-6215). Orçamento total
 - Não dizer que fazemos laser SLT (fazemos MLT).
 
 ## 7. Em aberto
+- Convênio não atendido (03–04/12, Central): Hapvida Smart 200/300/500, Amil (rede), Bradesco Top / Top Nacional Flex,
+  Leve Premium Sênior, SulAmérica, Assim, Unimed para criança. Medir em 18/12 (experimentos).
 - Número novo no site inteiro: confirmar se fica assim ou só nas páginas do Ads.
 - Marcar cada WhatsApp com a campanha de origem — FEITO nesta conta em 03/12 (código "cód." + migração 0343).
 - Robô antigo `ads/robo-google-ads.js`: não se sabe se está instalado (o instalado em 03/12 é `ads/custos-para-sistema.js`).
