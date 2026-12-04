@@ -13,7 +13,7 @@ import {
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
 } from "../lib/email";
 
-type Filtro = "entrada" | "enviados" | "rascunhos" | "sem_resposta" | "arquivadas" | "spam";
+type Filtro = "entrada" | "enviados" | "rascunhos" | "sem_resposta" | "arquivadas" | "spam" | "lixeira";
 interface Pessoa { id: string; nome: string }
 interface Situacao { credenciais: boolean; conectado: boolean; conta: string | null; ultima_sinc: string | null; ultimo_erro: string | null }
 
@@ -73,7 +73,10 @@ export default function Email() {
     if (!caixaId || filtro === "spam" || filtro === "rascunhos") return;
     // Entrada: só conversas que receberam e-mail. Enviados: tudo que a clínica mandou (ordenado pelo último envio).
     let q = supabase.from("email_conversas").select("*").eq("caixa_id", caixaId).limit(300);
-    if (filtro === "enviados") q = q.not("ultima_enviada_em", "is", null).order("ultima_enviada_em", { ascending: false });
+    // Lixeira (04/12): excluídos ficam 30 dias e podem ser restaurados; nas outras listas não aparecem
+    q = filtro === "lixeira" ? q.not("excluida_em", "is", null) : q.is("excluida_em", null);
+    if (filtro === "lixeira") q = q.order("excluida_em", { ascending: false });
+    else if (filtro === "enviados") q = q.not("ultima_enviada_em", "is", null).order("ultima_enviada_em", { ascending: false });
     else {
       q = q.eq("arquivada", filtro === "arquivadas").order("ultima_mensagem_em", { ascending: false, nullsFirst: false });
       if (filtro !== "arquivadas") q = q.not("ultima_recebida_em", "is", null);
@@ -156,9 +159,9 @@ export default function Email() {
         {!aberta && <div className="painel" style={{ padding: 8, minWidth: 0 }}>
           {caixa && <div className="muted pequeno" style={{ marginBottom: 6 }}>{caixa.endereco}{caixa.descricao ? ` · ${caixa.descricao}` : ""}</div>}
           <div className="linha" style={{ gap: 4, flexWrap: "wrap", marginBottom: 6 }}>
-            {(["entrada", "enviados", "rascunhos", "sem_resposta", "arquivadas", "spam"] as Filtro[]).map((f) => (
+            {(["entrada", "enviados", "rascunhos", "sem_resposta", "arquivadas", "spam", "lixeira"] as Filtro[]).map((f) => (
               <button key={f} className={"mini " + (filtro === f ? "primario" : "")} onClick={() => setFiltro(f)}>
-                {f === "entrada" ? "Entrada" : f === "enviados" ? "📤 Enviados" : f === "rascunhos" ? "📝 Rascunhos" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : "🚫 Spam"}
+                {f === "entrada" ? "Entrada" : f === "enviados" ? "📤 Enviados" : f === "rascunhos" ? "📝 Rascunhos" : f === "sem_resposta" ? `Sem resposta${contagem[caixaId ?? ""]?.sem_resposta ? ` (${contagem[caixaId ?? ""].sem_resposta} há +2 dias)` : ""}` : f === "arquivadas" ? "Arquivados" : f === "spam" ? "🚫 Spam" : "🗑️ Lixeira"}
               </button>
             ))}
           </div>
@@ -172,6 +175,7 @@ export default function Email() {
             }} />}
           {filtro === "rascunhos" ? <ListaRascunhos caixaId={caixaId} aoAbrir={setEscrever} versao={versaoRasc} /> :
            filtro === "spam" ? <ListaSpam aoMudar={() => { lerCaixas(); }} /> : <>
+          {filtro === "lixeira" && <p className="muted pequeno" style={{ margin: "0 0 6px" }}>E-mails excluídos ficam aqui por 30 dias e depois são apagados de vez. Para recuperar, abra e clique em "Restaurar".</p>}
           <input placeholder="Procurar por assunto ou pessoa…" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ width: "100%", marginBottom: 6 }} />
           {!conversas ? <Carregando /> : conversas.length === 0 ? <p className="muted">Nenhum e-mail aqui.</p> : (
             <div style={{ maxHeight: "70vh", overflowY: "auto" }}>
@@ -189,6 +193,15 @@ export default function Email() {
                   </div>
                   <div className="muted pequeno" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.previa}</div>
                   <div className="linha" style={{ gap: 4, marginTop: 2, alignItems: "center" }}>
+                    {filtro !== "lixeira" && (
+                      <button className="mini" style={{ order: 100 }} title="Excluir (vai para a Lixeira por 30 dias)"
+                        onClick={async (e) => {
+                          e.stopPropagation();
+                          const { error } = await supabase.rpc("email_excluir", { p_conversa: c.id, p_excluir: true });
+                          if (error) { setErro(msgErro(error)); return; }
+                          lerConversas(); lerCaixas();
+                        }}>🗑️</button>
+                    )}
                     {destinosLista.length > 0 && (
                       <button className="mini" style={{ marginLeft: "auto", order: 99 }} title="Não é com você? Passe para o setor certo"
                         onClick={(e) => { e.stopPropagation(); setErroPassar(""); setPassarDe(c); }}>📤 Passar</button>
@@ -324,6 +337,14 @@ function Conversa(props: {
           <button className="mini" onClick={() => acao("email_arquivar", { p_conversa: c.id, p_arquivar: !c.arquivada })}>
             {c.arquivada ? "Voltar para a entrada" : "🗄️ Arquivar"}
           </button>
+          {c.excluida_em
+            ? <button className="mini primario" onClick={async () => { await acao("email_excluir", { p_conversa: c.id, p_excluir: false }); props.aoFechar?.(); }}>♻️ Restaurar</button>
+            : <button className="mini" title="Vai para a Lixeira por 30 dias; dá para recuperar" onClick={async () => {
+                setErro("");
+                const { error } = await supabase.rpc("email_excluir", { p_conversa: c.id, p_excluir: true });
+                if (error) return setErro(msgErro(error));
+                props.aoMudar(); props.aoFechar?.();
+              }}>🗑️ Excluir</button>}
           {props.conectado && <button className="mini" onClick={async () => {
             if (!confirm("Mandar este e-mail para o spam? Ele sai da caixa e o Google aprende a barrar e-mails parecidos.")) return;
             setErro("");

@@ -10,7 +10,7 @@ export interface ConversaEmail {
   id: string; caixa_id: string; assunto: string | null; contato: string | null; previa: string | null;
   ultima_mensagem_em: string | null; ultima_recebida_em: string | null; ultima_enviada_em: string | null;
   nao_lida: boolean; arquivada: boolean; responsavel_id: string | null; qtd_mensagens: number; tem_anexo: boolean;
-  alerta: "alto" | "atencao" | null;
+  alerta: "alto" | "atencao" | null; excluida_em?: string | null;
   origem?: "hotmail" | "gmail" | "principal" | null; triagem?: "pendente" | "regra" | "claude" | "manual" | null; triagem_motivo?: string | null;
 }
 export interface AnexoEmail { nome: string; tipo: string; tamanho: number }
