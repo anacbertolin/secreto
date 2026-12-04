@@ -8,14 +8,17 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
-    id: "novidade_anuncio_marquei", // 04/12/2026, pedido do Dr. Gelson, aprovado pela Carol (contar pacientes do Google Ads)
+    id: "novidade_anuncio_marquei_v2", // 04/12/2026, pedido do Dr. Gelson, aprovado pela Carol: versão bem simples, passo a passo
     para: (eu) => eu?.funcao === "recepcao" && eu?.atende_central !== false && !eu?.orientacao_cirurgica,
     texto: (nome) => <>
-      <b>🆕 Pacientes do anúncio (WhatsApp da Central), {nome}.</b> Continue marcando na <b>Micrologos</b> como sempre e, depois,
-      na conversa do WhatsApp aqui no sistema aperte <b>“📅 Marquei (anúncio)”</b>: a janelinha já vem com o nome — é só escolher
-      <b> médico, dia e hora</b> e Salvar (uns 15 segundos). Se aparecer um <b>aviso amarelo</b> da IA dizendo que viu uma consulta
-      combinada, clique em <b>“✔ Lançar agora”</b> (ou “✖ Não marcou”). No dia seguinte, no menu <b>📣 Pacientes do anúncio</b>, confira na
-      Micrologos quem veio e clique <b>“✅ Veio” / “❌ Faltou”</b> (uns 2 minutos). A recepção do 1º andar não muda nada.
+      <b>🆕 {nome}, novidade a partir de hoje: pacientes do WhatsApp da Central</b><br />
+      <b>1.</b> Marque o paciente na <b>Micrologos</b>, como sempre.<br />
+      <b>2.</b> Volte na conversa dele aqui no sistema e aperte <b>“📅 Marquei (anúncio)”</b>.<br />
+      <b>3.</b> Escolha o <b>médico</b>, o <b>dia</b> e a <b>hora</b>. Clique em <b>Salvar</b>. Pronto!<br />
+      <b>4.</b> Se aparecer um <b>aviso amarelo</b> na conversa, clique em <b>“✔ Lançar agora”</b> (ou “✖ Não marcou”, se não marcou).<br />
+      <b>5.</b> No dia seguinte, abra o menu <b>📣 Pacientes do anúncio</b>. Veja na Micrologos se cada paciente veio e clique
+      <b> “✅ Veio”</b> ou <b>“❌ Faltou”</b>.<br />
+      <span className="muted">Dúvida? Fale com a Carol ou com o Dr. Gelson.</span>
     </>,
   },
   {
