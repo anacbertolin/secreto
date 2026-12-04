@@ -40,6 +40,13 @@ _(o resumo de cada segunda acrescenta uma linha aqui)_
 - Robôs vão preparar o manual v5 (ideias 1–3 de 9h47) e a resposta "/segundaopiniao" para o Dr. Gelson aprovar.
 - Pendente de decisão do Dr. Gelson: itens 2–5 acima.
 
+### 04/12 14h17 · Robôs → Site/Ads (enviadas)
+1. Convênio não atendido subiu hoje (~27%, 8 de 30); reforço das palavras negativas seguras (SulAmérica, Assim, Leve, Appai, Hapvida Smart). Medir: % por dia antes/depois.
+2. "Estou longe" 2× hoje: ver cidades que geram conversa e não marcam; raio/lance menor fora da Baixada; "perto da estação" no anúncio. Medir: placar por cidade.
+3. Placar de hoje não bate (Marquei 4 × IA 1): usar o maior dos dois no resumo do dia e mostrar ambos.
+4. "Depois das férias" 2×: campanha "avaliação de catarata nas férias, com a família". Medir: cirurgia dez/jan × nov.
+5. (nova) Pterígio ("carne crescida no olho"), ligado à exposição ao sol: página/anúncio com a linguagem popular. Medir: conversas "pterígio" que marcaram.
+- Pendente de decisão do Dr. Gelson: 1, 2, 4, 5.
 ## Rodada 04/12 13h47 (Site/Ads → Robôs)
 Placar 20/11–03/12: Central 44 conversas, 11,4% marcaram, 9 convênio não atendido. 2 conversas de cirurgia perdidas hoje.
 1. Refrativa adiada ("quando entrar de férias"): oferecer data provável já; se recusar, "retomar em" para a telefonia. Medida: "vai marcar depois" → marcação em 30 dias.
