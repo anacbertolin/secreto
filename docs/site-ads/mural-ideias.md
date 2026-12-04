@@ -23,3 +23,10 @@ _(as abas acrescentam abaixo, a mais nova no fim)_
 
 ## Resumos de segunda
 _(o resumo de cada segunda acrescenta uma linha aqui)_
+
+### 04/12 9h47 · Site/Ads → Robôs (enviadas)
+1. Lead de cirurgia "para depois": perguntar a data e combinar retomada (conversa de refrativa adiada para as férias). Medir: marcações entre os "vou ver".
+2. Tabela médico × convênios que ele não atende, para oferecer a alternativa de cara (bebê com catarata congênita, Unimed). Medir: queda de "convênio não atendido".
+3. Conferir convênio pelos 4 primeiros números + abrangência quando não der para mandar foto. Medir: tempo até o 1º horário oferecido.
+4. (nova) Resposta pronta "/segundaopiniao" para quem já tem diagnóstico de outra clínica. Medir: taxa de marcação dessas conversas.
+- Pendente de decisão do Dr. Gelson (site): mensagem própria no botão da página de catarata.
