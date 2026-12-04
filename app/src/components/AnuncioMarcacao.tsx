@@ -79,6 +79,8 @@ function FormMarcacao(props: { conversa: Conversa; sugestao: Partial<Sugestao>; 
     .eq("funcao", "medico").eq("ativo", true).order("nome")) as Medico[], []);
   const [nome, setNome] = useState(((c.pacientes ? (c.pacientes.nome_social || c.pacientes.nome) : c.nome_salvo || c.nome_contato) ?? "").trim());
   const [convenio, setConvenio] = useState("");
+  const convenios = useCarregar(async () => ok(await supabase.from("convenios").select("id, nome")
+    .eq("ativo", true).order("nome")) as { id: string; nome: string }[], []);
   const [medico, setMedico] = useState(s.profissional_id ?? "");
   const [dia, setDia] = useState(s.data_marcada ?? "");
   const [hora, setHora] = useState("");
@@ -89,9 +91,11 @@ function FormMarcacao(props: { conversa: Conversa; sugestao: Partial<Sugestao>; 
   async function salvar() {
     if (nome.trim().length < 2) return setErro("Escreva o nome do paciente.");
     if (!dia || !hora) return setErro("Escolha o dia e a hora.");
+    if (!convenio) return setErro("Escolha o convênio (ou Particular).");
     setSalvando(true); setErro("");
     const { error } = await supabase.from("anuncio_marcacoes").insert({
-      conversa_id: c.id, paciente_nome: nome.trim(), telefone: c.telefone, convenio: convenio.trim() || null,
+      conversa_id: c.id, paciente_nome: nome.trim(), telefone: c.telefone, convenio: convenio === "particular" ? "Particular" : (convenios.dados ?? []).find((x) => x.id === convenio)?.nome ?? null,
+      convenio_id: convenio === "particular" ? null : convenio,
       profissional_id: medico || null, inicio: new Date(`${dia}T${hora}:00-03:00`).toISOString(), tipo,
     });
     setSalvando(false);
@@ -124,7 +128,13 @@ function FormMarcacao(props: { conversa: Conversa; sugestao: Partial<Sugestao>; 
         <Campo rotulo="Dia"><input type="date" value={dia} onChange={(e) => setDia(e.target.value)} /></Campo>
         <Campo rotulo="Hora"><input type="time" value={hora} step={300} onChange={(e) => setHora(e.target.value)} autoFocus={!!nome} /></Campo>
       </div>
-      <Campo rotulo="Convênio (ou Particular)"><input value={convenio} onChange={(e) => setConvenio(e.target.value)} placeholder="ex.: Unimed, Particular" /></Campo>
+      <Campo rotulo="Convênio (ou Particular)">
+        <select value={convenio} onChange={(e) => setConvenio(e.target.value)}>
+          <option value="">— escolha —</option>
+          <option value="particular">Particular</option>
+          {(convenios.dados ?? []).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+        </select>
+      </Campo>
       <Aviso>{erro}</Aviso>
     </Modal>
   );
