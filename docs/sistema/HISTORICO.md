@@ -2891,3 +2891,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (04/12, madrugada) Script do Ads instalado pela Carol pelo Chrome (scriptId 12833322, diário 7h–8h); 1ª execução gravou 370
   linhas (36 totais + 334 por lugar). Boa parte do gasto vem por BAIRRO (códigos 919xxxx). Migração **0358**: o script v2 manda
   `loc_nome` e o sistema cadastra o lugar em `ads_locais` (sem trocar nomes já cadastrados). Falta atualizar o código no Ads.
+- (03/12 ~22h) Pedido do Dr. Gelson: Duque de Caxias e Nilópolis **excluídas** da campanha principal (22611455884; já não eram
+  incluídas, mas a opção "estão ou frequentam" fazia a principal gastar ~R$ 4.900/30 dias, 15%, com quem estava lá). Agora só a
+  campanha "Caxias e Nilópolis" (R$ 150/dia) atende essas cidades — observar se ela fica limitada pelo orçamento.
+- Script do Ads v3 + migração **0360**: cidade = local físico do usuário (antes somava a cidade pesquisada); a cada envio as
+  linhas por cidade são trocadas inteiras. Falta colar a v3 no Ads.
