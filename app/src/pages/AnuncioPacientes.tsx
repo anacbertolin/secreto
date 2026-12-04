@@ -15,6 +15,8 @@ type Linha = {
   origem: string | null; campanha: string | null; cidade: string | null;
 };
 type Esquecida = { conversa_id: string; contato: string; data_marcada: string | null; medico: string | null; visto_em: string };
+type Retomar = { conversa_id: string; contato: string; catarata: boolean; ultima_do_paciente: string | null; ultima_da_clinica: string | null;
+  situacao: "sem_resposta_da_clinica" | "paciente_parou"; sugestao: string };
 
 const hojeIso = () => new Date().toLocaleDateString("sv-SE");
 const somaDias = (d: string, n: number) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv-SE"); };
@@ -27,6 +29,9 @@ export default function AnuncioPacientes() {
   const [erro, setErro] = useState("");
   const lista = useCarregar(async () => ok(await supabase.rpc("anuncio_lista", { p_dia: dia })) as Linha[], [dia]);
   const esquecidas = useCarregar(async () => podeConferir ? ok(await supabase.rpc("anuncio_esquecidas")) as Esquecida[] : [], [podeConferir]);
+  // Retomar hoje (0364): conversas de cirurgia da Central dos últimos 3 dias que estão se perdendo
+  const retomar = useCarregar(async () => ok(await supabase.rpc("anuncio_retomar")) as Retomar[], []);
+  const [copiado, setCopiado] = useState("");
 
   async function marcar(l: Linha, situacao: string) {
     setErro("");
@@ -46,6 +51,40 @@ export default function AnuncioPacientes() {
           <p className="sub">Pacientes do WhatsApp da Central (Google Ads) lançados com “📅 Marquei”. Confira na Micrologos e marque se vieram.</p>
         </div>
       </div>
+
+      {(retomar.dados ?? []).length > 0 && (
+        <div className="painel" style={{ borderColor: "#f04438", marginBottom: 12 }}>
+          <h2 style={{ marginTop: 0 }}>🔁 Retomar hoje — pacientes de cirurgia se perdendo ({(retomar.dados ?? []).length})</h2>
+          <p className="muted pequeno" style={{ marginTop: 0 }}>
+            Conversas de <b>cirurgia</b> (catarata primeiro) dos últimos 3 dias que ainda não marcaram. Cada uma vale muito: abra e retome hoje.
+            Se passou de 24 h da última mensagem do paciente, use “Chamar o paciente de novo” na conversa.
+          </p>
+          <table>
+            <tbody>
+              {(retomar.dados ?? []).map((r) => (
+                <tr key={r.conversa_id}>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {r.situacao === "sem_resposta_da_clinica" ? <b style={{ color: "#b42318" }}>⏰ Esperando a clínica</b> : "💤 Parou de responder"}
+                    <div className="muted pequeno">{r.catarata ? "catarata" : "cirurgia"}</div>
+                  </td>
+                  <td><b>{r.contato}</b><div className="muted pequeno">
+                    {r.ultima_do_paciente ? `paciente: ${fmtData(r.ultima_do_paciente)} ${fmtHora(r.ultima_do_paciente)}` : ""}
+                    {r.ultima_da_clinica ? ` · clínica: ${fmtData(r.ultima_da_clinica)} ${fmtHora(r.ultima_da_clinica)}` : ""}</div></td>
+                  <td className="pequeno">{r.sugestao}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    {r.situacao === "paciente_parou" && (
+                      <button className="mini" onClick={() => { void navigator.clipboard?.writeText(r.sugestao); setCopiado(r.conversa_id); }}>
+                        {copiado === r.conversa_id ? "✔ Copiado" : "📋 Copiar sugestão"}
+                      </button>
+                    )}{" "}
+                    <Link className="mini" to={`/central?conversa=${r.conversa_id}`}>💬 Abrir</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="painel linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <button className="mini" onClick={() => setDia(somaDias(dia, -1))}>◀</button>

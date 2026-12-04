@@ -2923,3 +2923,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Resposta rápida **"/catarata"** trocada (aprovada): acolhe, inclui o que o pacote cobre, fala das lentes especiais, pede a
   carteirinha e oferece 2 horários (as atendentes completam). "/refrativa" NÃO mudou (decisão adiada; registro: a clínica tem
   avaliação, exames — inclusive Pentacam — e cirurgiões; o laser é feito em centro parceiro; falta o preço da avaliação).
+
+## 04/12/2026 — Placar de cirurgia, testes e "Retomar hoje" (aba "Site e Google Ads")
+- Pedido do Dr. Gelson: as abas Site/Ads e Robôs trocam ideias 2x/semana (seg/qui e ter/sex 10h17) e são julgadas por um placar
+  comum. Migração **0364**: `interno.conversas_cirurgia`, `public.placar_calcular` (tela só gestão; direto no banco liberado para as
+  tarefas), `public.placar_semanal`, `public.experimentos` (1º teste: /catarata nova + manual v4, avaliar 18/12),
+  `public.anuncio_retomar()` (quadro "🔁 Retomar hoje" em /anuncio). Resumo de segunda 7h47 (tarefa nesta aba). Aviso de novidade
+  para a telefonia. Mural: `docs/site-ads/mural-ideias.md`.
