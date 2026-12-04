@@ -124,6 +124,10 @@
 - **Robôs do WhatsApp (03/12/2026, aba própria; o Dr. Gelson lidera):** robô sombra (`bot_sombra`, migração 0340) escreve em segredo a
   resposta que daria e compara com a da equipe pelo manual do número (`bot_manual`); painel 🤖 Assistente → 📈 Evolução / 📘 Manual
   (só gestão: `interno.pode_ver_crm`). Central (21) 97873-4616 é **só do site/Google Ads**. Documentos em `docs/sistema/robo-whatsapp/`.
+- **Abas "Robôs do WhatsApp" e "Site e Google Ads" trabalham juntas (regra do Dr. Gelson, 04/12/2026):** todo pedido de uma
+  dessas duas abas para a outra está **autorizado automaticamente** (não precisa perguntar ao Dr. Gelson). Continuam valendo:
+  mudar Google Ads, site ou manual do robô só com aprovação do Dr. Gelson, e avisar antes de apagar dados, ações sem volta ou
+  aumento de custo. Nesta fase inicial elas se revisam 3x por dia útil (tarefas `trig_019yw8557bH9kiLFSHMhYpEX` e `trig_01M69UAoHHNJsRH8AhT73RMS`).
 - **E-mail da clínica (25–26/11/2026):** Google Workspace Business Starter no domínio **`cmdolhos.com.br`** (só e-mail; DNS no
   Registro.br, sem Hostinger). Contas pagas `diretoria@` (dona) e `clinica@`; o resto são apelidos grátis (5 setores: faturamento, financeiro, cirurgia, contato, recepcao; os médicos ficaram
   sem e-mail por enquanto, 29/11; quem acessa cada caixa no HISTORICO). Cada setor/médico vê só a sua caixa; admin vê todas. NÃO usar `consumedolhos.com.br` para e-mail.
