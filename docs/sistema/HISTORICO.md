@@ -2989,3 +2989,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Anexo PDF ou foto (👁️ no botão) abre numa janela grande por cima do e-mail, com Imprimir, Baixar, abrir em outra aba
   (↗️, útil no celular) e Fechar (ou Esc). Word, Excel e outros continuam baixando (📎). Só tela (`PreviaAnexo` em
   `app/src/pages/Email.tsx`, `lerAnexo`/`tipoPrevia` em `app/src/lib/email.ts`); sem migração.
+
+### 04/12 — Caixa: rodapé mostra crédito à vista e parcelado separados (só tela; pedido da recepção, aprovado pela dona)
+- "💳 Crédito R$ total (à vista R$ X · parcelado R$ Y)", para bater com a maquininha sem calculadora.

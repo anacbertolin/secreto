@@ -921,7 +921,9 @@ export function CaixaDetalhe() {
             <span>💵 Dinheiro <b>{fmtMoeda(porForma.dinheiro)}</b></span>
             <span>📲 PIX <b>{fmtMoeda(porForma.pix)}</b></span>
             <span>💳 Débito <b>{fmtMoeda(porForma.debito)}</b></span>
-            <span>💳 Crédito <b>{fmtMoeda(n2(porForma.credito_vista + porForma.credito_parcelado))}</b></span>
+            <span>💳 Crédito <b>{fmtMoeda(n2(porForma.credito_vista + porForma.credito_parcelado))}</b>
+              {/* separado como na maquininha (pedido da recepção, 04/12) */}
+              <span style={{ opacity: 0.85 }}> (à vista <b>{fmtMoeda(porForma.credito_vista)}</b> · parcelado <b>{fmtMoeda(porForma.credito_parcelado)}</b>)</span></span>
             <span>🧾 Total do dia <b>{fmtMoeda(totalRecebido)}</b></span>
             <span style={{ background: "rgba(255,255,255,.15)", padding: "2px 8px", borderRadius: 6 }}>🗄️ Na gaveta (com o troco) <b>{fmtMoeda(esperadoDinheiro)}</b></span>
           </div>
