@@ -119,6 +119,9 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const [cnpjInfo, setCnpjInfo] = useState<{ tipo: "ok" | "alerta" | "erro"; texto: string } | null>(null);
   // como o convênio calcula os impostos retidos (0387): GEAP arredonda, CEDAE corta; null = convênio novo
   const [regra, setRegra] = useState<"cortar" | "arredondar" | null>(null);
+  // % do IR retido (1,5% normal; 4,8% Caixa) e ISS retido pelo tomador (Caixa) — 0388
+  const [irPct, setIrPct] = useState(1.5);
+  const [issRet, setIssRet] = useState(false);
   // ✏️ ajuste de cada imposto ao demonstrativo do convênio (até 1 centavo; só Soraline/Luciano/administração)
   const [ajRet, setAjRet] = useState<Record<ImpRet, string>>({ irrf: "", pis: "", cofins: "", csll: "" });
   const [editRet, setEditRet] = useState(false);
@@ -126,21 +129,22 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   useEffect(() => { setAjRet({ irrf: "", pis: "", cofins: "", csll: "" }); setEditRet(false); }, [f.valor, f.doc, f.retem]);
   async function buscarCNPJ(texto: string) {
     const c = soNumeros(texto);
-    if (c.length !== 14) { setCnpjInfo(null); setRegra(null); return; }
+    if (c.length !== 14) { setCnpjInfo(null); setRegra(null); setIrPct(1.5); setIssRet(false); return; }
     // empresa/convênio para quem já emitimos nota (0301): já vem com nome, endereço e "retém impostos" como da última vez
-    const { data: conhecido } = await supabase.from("notas_tomadores").select("nome, retem_federais, email, telefone, endereco, arredondamento").eq("documento", c).maybeSingle();
+    const { data: conhecido } = await supabase.from("notas_tomadores").select("nome, retem_federais, email, telefone, endereco, arredondamento, ir_pct, retem_iss").eq("documento", c).maybeSingle();
     if (conhecido) {
       const e = (conhecido.endereco ?? {}) as Record<string, string>;
       setF((x) => ({ ...x, nome: conhecido.nome, email: x.email || conhecido.email || "", retem: conhecido.retem_federais }));
       if (e.cep) setEnd((x) => ({ ...x, tel: x.tel || conhecido.telefone || "", cep: e.cep ?? "", logradouro: e.logradouro ?? "", numero: e.numero ?? "",
         complemento: e.complemento ?? "", bairro: e.bairro ?? "", cidade: e.cidade ?? "", uf: e.uf ?? "", ibge: e.ibge ?? "" }));
       const arred = conhecido.arredondamento === "arredondar" ? "arredondar" : "cortar";
-      setRegra(arred);
+      const ir = Number(conhecido.ir_pct ?? 1.5), iss = !!conhecido.retem_iss;
+      setRegra(arred); setIrPct(ir); setIssRet(iss);
       setCnpjInfo({ tipo: "ok", texto: `✔ ${conhecido.nome} — já emitimos nota para esta empresa. ${conhecido.retem_federais
-        ? `Ela RETÉM impostos (já marcado). Calcula os impostos ${arred === "arredondar" ? "ARREDONDANDO" : "CORTANDO"} os centavos.` : "Ela não retém impostos."}` });
+        ? `Ela RETÉM impostos (já marcado): IR ${String(ir).replace(".", ",")}%${iss ? " · ISS retido por ela" : ""}. Calcula ${arred === "arredondar" ? "ARREDONDANDO" : "CORTANDO"} os centavos.` : "Ela não retém impostos."}` });
       return;
     }
-    setRegra(null);
+    setRegra(null); setIrPct(1.5); setIssRet(false);
     setCnpjInfo({ tipo: "ok", texto: "Buscando a empresa na Receita…" });
     try {
       const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
@@ -320,11 +324,12 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   const calcImp = (v: number, pct: number) => (regra === "arredondar" ? arredonda(v, pct) : corta(v, pct));
   const ret = (() => {
     if (!(ehEmpresa && f.retem && valor > 0)) return null;
-    const conta = { irrf: calcImp(valor, 1.5), pis: calcImp(valor, 0.65), cofins: calcImp(valor, 3), csll: calcImp(valor, 1) };
+    const conta = { irrf: calcImp(valor, irPct), pis: calcImp(valor, 0.65), cofins: calcImp(valor, 3), csll: calcImp(valor, 1) };
     const usado = { ...conta };
     for (const k of IMPOSTOS_RET) if (ajRet[k].trim()) usado[k] = Number(soNumeros(ajRet[k])) / 100;
     const csrf = Math.round((usado.pis + usado.cofins + usado.csll) * 100) / 100;
-    return { conta, ...usado, csrf, liquido: Math.round((valor - usado.irrf - csrf) * 100) / 100,
+    const iss = issRet ? corta(valor, 3) : 0; // ISS retido pelo tomador (Caixa): a clínica recebe sem ele
+    return { conta, ...usado, csrf, iss, liquido: Math.round((valor - usado.irrf - csrf - iss) * 100) / 100,
       ajustado: IMPOSTOS_RET.some((k) => usado[k] !== conta[k]),
       longe: IMPOSTOS_RET.filter((k) => Math.abs(usado[k] - conta[k]) > 0.011) };
   })();
@@ -386,7 +391,7 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
               <tr><th>{nfe ? "Lente" : "O que foi feito"}</th><td>{nfe ? `${lente.descricao.trim()}${lente.serie.trim() ? ` · nº de série ${lente.serie.trim()}` : ""}${lente.lote.trim() ? ` · lote ${lente.lote.trim()}` : ""}` : f.descricao.trim()}</td></tr>
               <tr><th>Valor</th><td style={{ fontSize: "1.2em" }}><b>{fmtMoeda(valor)}</b></td></tr>
               {ret && <tr style={ret.ajustado ? { background: "#fff3cd" } : undefined}><th>Impostos retidos pelo convênio</th>
-                <td>IR {fmtMoeda(ret.irrf)} · PIS {fmtMoeda(ret.pis)} · COFINS {fmtMoeda(ret.cofins)} · CSLL {fmtMoeda(ret.csll)}
+                <td>IR ({String(irPct).replace(".", ",")}%) {fmtMoeda(ret.irrf)} · PIS {fmtMoeda(ret.pis)} · COFINS {fmtMoeda(ret.cofins)} · CSLL {fmtMoeda(ret.csll)}{ret.iss > 0 && <> · <b>ISS retido {fmtMoeda(ret.iss)}</b></>}
                   <div className="pequeno muted">{ret.ajustado ? "✏️ ajustados ao demonstrativo do convênio" : regra ? `calculados ${regra === "arredondar" ? "arredondando" : "cortando"} os centavos, como este convênio faz` : "⚠️ convênio novo: confira com o demonstrativo"}</div></td></tr>}
               {ret && <tr style={{ background: "#e8f5e9" }}><th>Líquido da nota</th><td style={{ fontSize: "1.2em" }}><b>{fmtMoeda(ret.liquido)}</b> <span className="pequeno muted">compare com o “Líquido NF” do demonstrativo</span></td></tr>}
               {ehEmpresa && !ret && <tr><th>Impostos retidos</th><td>Não (a empresa não retém)</td></tr>}
@@ -482,11 +487,11 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           </details>
           {!nfe && ehEmpresa && !bloqueioCnpj && (
             <label className="check"><input type="checkbox" checked={f.retem} onChange={(e) => setF({ ...f, retem: e.target.checked })} />
-              Empresa/convênio que <b>retém impostos</b> (IR 1,5% + PIS/COFINS/CSLL 4,65%)</label>
+              Empresa/convênio que <b>retém impostos</b> (IR {String(irPct).replace(".", ",")}% + PIS/COFINS/CSLL 4,65%{issRet ? " + ISS 3%" : ""})</label>
           )}
           {nfe && valor > 0 && impostos && <p className="pequeno muted">ICMS {impostos.icms_aliquota ?? 0}% + fundo de pobreza {impostos.fcp_percentual ?? 0}%:
             {" "}{fmtMoeda(Math.round(valor * ((impostos.icms_aliquota ?? 0) + (impostos.fcp_percentual ?? 0))) / 100)} (destacado na nota; pago pela clínica, com desconto do ICMS da nota de compra).</p>}
-          {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(corta(valor, 3))} (pago pela clínica, não retido).
+          {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(corta(valor, 3))} ({ret?.iss ? "retido e pago pelo convênio" : "pago pela clínica, não retido"}).
 </p>}
           {!nfe && ret && (
             <div className="painel" style={{ margin: "6px 0", padding: 8 }}>
@@ -494,13 +499,14 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
               <span className="pequeno muted">{regra ? `(calculados ${regra === "arredondar" ? "ARREDONDANDO" : "CORTANDO"} os centavos, como este convênio faz)` : "(⚠️ convênio novo: confira com o demonstrativo antes de emitir)"}</span>
               <table className="tabela" style={{ marginTop: 4 }}><tbody>
                 {IMPOSTOS_RET.map((k) => (
-                  <tr key={k}><td>{NOME_IMP[k]}</td>
+                  <tr key={k}><td>{k === "irrf" ? `IR (${String(irPct).replace(".", ",")}%)` : NOME_IMP[k]}</td>
                     <td style={{ textAlign: "right" }}>{editRet
                       ? <input inputMode="numeric" style={{ width: 110, textAlign: "right" }} value={ajRet[k] || mascaraValor(String(Math.round(ret.conta[k] * 100)))}
                           onChange={(e) => setAjRet((x) => ({ ...x, [k]: mascaraValor(e.target.value) }))} />
                       : <b>{fmtMoeda(ret[k])}</b>}
                       {ret[k] !== ret.conta[k] && <div className="pequeno muted">conta: {fmtMoeda(ret.conta[k])}</div>}</td></tr>
                 ))}
+                {ret.iss > 0 && <tr><td>ISS (3%) — retido e pago pelo convênio</td><td style={{ textAlign: "right" }}><b>{fmtMoeda(ret.iss)}</b></td></tr>}
                 <tr><td><b>Líquido da nota</b></td><td style={{ textAlign: "right" }}><b>{fmtMoeda(ret.liquido)}</b></td></tr>
               </tbody></table>
               {podeConfirmar && (editRet

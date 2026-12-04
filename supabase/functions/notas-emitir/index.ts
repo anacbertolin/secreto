@@ -77,7 +77,7 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
     descricao_servico: String(n.descricao).slice(0, 1000),
     valor_servico: v,
     tributacao_iss: 1, // operação tributável
-    tipo_retencao_iss: 1, // não retido
+    tipo_retencao_iss: n.iss_retido ? 2 : 1, // 1 = não retido; 2 = retido pelo tomador (ex.: Caixa, 0388)
     situacao_tributaria_pis_cofins: "01",
     base_calculo_pis_cofins: v,
     aliquota_pis: CLINICA.pis,

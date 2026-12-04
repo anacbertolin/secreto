@@ -3013,3 +3013,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   aceita `retencoes` ajustadas ao demonstrativo (até 1 centavo; só quem altera notas/admin). `notas-emitir` v13 manda PIS/COFINS
   retidos gravados. Tela: quadro com IR/PIS/COFINS/CSLL e líquido, botão "✏️ Ajustar ao demonstrativo", regra mostrada ao digitar
   o CNPJ e na prévia ("Líquido da nota" para comparar com o "Líquido NF" do convênio). Lista marca "impostos ajustados".
+- (04/12) **Caixa Econômica Federal nas notas** (pedido do Dr. Gelson; nota nº 2124 de 17/11 conferida: R$ 1.336,48 → IR 4,8% 64,15,
+  PIS 8,69, COFINS 40,09, CSLL 13,36, ISS retido 40,09, líquido 1.170,10). Migração **0388**: `notas_tomadores.ir_pct` e `retem_iss`;
+  `notas_fiscais.iss_retido` e `ir_pct`; Caixa 00.360.305/0185-85 cadastrada (retém, IR 4,8%, ISS retido, arredonda). `nota_criar`
+  usa o % do IR do convênio; `notas-emitir` manda ISS "retido pelo tomador" (tipo 2); o 📊 Resumo fiscal tira o ISS retido da guia
+  da clínica. A Caixa não tem demonstrativo: conferir pelo líquido na prévia. IR 4,8% = IN RFB 1.234/2012, código 6190 (coerente
+  com a presunção de 32% usada hoje).
