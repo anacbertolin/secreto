@@ -97,7 +97,7 @@ const MENU: ItemMenu[] = [
   { para: "/cirurgias-do-dia", rotulo: "Cirurgias do dia", icone: "🗓️", ve: (eu) => eu?.orientacao_cirurgica === true || eu?.funcao === "admin" || eu?.funcao === "faturamento" || !!eu?.acesso_gestao || /^(max|gelson)\b/i.test(eu?.nome ?? "") },
   { para: "/estoque", rotulo: "Estoque", icone: "📦", funcoes: ["enfermagem", "faturamento", "admin"] },
   // Escala de folgas 5x2 (0270): todos veem a própria; coordenadoras montam; administração/Luciano aprovam
-  { para: "/escala", rotulo: "Escala de folgas", icone: "📆", ve: (eu) => !!eu && eu.funcao !== "medico" },
+  { para: "/escala", rotulo: "Ponto e escalas", icone: "🕒", ve: (eu) => !!eu && eu.funcao !== "medico" },
   { para: "/relatorios", rotulo: "Relatórios", icone: "📊", funcoes: ["medico", "faturamento", "admin"] },
   { para: "/whatsapp/assistente", rotulo: "Assistente do WhatsApp", icone: "🤖", funcoes: ["admin", "medico"] },
   { para: "/acessos", rotulo: "Acessos ao prontuário", icone: "🔍", funcoes: ["admin"] },
