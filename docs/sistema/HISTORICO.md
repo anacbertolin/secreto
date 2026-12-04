@@ -2945,3 +2945,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Tela: "📅 Data do atendimento: hoje" + botão "📅 Mudar data"; aviso de ISS de mês anterior (contador complementa se a guia já
   foi paga); lista e detalhe mostram as duas datas. Aviso de novidade para quem emite nota. NF-e da lente não tem competência.
 - Pendente: data padrão por convênio quando o Dr. Gelson mandar as notas dos planos.
+
+## 04/12/2026 — Soraline com acesso de fora (aba "Segurança e acessos")
+- Pedido da dona: a **Soraline** (braço direito dela; responsável por todo o faturamento, cadastro de convênios, cirurgias e
+  faturamento de injeções) acessa de casa → `profissionais.acesso_externo = true` (fica fora da trava por computador e por horário,
+  como o Luciano). Registrado também que o **Luciano é o administrador da clínica, não médico** (CLAUDE.md, "Pessoas-chave").
+- Lista de acesso de fora agora: admin Ana, Luciano, Soraline e os médicos Gelson, Gisele, Luiza, Matheus, Max, Pedro Boni, Renato.
