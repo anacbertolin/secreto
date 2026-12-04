@@ -2878,3 +2878,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - "Reservar horário" virou meta padrão da conta, mas só com essa ação secundária. Decidir em 3–4 semanas (com ~30 marcadas)
   se ela passa a primária (o Google passa a buscar quem marca, não só quem clica) — decisão do Dr. Gelson.
 - Snippet do site com `data-no-optimize` (LiteSpeed não atrasa mais o script); caches limpos; conferido sem login.
+
+## 04/12/2026 — CRM → aba "Anúncios": custo por paciente (passo 3, aba "Site e Google Ads")
+- Migração **0357**: `public.ads_custos` (gasto/cliques/impressões por dia × campanha × cidade; `loc_id=''` = total da campanha;
+  leitura só `pode_ver_crm`), `public.ads_custos_gravar(chave, linhas)` (só service_role) e `public.crm_anuncios(de, ate)`
+  (gestão): por campanha e cidade, gasto, contatos vindos do anúncio (`site_cliques`), marcadas (`whatsapp_analises.desfecho`),
+  custo por contato e por paciente que marcou. Campanhas novas ganham nome sozinhas (`ads_campanhas`).
+- Função Edge **`ads-custos`** (POST, sem login; chave no caminho, a mesma das conversões). Script do Google Ads em
+  `ads/custos-para-sistema.js` do repositório consumed-blog (público: SEM a chave; colar ao instalar). Roda 1x/dia, só lê o Ads.
+- Tela: CRM → **Anúncios** (`app/src/components/CrmAnuncios.tsx`). Testado com dados fictícios (desfeitos).
+- Falta: instalar o script no Google Ads pelo Chrome (computador da Ana Carolina).
