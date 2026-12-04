@@ -57,8 +57,10 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
 - **Não mandar a pessoa para outro número** (Orientação Cirúrgica) antes de a consulta estar marcada: o paciente do anúncio se
   perde no caminho. A Central marca a avaliação; a Orientação entra depois da consulta, quando houver indicação de cirurgia.
 - **Se a pessoa parar de responder:** dentro de ~1 hora, UMA mensagem gentil e útil (não "1. SIM 2. NÃO"), por exemplo: "Dona
-  Maria, separei a sexta às 9h10 para a avaliação da catarata, sem compromisso. Quer que eu deixe reservado no seu nome?".
-  No dia seguinte, no máximo mais uma. Depois disso, respeitar.
+  Maria, separei sexta às 9h10 para a sua avaliação da catarata. A consulta é R$ 250 no PIX ou R$ 280 no cartão. Quer que eu
+  deixe reservado no seu nome? Se não puder, é só me avisar que eu troco o horário.". No dia seguinte, no máximo mais uma.
+  Depois disso, respeitar. **Janela de 24 h (regra da Meta):** passou de 24 h da última mensagem do paciente, primeiro vai o
+  modelo aprovado "retomar conversa" (pede para responder); só depois que ele responder, a mensagem com horário e valor.
 - **Refrativa (miopia, astigmatismo, "tirar os óculos"):** assunto em definição pelo Dr. Gelson (04/12/2026). Por enquanto o robô NÃO responde sobre refrativa: passa a conversa para uma pessoa da equipe. Nunca prometer resultado.
 - **Quem atende:** conversas de cirurgia (catarata/refrativa) são prioridade na fila; se possível, com a atendente mais experiente.
 
@@ -83,7 +85,8 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
   redes que não atendemos (ex.: Smart 200/500): se for convênio, conferir a rede pela carteirinha.
 - **"Quanto custa?" (sem dizer o motivo)** → preço + incluso + 1 pergunta do motivo + 2 horários.
 - **"Vou pensar" / "obrigado"** → respeitar, sem insistir, mas sem encerrar seco: "Claro, fique à vontade! Se quiser, deixo
-  um horário separado para você, sem compromisso. Qualquer dúvida, é só chamar." Deixar endereço e horário de atendimento.
+  um horário separado para você — a consulta é R$ 250 no PIX ou R$ 280 no cartão. Se não puder vir, é só me avisar que eu troco."
+  Deixar endereço e horário de atendimento.
 - **Achou caro** → mostrar o que está incluso, PIX mais barato, parcelamento no cartão; nunca desmerecer outra clínica.
 - **Convênio/rede não atendido** → avisar com gentileza **e oferecer o particular na mesma mensagem**: "Infelizmente a sua
   rede não é atendida aqui. Muitos pacientes nessa situação fazem a consulta particular: R$ 250 no PIX, com o exame completo.
@@ -112,6 +115,9 @@ emergência na hora. O robô **nunca** diagnostica, nunca indica remédio ou col
 - Pressão ou urgência falsa ("só hoje", "últimas vagas" se não for verdade) — CDC art. 39.
 - Inventar preço, médico, horário ou convênio. Se não souber, dizer que vai confirmar e passar para a equipe.
 - Pedir dados além do necessário; repetir CPF/telefone do paciente nas mensagens.
+- **Nada que pareça gratuito** (Ana Carolina, 04/12/2026, a partir da dúvida das atendentes): nunca usar "sem compromisso",
+  "sem custo", "grátis" ou parecidos. Sempre dizer o **valor junto com o horário**. Para tirar a pressão, usar "se não puder,
+  é só me avisar que eu troco o horário".
 
 ## 7. Fatos da casa (conferidos pelo Dr. Gelson em 03/12/2026; valem mais que respostas antigas da base)
 - Endereço: Rua Coronel Bernardino de Melo, 1679, Centro, Nova Iguaçu — perto da estação de trem, em frente ao túnel,

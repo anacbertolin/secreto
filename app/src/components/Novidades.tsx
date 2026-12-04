@@ -8,6 +8,17 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_whatsapp_sem_compromisso", // 04/12/2026, Ana Carolina: as atendentes perceberam que "sem compromisso" parecia consulta grátis
+    para: (eu) => (eu?.funcao === "recepcao" && eu?.atende_central !== false) || !!eu?.acesso_gestao,
+    texto: (nome) => <>
+      <b>✅ Vocês tinham razão, {nome}!</b> A sugestão de mensagem para retomar paciente dizia “sem compromisso”, e isso pode parecer
+      consulta grátis. Mudou: agora a mensagem diz <b>o dia, o horário e o valor</b> (R$ 250 no PIX / R$ 280 no cartão) e termina com
+      “<b>se não puder, é só me avisar que eu troco o horário</b>”. Nunca usem “sem compromisso”, “sem custo” ou “grátis”.<br />
+      <b>Atenção às 24 h:</b> se o paciente escreveu há mais de 24 horas, primeiro use <b>“Chamar o paciente de novo”</b>; quando ele
+      responder, mande a mensagem com horário e valor.
+    </>,
+  },
+  {
     id: "novidade_nota_data_atendimento", // 04/12/2026, pedido do Dr. Gelson: nota emitida depois do dia do atendimento
     para: (eu) => eu?.funcao === "recepcao" || eu?.funcao === "faturamento" || !!eu?.orientacao_cirurgica || !!eu?.altera_notas,
     texto: (nome) => <>
