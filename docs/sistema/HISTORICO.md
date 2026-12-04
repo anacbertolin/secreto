@@ -3019,3 +3019,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   usa o % do IR do convênio; `notas-emitir` manda ISS "retido pelo tomador" (tipo 2); o 📊 Resumo fiscal tira o ISS retido da guia
   da clínica. A Caixa não tem demonstrativo: conferir pelo líquido na prévia. IR 4,8% = IN RFB 1.234/2012, código 6190 (coerente
   com a presunção de 32% usada hoje).
+
+### 04/12 — E-mail: anexo do rascunho não some mais (pedido da dona; migração 0402)
+- Ao anexar, o arquivo vai na hora para a pasta privada `email-rascunhos` (`<profissional>/<rascunho>/<arquivo>`; cada pessoa
+  só lê/grava/apaga a própria pasta) e a lista fica em `email_rascunhos.anexos`. Reabrindo o rascunho, os anexos estão lá;
+  ao enviar, o sistema pega os arquivos guardados; ao enviar ou descartar, apaga a cópia guardada. Rascunho com anexo mostra 📎.
