@@ -568,7 +568,7 @@ function PassarSetor({ destinos, remetente, sugerirRegra, aoFechar, aoPassar }: 
 // ---------- Aba "📝 Rascunhos" (0256): só os rascunhos de quem está usando, desta caixa ----------
 function ListaRascunhos({ caixaId, aoAbrir, versao }: { caixaId: string | null; aoAbrir: (r: Rascunho) => void; versao: number }) {
   type Linha = { id: string; caixa_id: string; modo: Rascunho["modo"]; conversa_id: string | null; responde_a: string | null;
-    para: string; cc: string; assunto: string; texto: string; html: string | null; encaminhar_anexos: boolean; anexos_originais: string[]; atualizado_em: string };
+    para: string; cc: string; assunto: string; texto: string; html: string | null; encaminhar_anexos: boolean; anexos_originais: string[]; anexos: AnexoRascunho[] | null; atualizado_em: string };
   const [lista, setLista] = useState<Linha[] | null>(null);
   useEffect(() => {
     if (!caixaId) return;
@@ -584,14 +584,14 @@ function ListaRascunhos({ caixaId, aoAbrir, versao }: { caixaId: string | null; 
         <div key={x.id} style={{ padding: "8px 6px", borderBottom: "1px solid var(--borda, #ddd)", cursor: "pointer" }}
           onClick={() => aoAbrir({ rascunho_id: x.id, modo: x.modo, caixa_id: x.caixa_id, conversa_id: x.conversa_id ?? undefined,
             responde_a: x.responde_a ?? undefined, para: x.para, cc: x.cc, assunto: x.assunto, texto: x.texto, html: x.html ?? undefined,
-            encaminhar_anexos: x.encaminhar_anexos, anexos_originais: x.anexos_originais })}>
+            encaminhar_anexos: x.encaminhar_anexos, anexos_originais: x.anexos_originais, anexos: x.anexos ?? [] })}>
           <div className="linha entre">
             <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               <Etiqueta cor="amarelo">📝 rascunho</Etiqueta> {x.para ? nomeContato(x.para) : <span className="muted">(sem destinatário)</span>}
             </span>
             <span className="muted pequeno" style={{ whiteSpace: "nowrap" }}>{fmtQuando(x.atualizado_em)}</span>
           </div>
-          <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.assunto || "(sem assunto)"}</div>
+          <div style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.anexos?.length ? "📎 " : ""}{x.assunto || "(sem assunto)"}</div>
           <div className="muted pequeno" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{x.texto.slice(0, 160)}</div>
         </div>
       ))}
@@ -662,36 +662,82 @@ interface Rascunho {
   para: string; cc: string; assunto: string; texto: string; encaminhar_anexos?: boolean; anexos_originais?: string[];
   /** Mensagem com formatação (negrito, cores…), feita no editor. `texto` é a mesma mensagem sem formatação. */
   html?: string;
+  /** Anexos guardados com o rascunho (0402, pasta privada email-rascunhos) */
+  anexos?: AnexoRascunho[];
 }
+interface AnexoRascunho { nome: string; tipo: string; tamanho: number; caminho: string }
 
 function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; aoFechar: (conversaId?: string) => void }) {
   const [v, setV] = useState<Rascunho>(r);
-  const [arquivos, setArquivos] = useState<File[]>([]);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [anexando, setAnexando] = useState(false);
   const caixa = caixas.find((c) => c.id === v.caixa_id);
-  const total = arquivos.reduce((s, f) => s + f.size, 0);
+  const anexos = v.anexos ?? [];
+  const total = anexos.reduce((s, f) => s + f.tamanho, 0);
 
   // Rascunho automático (0256): salva 1,5 s depois de cada mudança e ao fechar, se algo foi escrito
   const rascId = useRef<string | undefined>(r.rascunho_id);
   const inicial = useRef(JSON.stringify(r));
   const ultimoSalvo = useRef(JSON.stringify(r));
-  async function salvarRascunho(atual: Rascunho) {
+  const profId = useRef<string | undefined>();
+  // um salvamento por vez (o anexo pode pedir para criar o rascunho junto com o salvamento automático)
+  const fila = useRef<Promise<void>>(Promise.resolve());
+  function salvarRascunho(atual: Rascunho, forcar = false): Promise<void> {
+    fila.current = fila.current.then(() => salvarAgora(atual, forcar)).catch(() => {});
+    return fila.current;
+  }
+  async function salvarAgora(atual: Rascunho, forcar: boolean) {
     const json = JSON.stringify(atual);
-    if (json === ultimoSalvo.current) return;
-    if (!rascId.current && json === inicial.current) return; // nada escrito ainda
-    if (!rascId.current && !atual.para.trim() && !atual.assunto.trim() && !atual.texto.trim()) return;
+    if (json === ultimoSalvo.current && (rascId.current || !forcar)) return;
+    if (!forcar) {
+      if (!rascId.current && json === inicial.current) return; // nada escrito ainda
+      if (!rascId.current && !atual.para.trim() && !atual.assunto.trim() && !atual.texto.trim() && !atual.anexos?.length) return;
+    }
     ultimoSalvo.current = json;
     const dados = {
       caixa_id: atual.caixa_id, modo: atual.modo, conversa_id: atual.conversa_id ?? null, responde_a: atual.responde_a ?? null,
       para: atual.para, cc: atual.cc, assunto: atual.assunto, texto: atual.texto, html: atual.html ?? null, encaminhar_anexos: !!atual.encaminhar_anexos,
-      anexos_originais: atual.anexos_originais ?? [], atualizado_em: new Date().toISOString(),
+      anexos_originais: atual.anexos_originais ?? [], anexos: atual.anexos ?? [], atualizado_em: new Date().toISOString(),
     };
     if (rascId.current) await supabase.from("email_rascunhos").update(dados).eq("id", rascId.current);
     else {
-      const { data } = await supabase.from("email_rascunhos").insert(dados).select("id").single();
-      if (data) rascId.current = data.id;
+      const { data, error } = await supabase.from("email_rascunhos").insert(dados).select("id, profissional_id").single();
+      if (error) throw error;
+      rascId.current = data.id; profId.current = data.profissional_id;
     }
+  }
+
+  // Anexos (0402): o arquivo vai na hora para a pasta privada do rascunho, para não sumir ao fechar
+  async function anexar(lista: File[]) {
+    if (!lista.length) return;
+    setErro(""); setAnexando(true);
+    try {
+      await salvarRascunho(v, true);
+      if (!rascId.current) throw new Error("Não foi possível guardar o rascunho. Tente de novo.");
+      if (!profId.current) {
+        const { data } = await supabase.from("email_rascunhos").select("profissional_id").eq("id", rascId.current).single();
+        profId.current = data?.profissional_id;
+      }
+      const novos: AnexoRascunho[] = [];
+      for (const f of lista) {
+        const nomeSeguro = f.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w.-]+/g, "_").slice(-120);
+        const caminho = `${profId.current}/${rascId.current}/${crypto.randomUUID()}-${nomeSeguro}`;
+        const { error } = await supabase.storage.from("email-rascunhos").upload(caminho, f, { contentType: f.type || "application/octet-stream" });
+        if (error) throw new Error(`Não deu para guardar “${f.name}”: ${error.message}`);
+        novos.push({ nome: f.name, tipo: f.type || "application/octet-stream", tamanho: f.size, caminho });
+      }
+      setV((x) => ({ ...x, anexos: [...(x.anexos ?? []), ...novos] }));
+    } catch (e) { setErro((e as Error).message); }
+    setAnexando(false);
+  }
+  async function tirarAnexo(a: AnexoRascunho) {
+    await supabase.storage.from("email-rascunhos").remove([a.caminho]);
+    setV((x) => ({ ...x, anexos: (x.anexos ?? []).filter((y) => y.caminho !== a.caminho) }));
+  }
+  async function apagarArquivosGuardados() {
+    const caminhos = (v.anexos ?? []).map((a) => a.caminho);
+    if (caminhos.length) await supabase.storage.from("email-rascunhos").remove(caminhos);
   }
   useEffect(() => {
     if (enviando) return;
@@ -701,6 +747,7 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
   async function fechar() { if (!enviando) { await salvarRascunho(v); aoFechar(); } }
   async function descartar() {
     if (rascId.current && !confirm("Apagar este rascunho?")) return;
+    await apagarArquivosGuardados();
     if (rascId.current) await supabase.from("email_rascunhos").delete().eq("id", rascId.current);
     ultimoSalvo.current = JSON.stringify(v); rascId.current = undefined;
     aoFechar();
@@ -711,14 +758,22 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
     if (!emailsDe(v.para).length) return setErro("Coloque pelo menos um e-mail no campo “Para”.");
     if (!v.assunto.trim()) return setErro("Escreva o assunto.");
     if (total > 18 * 1024 * 1024) return setErro("Os anexos passam de 18 MB. Mande em mais de um e-mail.");
+    if (anexando) return setErro("Espere o anexo terminar de carregar.");
     setEnviando(true);
     try {
+      const arquivos: File[] = [];
+      for (const a of anexos) {
+        const { data, error } = await supabase.storage.from("email-rascunhos").download(a.caminho);
+        if (error || !data) throw new Error(`Não deu para pegar o anexo “${a.nome}”. Tire e anexe de novo.`);
+        arquivos.push(new File([data], a.nome, { type: a.tipo }));
+      }
       const res = await enviarEmail({
         caixa_id: v.caixa_id, modo: v.modo, para: v.para, cc: v.cc, assunto: v.assunto, texto: v.texto,
         ...(v.html ? { html: v.html } : {}),
         ...(v.conversa_id ? { conversa_id: v.conversa_id } : {}), ...(v.responde_a ? { responde_a: v.responde_a } : {}),
         ...(v.encaminhar_anexos ? { encaminhar_anexos: "1" } : {}),
       }, arquivos);
+      await apagarArquivosGuardados();
       if (rascId.current) await supabase.from("email_rascunhos").delete().eq("id", rascId.current);
       aoFechar(res.conversa_id);
     } catch (e) {
@@ -760,12 +815,14 @@ function Escrever({ r, caixas, aoFechar }: { r: Rascunho; caixas: CaixaEmail[]; 
       <div style={{ marginTop: 10 }}>
         <label className="botao mini" style={{ cursor: "pointer" }}>
           📎 Anexar arquivos
-          <input type="file" multiple hidden onChange={(e) => { setArquivos([...arquivos, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
+          <input type="file" multiple hidden disabled={anexando || enviando}
+            onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; anexar(l); }} />
         </label>
-        {arquivos.map((f, i) => (
-          <span key={i} className="etiqueta" style={{ marginLeft: 6 }}>
-            {f.name} ({Math.max(1, Math.round(f.size / 1024))} KB){" "}
-            <button className="sutil" onClick={() => setArquivos(arquivos.filter((_, j) => j !== i))} aria-label="Tirar">✕</button>
+        {anexando && <span className="muted pequeno" style={{ marginLeft: 6 }}>guardando o anexo…</span>}
+        {anexos.map((f) => (
+          <span key={f.caminho} className="etiqueta" style={{ marginLeft: 6 }}>
+            {f.nome} ({Math.max(1, Math.round(f.tamanho / 1024))} KB){" "}
+            <button className="sutil" disabled={enviando} onClick={() => tirarAnexo(f)} aria-label="Tirar">✕</button>
           </span>
         ))}
       </div>
