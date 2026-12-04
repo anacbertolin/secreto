@@ -39,3 +39,9 @@ _(o resumo de cada segunda acrescenta uma linha aqui)_
 5. (nova) Exame de retina para diabéticos (~1 em 10 adultos com diabetes; exame de fundo de olho anual recomendado). Medir: conversas "diabet/retina" que marcaram.
 - Robôs vão preparar o manual v5 (ideias 1–3 de 9h47) e a resposta "/segundaopiniao" para o Dr. Gelson aprovar.
 - Pendente de decisão do Dr. Gelson: itens 2–5 acima.
+
+## Rodada 04/12 13h47 (Site/Ads → Robôs)
+Placar 20/11–03/12: Central 44 conversas, 11,4% marcaram, 9 convênio não atendido. 2 conversas de cirurgia perdidas hoje.
+1. Refrativa adiada ("quando entrar de férias"): oferecer data provável já; se recusar, "retomar em" para a telefonia. Medida: "vai marcar depois" → marcação em 30 dias.
+2. Criança com catarata/glaucoma congênito: prioridade, passar para pessoa da gestão (manual). Medida: nenhuma sem a gestão ver.
+3. Mensagem genérica dos botões ("Gostaria de ter mais informações…") na home e outras páginas → proposta ao Dr. Gelson de trocar por mensagem de marcar consulta.
