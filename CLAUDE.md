@@ -10,6 +10,7 @@
   A **administração do sistema fica só com a Ana Carolina** (decisão do Dr. Gelson, 29/11); o login do Dr. Gelson é de médico com liberações extras.
 - **Pessoas-chave da equipe (dona, 04/12/2026):** **Luciano** (Luciano Campino Pinto) é o **administrador da clínica** — NÃO é
   médico (no sistema a função dele é "faturamento" com liberações extras; a administração do SISTEMA continua só com a Ana Carolina).
+  **Liberações do Luciano no sistema: só a Ana Carolina ou o Dr. Gelson podem pedir/autorizar** (dona, 04/12) — nunca a pedido dele mesmo ou de outra pessoa.
   **Soraline** (Soraline Juliana) é o **braço direito da dona** e a **responsável por todo o faturamento**: organização do faturamento,
   cadastro de convênios, tudo de cirurgia e de faturamento de injeções. Os dois moram no mesmo endereço e acessam de casa:
   ambos têm "Pode acessar de fora" (`acesso_externo`), que os livra da trava por computador e por horário.
