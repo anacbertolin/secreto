@@ -11,6 +11,10 @@ Sem senhas aqui: senhas e códigos de verificação o Dr. Gelson digita.
 as outras — e errar o mínimo com eles.** Vale para anúncios, site, atendimento da Central e o robô do WhatsApp (manual da Central
 v4, seção 3A). Medir em CRM → Anúncios (custo por paciente que marcou/veio) e em 📣 Pacientes do anúncio.
 
+**Sempre propor coisas novas (Dr. Gelson, 04/12/2026):** entender cada vez melhor as cirurgias e procedimentos da clínica e,
+por conta própria, sugerir melhorias e novidades efetivas (não só repetir o que já se faz — pode haver coisa que não está boa),
+com o dado ou a fonte que justifica. Troca automática de ideias com a aba dos robôs: `docs/site-ads/mural-ideias.md`.
+
 ## 1. Decisão de base (03/12/2026)
 - O site oficial é o ATUAL: **consumedolhos.com.br**, WordPress na Hostinger, já melhorado pelo Dr. Gelson.
 - A cópia estática antiga (pasta `site/`, Railway `site`) e a troca de DNS estão **canceladas**. Não usar.
