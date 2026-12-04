@@ -49,7 +49,8 @@ export async function enviarEmail(campos: Record<string, string>, arquivos: File
   return j;
 }
 
-export async function abrirAnexo(mensagemId: string, indice: number, nome: string): Promise<void> {
+/** Busca o arquivo do anexo (o tipo vem acertado pelo nome, para o navegador saber mostrar PDF/foto). */
+export async function lerAnexo(mensagemId: string, indice: number, nome: string): Promise<Blob> {
   const r = await fetch(`${SUPABASE_URL}/functions/v1/email`, {
     method: "POST", headers: { ...(await cabecalhos()), "Content-Type": "application/json" },
     body: JSON.stringify({ acao: "anexo", mensagem_id: mensagemId, indice }),
@@ -58,7 +59,22 @@ export async function abrirAnexo(mensagemId: string, indice: number, nome: strin
     const j = await r.json().catch(() => ({}));
     throw new Error(j.erro ?? "Não foi possível abrir o anexo.");
   }
-  const url = URL.createObjectURL(await r.blob());
+  const b = await r.blob();
+  const tipo = tipoPrevia(nome, b.type);
+  return tipo && b.type !== tipo ? new Blob([b], { type: tipo }) : b;
+}
+
+/** Tipo que o navegador consegue mostrar sem baixar (PDF ou foto); null = só baixando. (04/12) */
+export function tipoPrevia(nome: string, tipo?: string | null): string | null {
+  const t = (tipo ?? "").toLowerCase(), ext = (nome.split(".").pop() ?? "").toLowerCase();
+  if (t === "application/pdf" || ext === "pdf") return "application/pdf";
+  if (/^image\/(png|jpe?g|gif|webp|bmp)$/.test(t)) return t.replace("jpg", "jpeg");
+  const img: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", bmp: "image/bmp" };
+  return img[ext] ?? null;
+}
+
+export async function abrirAnexo(mensagemId: string, indice: number, nome: string): Promise<void> {
+  const url = URL.createObjectURL(await lerAnexo(mensagemId, indice, nome));
   const a = document.createElement("a");
   a.href = url; a.download = nome; a.target = "_blank"; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();

@@ -2985,3 +2985,7 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   ainda têm horário 9h–18h gravado; ao gerar de novo, saem todas 8h–17h e o turno vem da escala de Turnos.
 - Minha escala mostra, no dia: horário (o turno das 9h troca o horário), 💵 Caixa, 🔎 Confere o caixa, 📅 Agenda Dr(a). X.
 - Lógica: `app/src/lib/escalaTarefas.ts`; tela: `app/src/pages/EscalaTarefas.tsx`.
+### 04/12 — E-mail: ver PDF e fotos sem baixar (pedido da dona)
+- Anexo PDF ou foto (👁️ no botão) abre numa janela grande por cima do e-mail, com Imprimir, Baixar, abrir em outra aba
+  (↗️, útil no celular) e Fechar (ou Esc). Word, Excel e outros continuam baixando (📎). Só tela (`PreviaAnexo` em
+  `app/src/pages/Email.tsx`, `lerAnexo`/`tipoPrevia` em `app/src/lib/email.ts`); sem migração.

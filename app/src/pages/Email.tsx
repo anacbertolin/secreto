@@ -9,7 +9,7 @@ import { useTelefone, fmtNumeroTel } from "../lib/telefone";
 import { Aviso, Carregando, Campo, Modal, Etiqueta } from "../components/ui";
 import EditorRico, { textoParaHtml } from "../components/EditorRico";
 import {
-  email, enviarEmail, abrirAnexo, nomeContato, emailsDe, anexoComoDataUrl, imagensEmbutidas,
+  email, enviarEmail, abrirAnexo, lerAnexo, tipoPrevia, nomeContato, emailsDe, anexoComoDataUrl, imagensEmbutidas,
   type CaixaEmail, type ConversaEmail, type MensagemEmail, type Contagem, type SpamEmail,
 } from "../lib/email";
 
@@ -421,6 +421,17 @@ function Mensagem(props: {
   const [aberta, setAberta] = useState(props.aberta);
   const [comImagens, setComImagens] = useState(false);
   const [verTexto, setVerTexto] = useState(!m.html);
+  // Pré-visualização de PDF/foto sem baixar, como no Gmail (04/12)
+  const [previa, setPrevia] = useState<{ indice: number; nome: string; url: string | null; tipo: string } | null>(null);
+  async function abrirAnexoOuPrevia(i: number, nome: string, tipo: string) {
+    const t = tipoPrevia(nome, tipo);
+    if (!t) return abrirAnexo(m.id, i, nome).catch((e) => setErro((e as Error).message));
+    setPrevia({ indice: i, nome, url: null, tipo: t });
+    try {
+      const url = URL.createObjectURL(await lerAnexo(m.id, i, nome));
+      setPrevia((p) => p && p.indice === i ? { ...p, url } : (URL.revokeObjectURL(url), p));
+    } catch (e) { setPrevia(null); setErro((e as Error).message); }
+  }
   // Imagens "grudadas" no e-mail (logos, ícones: cid:...): troca pelo arquivo de verdade e esconde da lista de anexos
   const embutidas = useMemo(() => imagensEmbutidas(m.html, m.anexos), [m.html, m.anexos]);
   const [htmlFinal, setHtmlFinal] = useState<string | null>(null);
@@ -478,12 +489,14 @@ function Mensagem(props: {
           {m.anexos.length > embutidas.size && (
             <div className="linha" style={{ gap: 6, flexWrap: "wrap", marginTop: 8 }}>
               {m.anexos.map((a, i) => [...embutidas.values()].includes(i) ? null : (
-                <button key={i} className="mini" onClick={() => abrirAnexo(m.id, i, a.nome).catch((e) => setErro((e as Error).message))}>
-                  📎 {a.nome} <span className="muted">({Math.max(1, Math.round(a.tamanho / 1024))} KB)</span>
+                <button key={i} className="mini" title={tipoPrevia(a.nome, a.tipo) ? "Ver sem baixar" : "Baixar"}
+                  onClick={() => abrirAnexoOuPrevia(i, a.nome, a.tipo)}>
+                  {tipoPrevia(a.nome, a.tipo) ? "👁️" : "📎"} {a.nome} <span className="muted">({Math.max(1, Math.round(a.tamanho / 1024))} KB)</span>
                 </button>
               ))}
             </div>
           )}
+          {previa && <PreviaAnexo {...previa} aoFechar={() => { if (previa.url) URL.revokeObjectURL(previa.url); setPrevia(null); }} />}
           {site && <RespostaDoSite site={site} />}
           {props.conectado && (
             <div className="linha" style={{ gap: 6, marginTop: 10 }}>
@@ -805,6 +818,53 @@ function ListaSpam({ aoMudar }: { aoMudar: () => void }) {
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------- Pré-visualização de anexo (PDF ou foto) por cima do e-mail, sem baixar (04/12) ----------
+function PreviaAnexo({ nome, url, tipo, aoFechar }: { nome: string; url: string | null; tipo: string; aoFechar: () => void }) {
+  const quadro = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") aoFechar(); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [aoFechar]);
+  const pdf = tipo === "application/pdf";
+  function baixar() {
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+  function imprimir() {
+    if (!url) return;
+    if (pdf && quadro.current?.contentWindow) { quadro.current.contentWindow.focus(); quadro.current.contentWindow.print(); return; }
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<img src="${url}" style="max-width:100%" onload="window.print()">`);
+    w.document.close();
+  }
+  return (
+    <div onClick={aoFechar} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.6)",
+      display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()} style={{ background: "var(--fundo, #fff)", borderRadius: 10, width: "min(1100px, 100%)",
+        height: "min(92vh, 100%)", display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 10px 40px rgba(0,0,0,.4)" }}>
+        <div className="linha entre" style={{ padding: "8px 12px", borderBottom: "1px solid var(--borda, #ddd)", gap: 8 }}>
+          <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{pdf ? "📄" : "🖼️"} {nome}</b>
+          <div className="linha" style={{ gap: 6, flexShrink: 0 }}>
+            <button className="mini" disabled={!url} onClick={imprimir}>🖨️ Imprimir</button>
+            <button className="mini" disabled={!url} onClick={baixar}>⬇️ Baixar</button>
+            {url && <a className="botao mini" href={url} target="_blank" rel="noopener" title="Abrir em outra aba (útil no celular)">↗️</a>}
+            <button className="mini" onClick={aoFechar} title="Fechar (Esc)">✕ Fechar</button>
+          </div>
+        </div>
+        <div style={{ flex: 1, minHeight: 0, background: "#525659", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {!url ? <span style={{ color: "#fff" }}>Abrindo…</span>
+            : pdf ? <iframe ref={quadro} src={url} title={nome} style={{ width: "100%", height: "100%", border: 0, background: "#fff" }} />
+            : <img src={url} alt={nome} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />}
+        </div>
+      </div>
     </div>
   );
 }
