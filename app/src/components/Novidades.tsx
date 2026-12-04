@@ -8,6 +8,17 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_anuncio_marquei", // 04/12/2026, pedido do Dr. Gelson, aprovado pela Carol (contar pacientes do Google Ads)
+    para: (eu) => eu?.funcao === "recepcao" && eu?.atende_central !== false && !eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🆕 Pacientes do anúncio (WhatsApp da Central), {nome}.</b> Continue marcando na <b>Micrologos</b> como sempre e, depois,
+      na conversa do WhatsApp aqui no sistema aperte <b>“📅 Marquei (anúncio)”</b>: a janelinha já vem com o nome — é só escolher
+      <b> médico, dia e hora</b> e Salvar (uns 15 segundos). Se aparecer um <b>aviso amarelo</b> da IA dizendo que viu uma consulta
+      combinada, clique em <b>“✔ Lançar agora”</b> (ou “✖ Não marcou”). No dia seguinte, no menu <b>📣 Pacientes do anúncio</b>, confira na
+      Micrologos quem veio e clique <b>“✅ Veio” / “❌ Faltou”</b> (uns 2 minutos). A recepção do 1º andar não muda nada.
+    </>,
+  },
+  {
     id: "novidade_whatsapp_urgencia", // 03/12/2026, regra do Dr. Gelson (paciente com fivela no olho recebeu "não atendemos urgência" + vaga para o dia seguinte)
     para: (eu) => (eu?.funcao === "recepcao" && eu?.atende_central !== false) || eu?.orientacao_cirurgica === true,
     texto: (nome) => <>
