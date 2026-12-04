@@ -901,7 +901,7 @@ export function FichaPaciente({ conversa: c }: { conversa: Conversa }) {
       .select("id, nome, nome_social, numero_prontuario, data_nascimento, telefone, whatsapp_autorizado, convenios(nome)")
       .eq("id", c.paciente_id).maybeSingle()) as unknown as PacienteFichaWA | null;
     const ags = ok(await supabase.from("agendamentos")
-      .select("id, inicio, tipo, status, profissionais(nome)")
+      .select("id, inicio, tipo, status, profissionais!agendamentos_profissional_id_fkey(nome)")
       .eq("paciente_id", c.paciente_id)
       .gte("inicio", new Date(Date.now() - 12 * 3600 * 1000).toISOString())
       .not("status", "in", "(cancelado,faltou)")
@@ -1059,7 +1059,7 @@ function Balao({ m, quem, assinatura, podeTranscrever, destacada, aoCorrigir, co
           ? <button className="wa-corrigir" title="Mandar a versão certa desta mensagem" onClick={aoCorrigir}>✏️ Corrigir</button>
           : <button className="wa-corrigir" title="Avisar o paciente que este arquivo foi enviado por engano" onClick={aoCorrigir}>⚠️ Enviei errado</button>)}
       </div>
-      {m.situacao === "falhou" && m.erro && <div className="pequeno" style={{ color: "var(--perigo)" }}>Não enviada: {m.erro}</div>}
+      {m.situacao === "falhou" && m.erro && <div className="pequeno" style={{ color: "var(--perigo)" }}>Não enviada: {erroEmPortugues(m.erro)}</div>}
     </div>
   );
 }
@@ -1497,4 +1497,13 @@ function SalvarContato(props: { conversa: Conversa; aoFechar: () => void; aoSalv
       </p>
     </Modal>
   );
+}
+
+/** Erros que a Meta devolve depois (pelo aviso de entrega) chegam em inglês: traduz os mais comuns */
+function erroEmPortugues(erro: string): string {
+  if (erro.includes("131026")) return "o WhatsApp não conseguiu entregar. Este número provavelmente não tem WhatsApp, ou o paciente bloqueou a clínica ou está com o WhatsApp muito desatualizado. Confira o telefone no cadastro ou ligue para o paciente. (131026)";
+  if (erro.includes("131047")) return "passaram mais de 24 h desde a última mensagem do paciente. Use “Chamar o paciente de novo”. (131047)";
+  if (erro.includes("131049")) return "a Meta segurou esta mensagem para não cansar o paciente (muitas mensagens-modelo recentes). Tente outro dia ou ligue. (131049)";
+  if (erro.includes("131050")) return "o paciente pediu para não receber mensagens da clínica pelo WhatsApp. (131050)";
+  return erro;
 }
