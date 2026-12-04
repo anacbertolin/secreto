@@ -56,7 +56,7 @@ function semanasDoMes(mes: string): (string | null)[][] {
 const hora = (t: string | null) => (t ? String(Number(t.slice(0, 2))) + (t.slice(3, 5) !== "00" ? `h${t.slice(3, 5)}` : "h") : "");
 const nomeCurto = (n: string) => n.split(" ")[0];
 
-function Moldura({ mes, titulo, children }: { mes: string; titulo?: ReactNode; children: (data: string) => { classe?: string; corpo: ReactNode; aoClicar?: () => void } }) {
+export function Moldura({ mes, titulo, children }: { mes: string; titulo?: ReactNode; children: (data: string) => { classe?: string; corpo: ReactNode; aoClicar?: () => void } }) {
   const [a, m] = mes.split("-").map(Number);
   const nome = new Date(a, m - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   return (
@@ -82,14 +82,15 @@ function Moldura({ mes, titulo, children }: { mes: string; titulo?: ReactNode; c
 }
 
 /** Calendário de uma pessoa (Minha escala) */
-export function CalendarioPessoa({ mes, dias, nomeFeriado }: { mes: string; dias: DiaEscala[]; nomeFeriado: (d: string) => string | undefined }) {
+export function CalendarioPessoa({ mes, dias, nomeFeriado, extras }: { mes: string; dias: DiaEscala[]; nomeFeriado: (d: string) => string | undefined; extras?: Map<string, string[]> }) {
   return (
     <Moldura mes={mes}>
       {(data) => {
         const d = dias.find((x) => x.data === data);
         const ds = diaSemana(data);
         if (!d) return { classe: ds === 7 ? "dom" : "", corpo: null };
-        if (d.tipo === "trabalho") return { classe: "trab", corpo: <span className="escala-cal-hora">{hora(d.inicio)} às {hora(d.fim)}</span> };
+        if (d.tipo === "trabalho") return { classe: "trab", corpo: <><span className="escala-cal-hora">{hora(d.inicio)} às {hora(d.fim)}</span>
+          {(extras?.get(data) ?? []).map((x, i) => <span key={i} className="escala-cal-extra">{x}</span>)}</> };
         if (d.tipo === "feriado") return { classe: "fer", corpo: <><b>FERIADO</b>{nomeFeriado(data) && <small>{nomeFeriado(data)}</small>}</> };
         if (d.tipo === "licenca") return { classe: "lic", corpo: <b>LICENÇA</b> };
         return { classe: ds === 7 ? "dom" : "folga", corpo: ds === 7 ? null : <b>FOLGA</b> };

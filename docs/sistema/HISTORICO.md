@@ -2970,6 +2970,21 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   mensagem…", "enviou uma enquete"…) + orientação para pedir que reenvie como mensagem normal; registra no log o tipo
   (sem conteúdo). Testado com avisos simulados. As 5 mensagens antigas ficam com o texto antigo (o motivo não foi guardado).
 
+## 04/12/2026: Ponto e escalas — caixa, agenda dos médicos, turnos e conferência (aba "Ponto eletrônico")
+- Menu renomeado para **🕒 Ponto e escalas**. Em "Montar e aprovar", cada setor tem abas de escala:
+  **Recepção principal** (monta Luana): Folgas · **Caixa** (1 pessoa/dia, sábado incluso) · **Agenda dos médicos** (1 funcionária por
+  médico por dia, rodízio). **Atendimento ao telefone** (monta Isabelle): Folgas · **Turnos** (mín. 2 das 9h às 18h, seg–sex; mesmo grupo
+  na semana, sem repetir a semana anterior) · **Conferência do caixa** (1/dia, sábado incluso). Exames: só folgas. Coordenadoras entram
+  nos rodízios (dona: "por enquanto"). Aprovação: dona ou Luciano.
+- **Migração 0274:** `escalas.tipo` (folgas/caixa/agenda/turnos/conferencia; único por setor+mês+tipo), `escala_setor_tipos`,
+  `escala_tarefas` (caixa/conferencia/agenda+medico/turno2), `escala_tarefas_salvar`, `escala_medicos_dia` (médicos com agenda no dia;
+  só coordenadoras/gestão). RLS: funcionário vê só as próprias tarefas aprovadas. Testado com usuários simulados.
+- As escalas extras usam a escala de **folgas** do mesmo mês para saber quem está presente; avisam se alguém ficou escalado em folga.
+  Médicos de cada dia vêm da agenda; dia futuro sem agenda usa quem atendeu naquele dia da semana nas últimas 8 semanas.
+- Telefone: a escala de folgas deixou de decidir o turno das 9h (agora é a escala de Turnos). Folgas antigas do telefone (dez/jan já salvas)
+  ainda têm horário 9h–18h gravado; ao gerar de novo, saem todas 8h–17h e o turno vem da escala de Turnos.
+- Minha escala mostra, no dia: horário (o turno das 9h troca o horário), 💵 Caixa, 🔎 Confere o caixa, 📅 Agenda Dr(a). X.
+- Lógica: `app/src/lib/escalaTarefas.ts`; tela: `app/src/pages/EscalaTarefas.tsx`.
 ### 04/12 — E-mail: ver PDF e fotos sem baixar (pedido da dona)
 - Anexo PDF ou foto (👁️ no botão) abre numa janela grande por cima do e-mail, com Imprimir, Baixar, abrir em outra aba
   (↗️, útil no celular) e Fechar (ou Esc). Word, Excel e outros continuam baixando (📎). Só tela (`PreviaAnexo` em

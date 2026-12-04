@@ -8,6 +8,8 @@ import {
   type AvisoEscala, type DiaEscala, type MembroEscala, type Papel, type RegrasEscala, type SetorEscala, type TipoDia,
 } from "../lib/escala";
 import { BotaoLayout, CalendarioPessoa, CalendarioSetor, usePreferenciaEscala } from "../components/EscalaCalendario";
+import MontarTarefas from "./EscalaTarefas";
+import { NOMES_TIPO, ICONE_TIPO, type TipoEscala, type TipoExtra, type Tarefa } from "../lib/escalaTarefas";
 
 /**
  * Escala de folgas 5x2 (migração 0270). NÃO é ponto: diz quando cada um deve trabalhar.
@@ -42,11 +44,12 @@ function nomeMes(mes: string): string {
 const primeiroNome = (n: string) => n.split(" ").slice(0, 2).join(" ");
 
 async function carregarBase() {
-  const [setores, membros, feriados, regras] = await Promise.all([
+  const [setores, membros, feriados, regras, tipos] = await Promise.all([
     supabase.from("escala_setores").select("*").order("ordem"),
     supabase.from("escala_membros").select("id, setor_id, profissional_id, papel, ordem, licenca_inicio, licenca_fim, licenca_motivo, profissionais(nome)").order("ordem"),
     supabase.from("feriados").select("*").order("data"),
     supabase.from("escala_regras").select("*").maybeSingle(),
+    supabase.from("escala_setor_tipos").select("setor_id, tipo, ordem").order("ordem"),
   ]);
   return {
     setores: ok(setores) as SetorEscala[],
@@ -54,6 +57,7 @@ async function carregarBase() {
       .map((m) => ({ ...m, nome: m.profissionais?.nome ?? "?" })) as MembroEscala[],
     feriados: ok(feriados) as Feriado[],
     regras: (ok(regras) ?? { horas_semana: 42, horas_semana_depois: 40, data_limite_depois: "2027-12-16" }) as RegrasEscala & { id?: string },
+    setorTipos: ok(tipos) as { setor_id: string; tipo: TipoExtra; ordem: number }[],
   };
 }
 
@@ -72,9 +76,9 @@ export default function Escala() {
   if (base.erro) return <Aviso>{base.erro}</Aviso>;
   return (
     <div>
-      <h1 className="nao-imprimir">📆 Escala de folgas</h1>
+      <h1 className="nao-imprimir">🕒 Ponto e escalas</h1>
       <p className="muted nao-imprimir" style={{ marginTop: -6 }}>
-        Escala 5x2: cada pessoa trabalha 5 dias e folga 2 por semana. A escala diz <b>quando</b> trabalhar; ela não substitui o ponto.
+        Escala de folgas 5x2 (cada pessoa trabalha 5 dias e folga 2 por semana) e, conforme o setor, escalas do caixa, da agenda dos médicos, dos turnos e da conferência do caixa. A escala diz <b>quando</b> trabalhar; ela não substitui o ponto.
       </p>
       {monta && (
         <div className="abas nao-imprimir">
@@ -100,33 +104,54 @@ function MinhaEscala() {
     const dias = diasDoMes(mes);
     const r = await supabase.from("escala_dias").select("data, tipo, inicio, fim, escalas!inner(status, escala_setores(nome))")
       .eq("profissional_id", eu!.id).eq("escalas.status", "aprovada").gte("data", dias[0]).lte("data", dias[dias.length - 1]).order("data");
-    return ok(r) as unknown as (DiaEscala & { escalas: { escala_setores: { nome: string } | null } })[];
+    const linhas = ok(r) as unknown as (DiaEscala & { escalas: { escala_setores: { nome: string } | null } })[];
+    // escalas extras aprovadas (caixa, conferência, agenda, turno das 9h)
+    const t = ok(await supabase.from("escala_tarefas").select("data, tarefa, profissional_id, medico_id, escalas!inner(status, escala_setores(turno2_inicio, turno2_fim))")
+      .eq("profissional_id", eu!.id).eq("escalas.status", "aprovada").gte("data", dias[0]).lte("data", dias[dias.length - 1])) as unknown as
+      (Tarefa & { escalas: { escala_setores: { turno2_inicio: string | null; turno2_fim: string | null } | null } })[];
+    const medIds = [...new Set(t.filter((x) => x.medico_id).map((x) => x.medico_id!))];
+    const meds = medIds.length ? (ok(await supabase.from("profissionais").select("id, nome").in("id", medIds)) as { id: string; nome: string }[]) : [];
+    const extras = new Map<string, string[]>();
+    const add = (d: string, x: string) => extras.set(d, [...(extras.get(d) ?? []), x]);
+    for (const x of t) {
+      if (x.tarefa === "caixa") add(x.data, "💵 Caixa");
+      else if (x.tarefa === "conferencia") add(x.data, "🔎 Confere o caixa");
+      else if (x.tarefa === "agenda") add(x.data, `📅 Agenda Dr(a). ${(meds.find((m) => m.id === x.medico_id)?.nome ?? "?").split(" ")[0]}`);
+    }
+    // turno das 9h: troca o horário do dia
+    const dias2 = linhas.map((d) => {
+      const tt = t.find((x) => x.tarefa === "turno2" && x.data === d.data);
+      const st = tt?.escalas?.escala_setores;
+      return tt && d.tipo === "trabalho" && st?.turno2_inicio ? { ...d, inicio: st.turno2_inicio, fim: st.turno2_fim } : d;
+    });
+    return { linhas: dias2, extras };
   }, [mes, eu?.id]);
   const feriados = useCarregar(async () => ok(await supabase.from("feriados").select("data, nome")) as { data: string; nome: string }[], []);
   const nomeFeriado = (d: string) => feriados.dados?.find((f) => f.data === d)?.nome;
-  const sabados = (dados ?? []).filter((d) => diaSemana(d.data) === 6 && d.tipo === "trabalho").length;
-  const folgas = (dados ?? []).filter((d) => d.tipo === "folga" && diaSemana(d.data) !== 7).length;
+  const linhas = dados?.linhas ?? [];
+  const sabados = linhas.filter((d) => diaSemana(d.data) === 6 && d.tipo === "trabalho").length;
+  const folgas = linhas.filter((d) => d.tipo === "folga" && diaSemana(d.data) !== 7).length;
   const pref = usePreferenciaEscala();
 
   return (
     <div className="painel escala-folha">
       <div className="linha nao-imprimir" style={{ gap: 10, alignItems: "end", flexWrap: "wrap" }}>
         <Campo rotulo="Mês"><input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Campo>
-        {dados?.[0]?.escalas?.escala_setores && <span className="muted">Setor: <b>{dados[0].escalas.escala_setores.nome}</b></span>}
+        {linhas[0]?.escalas?.escala_setores && <span className="muted">Setor: <b>{linhas[0].escalas.escala_setores.nome}</b></span>}
         <BotaoLayout layout={pref.layout} aoMudar={pref.setLayout} />
-        {!!dados?.length && <button onClick={() => window.print()}>🖨️ Imprimir</button>}
+        {!!linhas.length && <button onClick={() => window.print()}>🖨️ Imprimir</button>}
       </div>
       <h2 className="so-imprimir-bloco" style={{ marginTop: 0 }}>Escala de {eu?.nome}</h2>
-      {carregando ? <Carregando /> : erro ? <Aviso>{erro}</Aviso> : !dados?.length ? (
+      {carregando ? <Carregando /> : erro ? <Aviso>{erro}</Aviso> : !linhas.length ? (
         <p className="vazio">A escala de {nomeMes(mes)} ainda não foi aprovada.</p>
       ) : (
         <>
           <p className="muted">Em {nomeMes(mes)}: <b>{sabados}</b> sábado(s) de trabalho e <b>{folgas}</b> folga(s) fora do domingo.</p>
-          {pref.layout === "calendario" ? <CalendarioPessoa mes={mes} dias={dados} nomeFeriado={nomeFeriado} /> : (
+          {pref.layout === "calendario" ? <CalendarioPessoa mes={mes} dias={linhas} nomeFeriado={nomeFeriado} extras={dados?.extras} /> : (
           <table className="tabela">
-            <thead><tr><th>Dia</th><th>Situação</th><th>Horário</th></tr></thead>
+            <thead><tr><th>Dia</th><th>Situação</th><th>Horário</th><th>Tarefas</th></tr></thead>
             <tbody>
-              {dados.map((d) => (
+              {linhas.map((d) => (
                 <tr key={d.data} style={d.tipo !== "trabalho" ? { background: "#f5f7f9" } : undefined}>
                   <td>{d.data.slice(8, 10)}/{d.data.slice(5, 7)} · {NOMES_DIA[diaSemana(d.data)]}</td>
                   <td>
@@ -134,6 +159,7 @@ function MinhaEscala() {
                       : <Etiqueta cor="verde">Folga</Etiqueta>}
                   </td>
                   <td>{d.tipo === "trabalho" ? `${d.inicio?.slice(0, 5)} às ${d.fim?.slice(0, 5)}` : "—"}</td>
+                  <td>{(dados?.extras.get(d.data) ?? []).join(" · ")}</td>
                 </tr>
               ))}
             </tbody>
@@ -152,6 +178,10 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
   const [setorId, setSetorId] = useState(setores[0]?.id ?? "");
   const [mes, setMes] = useState(mesAtual(1));
   const setor = setores.find((s) => s.id === setorId);
+  const tiposSetor = base.setorTipos.filter((t) => t.setor_id === setorId).map((t) => t.tipo);
+  const temTurnos = tiposSetor.includes("turnos");
+  const [tipoEsc, setTipoEsc] = useState<TipoEscala>("folgas");
+  useEffect(() => { if (tipoEsc !== "folgas" && !tiposSetor.includes(tipoEsc)) setTipoEsc("folgas"); }, [setorId]); // eslint-disable-line react-hooks/exhaustive-deps
   const membros = useMemo(() => {
     const ordemPapel: Record<Papel, number> = { coordenadora: 0, rodizio: 1, fixo: 2 };
     return base.membros.filter((m) => m.setor_id === setorId).sort((a, b) => ordemPapel[a.papel] - ordemPapel[b.papel] || a.ordem - b.ordem);
@@ -161,12 +191,12 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
   const nomeDe = (id: string | null) => nomesProf.dados?.find((p) => p.id === id)?.nome ?? "";
 
   const pendentes = useCarregar(async () => gestor
-    ? ok(await supabase.from("escalas").select("id, setor_id, mes, enviado_em").eq("status", "enviada").order("mes")) as { id: string; setor_id: string; mes: string; enviado_em: string }[]
+    ? ok(await supabase.from("escalas").select("id, setor_id, mes, tipo, enviado_em").eq("status", "enviada").order("mes")) as { id: string; setor_id: string; mes: string; tipo: TipoEscala; enviado_em: string }[]
     : [], [gestor]);
 
   const atual = useCarregar(async () => {
     if (!setorId) return null;
-    const e = ok(await supabase.from("escalas").select("*").eq("setor_id", setorId).eq("mes", `${mes}-01`).maybeSingle()) as Escala | null;
+    const e = ok(await supabase.from("escalas").select("*").eq("setor_id", setorId).eq("mes", `${mes}-01`).eq("tipo", "folgas").maybeSingle()) as Escala | null;
     const dias = e ? (ok(await supabase.from("escala_dias").select("profissional_id, data, tipo, inicio, fim").eq("escala_id", e.id)) as DiaEscala[]) : [];
     return { e, dias: dias.map((d) => ({ ...d, inicio: d.inicio?.slice(0, 5) ?? null, fim: d.fim?.slice(0, 5) ?? null })) };
   }, [setorId, mes]);
@@ -183,14 +213,14 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
 
   const esc = atual.dados?.e ?? null;
   const podeEditar = !esc || esc.status === "rascunho" || (esc.status === "enviada" && gestor);
-  const avisos = useMemo(() => (setor && grade.length ? conferirEscala(setor, membros, grade, mes, base.regras) : []), [setor, membros, grade, mes, base.regras]);
+  const avisos = useMemo(() => (setor && grade.length ? conferirEscala(setor, membros, grade, mes, base.regras, { semTurno2: temTurnos }) : []), [setor, membros, grade, mes, base.regras, temTurnos]);
   const dias = diasDoMes(mes);
   const celula = (pid: string, data: string) => grade.find((d) => d.profissional_id === pid && d.data === data);
 
   function gerar() {
     if (!setor) return;
     if (grade.length && !confirm("Gerar de novo apaga os ajustes feitos à mão neste mês. Continuar?")) return;
-    setGrade(gerarEscala(setor, membros, mes, feriados));
+    setGrade(gerarEscala(setor, membros, mes, feriados, { semTurno2: temTurnos }));
     setMudou(true);
     setMsg(null);
   }
@@ -250,13 +280,13 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
         <div className="aviso alerta nao-imprimir">
           <b>Aguardando a sua aprovação:</b>{" "}
           {pendentes.dados!.map((p) => (
-            <button key={p.id} className="mini" style={{ marginLeft: 6 }} onClick={() => { setSetorId(p.setor_id); setMes(p.mes.slice(0, 7)); }}>
-              {base.setores.find((s) => s.id === p.setor_id)?.nome} · {nomeMes(p.mes.slice(0, 7))}
+            <button key={p.id} className="mini" style={{ marginLeft: 6 }} onClick={() => { setSetorId(p.setor_id); setMes(p.mes.slice(0, 7)); setTipoEsc(p.tipo ?? "folgas"); }}>
+              {base.setores.find((s) => s.id === p.setor_id)?.nome} · {NOMES_TIPO[p.tipo ?? "folgas"]} · {nomeMes(p.mes.slice(0, 7))}
             </button>
           ))}
         </div>
       )}
-      <div className="painel nao-imprimir">
+      <div className="painel nao-imprimir" style={{ marginBottom: 12 }}>
         <div className="linha" style={{ gap: 10, alignItems: "end", flexWrap: "wrap" }}>
           <Campo rotulo="Setor">
             <select value={setorId} onChange={(e) => setSetorId(e.target.value)}>
@@ -264,9 +294,25 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
             </select>
           </Campo>
           <Campo rotulo="Mês"><input type="month" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} /></Campo>
+          <BotaoLayout layout={pref.layout} aoMudar={pref.setLayout} />
+        </div>
+        {tiposSetor.length > 0 && (
+          <div className="abas" style={{ marginTop: 12, marginBottom: 0 }}>
+            {(["folgas", ...tiposSetor] as TipoEscala[]).map((t) => (
+              <button key={t} className={tipoEsc === t ? "ativa" : ""} onClick={() => setTipoEsc(t)}>{ICONE_TIPO[t]} {NOMES_TIPO[t]}</button>
+            ))}
+          </div>
+        )}
+      </div>
+      {tipoEsc !== "folgas" && setor ? (
+        <MontarTarefas tipo={tipoEsc} setor={setor} membros={membros} mes={mes} gestor={gestor} feriados={feriados}
+          nomeFeriado={nomeFeriado} layout={pref.layout} aoMudarAlgo={pendentes.recarregar} />
+      ) : <>
+      <div className="painel nao-imprimir">
+        <div className="linha" style={{ gap: 10, alignItems: "end", flexWrap: "wrap" }}>
+          <b>{ICONE_TIPO.folgas} {NOMES_TIPO.folgas}</b>
           {esc && <Etiqueta cor={STATUS[esc.status].cor}>{STATUS[esc.status].rotulo}</Etiqueta>}
           {mudou && <Etiqueta cor="amarelo">alterações não salvas</Etiqueta>}
-          <BotaoLayout layout={pref.layout} aoMudar={pref.setLayout} />
           {pref.layout === "calendario" && (
             <label className="linha" style={{ gap: 4 }}>
               <input type="checkbox" checked={pref.mostrarTodos} onChange={(e) => pref.setMostrarTodos(e.target.checked)} /> mostrar todos com o horário
@@ -358,6 +404,7 @@ function Montar({ base, setoresPermitidos, gestor }: { base: Base; setoresPermit
           </div>
         </div>
       )}
+      </>}
       {diaAberto && setor && (
         <Modal titulo={`${NOMES_DIA[diaSemana(diaAberto)]}, ${diaAberto.slice(8)}/${diaAberto.slice(5, 7)}`} aoFechar={() => setDiaAberto(null)}
           rodape={<button className="primario" onClick={() => setDiaAberto(null)}>Pronto</button>}>
