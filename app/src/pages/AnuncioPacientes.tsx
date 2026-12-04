@@ -16,7 +16,7 @@ type Linha = {
 };
 type Esquecida = { conversa_id: string; contato: string; data_marcada: string | null; medico: string | null; visto_em: string };
 type Retomar = { conversa_id: string; contato: string; catarata: boolean; ultima_do_paciente: string | null; ultima_da_clinica: string | null;
-  situacao: "sem_resposta_da_clinica" | "paciente_parou"; sugestao: string };
+  situacao: "sem_resposta_da_clinica" | "paciente_parou"; sugestao: string; passou_24h: boolean };
 
 const hojeIso = () => new Date().toLocaleDateString("sv-SE");
 const somaDias = (d: string, n: number) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv-SE"); };
@@ -70,9 +70,12 @@ export default function AnuncioPacientes() {
                   <td><b>{r.contato}</b><div className="muted pequeno">
                     {r.ultima_do_paciente ? `paciente: ${fmtData(r.ultima_do_paciente)} ${fmtHora(r.ultima_do_paciente)}` : ""}
                     {r.ultima_da_clinica ? ` · clínica: ${fmtData(r.ultima_da_clinica)} ${fmtHora(r.ultima_da_clinica)}` : ""}</div></td>
-                  <td className="pequeno">{r.sugestao}</td>
+                  <td className="pequeno">
+                    {r.passou_24h && <div style={{ color: "#b42318", fontWeight: 600 }}>⚠️ Passou de 24 h: use primeiro “Chamar o paciente de novo” na conversa. A sugestão abaixo é para depois que o paciente responder.</div>}
+                    {r.sugestao}
+                  </td>
                   <td style={{ whiteSpace: "nowrap" }}>
-                    {r.situacao === "paciente_parou" && (
+                    {r.situacao === "paciente_parou" && !r.passou_24h && (
                       <button className="mini" onClick={() => { void navigator.clipboard?.writeText(r.sugestao); setCopiado(r.conversa_id); }}>
                         {copiado === r.conversa_id ? "✔ Copiado" : "📋 Copiar sugestão"}
                       </button>
