@@ -148,6 +148,7 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | 11 | Porte "Microempresa" no CNPJ (até R$ 360 mil/ano) | cadastro desatualizado | corrigir junto com a alteração do contrato | perguntado ao Júnior (29/11) |
 | 12 | Nota emitida depois do atendimento (data de competência, 04/12) | ISS do mês errado; guia já paga fica a menor | Sistema usa a data do atendimento como competência e avisa quando cai em mês anterior; contador complementa a guia desse mês | ok (migração 0385) |
 | 13 | Cada convênio calcula a retenção de um jeito (GEAP arredonda; CEDAE/portal cortam) | centavos diferentes → glosa e divergência no EFD-Reinf do convênio × nota | Regra por convênio em notas_tomadores.arredondamento + ajuste ao demonstrativo (até 1 centavo) | ok (migração 0387) |
+| 14 | Caixa (empresa pública federal) retém IR 4,8% + 4,65% (IN 1.234/2012, cód. 6190) e o ISS | ISS pago em dobro se a guia da clínica incluir o retido; IR 4,8% só é o certo enquanto a clínica usa presunção de 32% (se um dia passar a "serviços hospitalares", 8%, o código vira 6147, IR 1,2%) | Sistema tira o ISS retido do resumo; contador conferir o código de retenção se o regime mudar | ok (migração 0388) |
 
 ## Prazos de cancelamento e substituição (levantado em 30/11/2026)
 - **NFS-e (Nova Iguaçu, sistema nacional):** cancelar até **60 dias** depois da emissão (Diário Oficial de Nova Iguaçu,
