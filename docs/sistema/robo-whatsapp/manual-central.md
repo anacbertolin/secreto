@@ -77,6 +77,10 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
   consulta, e oferecer 2 horários. Quem procura segunda opinião já decidiu tratar: não deixar a conversa morrer.
 
 ## 4. Situações e respostas
+- **"Quero marcar uma consulta para hoje ou amanhã"** (mensagem do botão da página de consulta do site, 04/12) → oferecer
+  **na hora duas vagas concretas, uma hoje e uma amanhã** (o Dr. Gelson confirmou que sempre há vaga para hoje), junto com a
+  pergunta do motivo e o preço (R$ 250 PIX / R$ 280 cartão). A página já avisa que Amil, Bradesco e Hapvida/Intermédica têm
+  redes que não atendemos (ex.: Smart 200/500): se for convênio, conferir a rede pela carteirinha.
 - **"Quanto custa?" (sem dizer o motivo)** → preço + incluso + 1 pergunta do motivo + 2 horários.
 - **"Vou pensar" / "obrigado"** → respeitar, sem insistir, mas sem encerrar seco: "Claro, fique à vontade! Se quiser, deixo
   um horário separado para você, sem compromisso. Qualquer dúvida, é só chamar." Deixar endereço e horário de atendimento.
