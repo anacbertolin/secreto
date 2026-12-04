@@ -55,16 +55,26 @@ Placar 20/11–03/12: Central 44 conversas, 11,4% marcaram, 9 convênio não ate
 
 ## Aguardando o resumo (regra da Ana Carolina, 04/12/2026)
 Ideias que dependem do Dr. Gelson ficam aqui até ela pedir "o resumo das rodadas" (exceção: segurança de paciente / erro grave).
-- 04/12 — Trocar a mensagem dos botões de WhatsApp da home e demais páginas ("Gostaria de ter mais informações…") por uma de marcar consulta, como já foi feito na página de consulta. Medida: taxa de marcação da Central.
-- 04/12 — Campanha "avaliação de catarata nas férias, com a família junto" (dez/jan). Dado: 2 "depois das férias" em 04/12. Medida: cirurgia.conversas e marcaram dez/jan × nov.
-- 04/12 — Página/anúncio "Carne crescida no olho (pterígio)?". Dado: a clínica opera; UV é o principal fator de risco, público com trabalho ao ar livre. Medida: conversas com "pterígio/carne no olho" que marcaram.
+- ✔ DECIDIDO 04/12 — Trocar a mensagem dos botões de WhatsApp da home e demais páginas ("Gostaria de ter mais informações…") por uma de marcar consulta, como já foi feito na página de consulta. Medida: taxa de marcação da Central.
+- ✔ DECIDIDO 04/12 — Campanha "avaliação de catarata nas férias, com a família junto" (dez/jan). Dado: 2 "depois das férias" em 04/12. Medida: cirurgia.conversas e marcaram dez/jan × nov.
+- ✔ DECIDIDO 04/12 — Página/anúncio "Carne crescida no olho (pterígio)?". Dado: a clínica opera; UV é o principal fator de risco, público com trabalho ao ar livre. Medida: conversas com "pterígio/carne no olho" que marcaram.
 - 04/12 — Cidades distantes ("estou longe", 2 em 04/12): reavaliar com 2 semanas de dados por cidade (CRM → Anúncios). Medida: marcaram ÷ conversas por cidade.
-- 04/12 — Campanha "Diabetes? Exame de retina" (rascunho da página em consumed-blog rascunhos/paginas/retina-diabetes.html; orçamento a definir; o Dr. Gelson pediu para conversar antes).
-- 04/12 — Negativa ampla "amil" já existente nas 3 campanhas: sugestão manter (4 conversas Amil do anúncio, todas de rede não atendida).
-- 04/12 — Criança com catarata/glaucoma congênito → passar para pessoa da gestão (manual).
+- ✔ DECIDIDO 04/12 — Campanha "Diabetes? Exame de retina" (rascunho da página em consumed-blog rascunhos/paginas/retina-diabetes.html; orçamento a definir; o Dr. Gelson pediu para conversar antes).
+- ✔ DECIDIDO 04/12 — Negativa ampla "amil" já existente nas 3 campanhas: sugestão manter (4 conversas Amil do anúncio, todas de rede não atendida).
+- ✔ DECIDIDO 04/12 — Criança com catarata/glaucoma congênito → passar para pessoa da gestão (manual).
 
 ## Rodada 04/12 17h47 (Site/Ads → Robôs)
 Hoje: 39 conversas, 7 marcaram (17,9%), convênio não atendido 23%.
 1. SEGURANÇA (avisado à Ana Carolina): 2º bebê com catarata congênita no dia sem encaminhamento — passar na hora para a gestão.
 2. Catarata: após o preço (por olho), lembrar que a avaliação (R$ 250) define um ou os dois olhos, 12x sem juros, e oferecer horário.
 3. Ceratocone: direcionar para consulta de córnea com datas concretas (paciente ficou sem resposta).
+
+## Decisões do Dr. Gelson (04/12/2026, noite)
+- Bebê/criança com catarata de nascença: SEMPRE marcar com o Dr. Renato (não atende Unimed → oferecer particular). Enviado à aba Robôs.
+- Botões de WhatsApp: home "Quero marcar uma consulta para hoje ou amanhã."; glaucoma "…consulta de glaucoma."; retina "…consulta de retina."; plástica "…avaliação de pálpebra." (aplicado via alteracoes.json; refrativa ficou para depois).
+- Retina para diabéticos: deixar para depois (sem sinal nas conversas).
+- Catarata nas férias: descartado.
+- Pterígio: descartado (convênio paga mal; não é cirurgia que vale divulgar).
+- Amil: rede muito restrita — manter bloqueada no Ads ao máximo; manter no site.
+- Catarata "R$ 5.500 é para os dois olhos?": resposta com avaliação decide 1 ou 2 olhos, 12x, R$ 250 e dois horários — aprovado para o manual.
+- Ceratocone: Dr. Max é especialista; resposta com consulta R$ 500 (Pentacam) e dois horários; NÃO passar valores de cirurgia pelo WhatsApp — aprovado para o manual; sem aviso individual à atendente.
