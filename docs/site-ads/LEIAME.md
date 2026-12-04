@@ -146,3 +146,12 @@ aos da conta antiga, com "(conta clínica)" no fim. Texto completo dentro de cad
 - Decisões em aberto: custo (~R$ 0,35/mensagem de marketing, ~R$ 100/mês), número que envia (sugestão: o da conversa),
   quem pode apertar o botão. O modelo "avaliacao_google" NÃO está cadastrado em `whatsapp_modelos`.
 - Regras: pedir para TODOS (Google proíbe filtrar só satisfeitos) e sem brinde/desconto em troca (Google e CFM).
+
+## 9. Pendente: "Veio/Faltou" automático pela Micrologos (resposta da aba "Dados para migração", 04/12/2026)
+- Comparecimento da Micrologos fica em `public.agendamentos` (status atendido/faltou/cancelado/agendado/confirmado); só os que
+  têm linha em `legacy_micrologos.mapa_ids` (entidade 'agenda') vieram da Micrologos. Telefone: `public.pacientes`, casar com
+  `interno.chave_telefone(...)`.
+- Plano: casar `anuncio_marcacoes` ↔ esses agendamentos por chave_telefone + mesmo dia/horário (±30 min) + médico; 'atendido'→veio,
+  'faltou'→faltou, `conferido_como='micrologos'` (não mexer no que a telefonia já conferiu à mão).
+- A CARGA DIÁRIA AINDA NÃO EXISTE (falta o ok da dona sobre "quem manda em quê" e o Marcio mandar a cópia todo dia; última cópia
+  25/11). A aba da migração vai avisar o horário e como saber que a carga terminou (ex.: `legacy_micrologos.cargas`).
