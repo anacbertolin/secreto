@@ -2896,3 +2896,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   campanha "Caxias e Nilópolis" (R$ 150/dia) atende essas cidades — observar se ela fica limitada pelo orçamento.
 - Script do Ads v3 + migração **0360**: cidade = local físico do usuário (antes somava a cidade pesquisada); a cada envio as
   linhas por cidade são trocadas inteiras. Falta colar a v3 no Ads.
+- (04/12) Script do Ads **v4** + migração **0361**: cidade pelo "Local do usuário" (`user_location_view`), com plano B automático
+  (geographic_view/presença) e linha **"Sem cidade identificada"** (`loc_id='0'`) com o que sobrar, para a soma das cidades bater
+  com o total da campanha. Log do script mostra a fonte usada e o % do gasto com cidade. Acentos corrigidos ao cadastrar o lugar.
