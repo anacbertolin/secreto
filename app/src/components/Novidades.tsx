@@ -8,6 +8,17 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_data_atendimento", // 04/12/2026, pedido do Dr. Gelson: nota emitida depois do dia do atendimento
+    para: (eu) => eu?.funcao === "recepcao" || eu?.funcao === "faturamento" || !!eu?.orientacao_cirurgica || !!eu?.altera_notas,
+    texto: (nome) => <>
+      <b>📅 {nome}, nota fiscal com a data do atendimento.</b><br />
+      Se esqueceu de emitir a nota no dia, emita hoje mesmo: na tela da nota clique em <b>📅 Mudar data</b>, escolha o
+      <b> dia do atendimento</b> e escreva o motivo (ex.: “esqueci de emitir ontem”). A nota sai com a data de hoje e o dia do
+      atendimento fica registrado nela. Quando a nota vem do caixa ou da cirurgia, o sistema já sugere a data certa.
+      Datas antes do mês passado: peça à Soraline ou ao Luciano.
+    </>,
+  },
+  {
     id: "novidade_retomar_cirurgia", // 04/12/2026, pedido do Dr. Gelson: não perder paciente de cirurgia
     para: (eu) => eu?.funcao === "recepcao" && eu?.atende_central !== false && !eu?.orientacao_cirurgica,
     texto: (nome) => <>

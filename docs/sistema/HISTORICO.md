@@ -2935,3 +2935,13 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (04/12) Site (aba Site/Ads): página de consulta com preço do particular, aviso das redes não atendidas e botão "Quero marcar uma consulta para hoje ou amanhã". Manual da Central v5 ganhou como responder (2 vagas: hoje e amanhã; sempre há vaga hoje, Dr. Gelson) — migração 0374.
 - (04/12) **Plano de contingência** (aba própria): decisões, pendências e o pedido de check-up diário de tudo de que o
   sistema depende ficam em `docs/sistema/CONTINGENCIA.md`. Nada contratado ainda (dona retoma no fim de semana).
+
+## 04/12/2026 — Nota fiscal com a data do atendimento (competência)
+- Pedido do Dr. Gelson: quando a nota é emitida depois (esqueceram no dia; convênio que pede outra data). Migração **0385**:
+  `notas_fiscais.data_competencia` + `competencia_motivo`; `nota_criar` aceita a data (nunca futura; motivo obrigatório se não for
+  hoje; antes do 1º dia do mês passado só quem altera notas/admin); `nota_substituir` mantém a competência da original;
+  `fiscal_resumo` conta cada nota no mês da competência; `nota_competencia_sugerida(origem, id)` sugere a data do caixa/da cirurgia.
+- A data de EMISSÃO continua sendo sempre agora (a Receita não aceita outra). `notas-emitir` v12 manda `data_competencia` da nota.
+- Tela: "📅 Data do atendimento: hoje" + botão "📅 Mudar data"; aviso de ISS de mês anterior (contador complementa se a guia já
+  foi paga); lista e detalhe mostram as duas datas. Aviso de novidade para quem emite nota. NF-e da lente não tem competência.
+- Pendente: data padrão por convênio quando o Dr. Gelson mandar as notas dos planos.
