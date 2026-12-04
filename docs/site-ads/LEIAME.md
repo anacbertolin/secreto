@@ -6,6 +6,11 @@ Sem senhas aqui: senhas e códigos de verificação o Dr. Gelson digita.
 
 **Histórico completo do Google Ads (antes/depois, configuração e números de referência): `docs/site-ads/historico-google-ads.md`.**
 
+## 0. OBJETIVO (Dr. Gelson, 04/12/2026)
+**Converter o máximo possível de pacientes de CIRURGIA — catarata em primeiro lugar (é o que mais se pesquisa), depois refrativa e
+as outras — e errar o mínimo com eles.** Vale para anúncios, site, atendimento da Central e o robô do WhatsApp (manual da Central
+v4, seção 3A). Medir em CRM → Anúncios (custo por paciente que marcou/veio) e em 📣 Pacientes do anúncio.
+
 ## 1. Decisão de base (03/12/2026)
 - O site oficial é o ATUAL: **consumedolhos.com.br**, WordPress na Hostinger, já melhorado pelo Dr. Gelson.
 - A cópia estática antiga (pasta `site/`, Railway `site`) e a troca de DNS estão **canceladas**. Não usar.
