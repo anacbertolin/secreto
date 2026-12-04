@@ -2961,3 +2961,11 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (tarefa `email-esvaziar-lixeira`, todo dia 04h17). Se chegar e-mail novo na conversa, ela sai da Lixeira sozinha.
 - Colunas `email_conversas.excluida_em/excluida_por`, função `email_excluir` (confere o acesso à caixa), contagem ignora a Lixeira.
   Nada muda no Google (o e-mail continua guardado lá).
+
+### 04/12/2026 — WhatsApp: mensagem que a Meta não repassa agora diz o motivo
+- Dúvida da dona: chegou "(tipo de mensagem que o sistema ainda não mostra — veja no celular)" na Central, e a clínica não
+  tem mais o WhatsApp no celular. Eram mensagens `unsupported` da Meta (5 desde 27/11, nos dois números): coisas que a API
+  oficial não entrega (mensagem editada, enquete, visualização única, apagada etc.). O conteúdo não chega a ninguém.
+- `whatsapp-webhook` v14: lê `unsupported.type` / `errors[0]` e grava o motivo em português ("O paciente editou uma
+  mensagem…", "enviou uma enquete"…) + orientação para pedir que reenvie como mensagem normal; registra no log o tipo
+  (sem conteúdo). Testado com avisos simulados. As 5 mensagens antigas ficam com o texto antigo (o motivo não foi guardado).

@@ -127,8 +127,24 @@ function lerMensagem(m: Json) {
     case "reaction":
       texto = m.reaction?.emoji ? `Reagiu com ${m.reaction.emoji}` : "Removeu a reação";
       break;
-    default:
-      texto = "(tipo de mensagem que o sistema ainda não mostra — veja no celular)";
+    default: {
+      // A Meta não repassa alguns tipos (mensagem editada, enquete, visualização única, apagada…). Ela manda
+      // "unsupported" com o motivo em unsupported.type e/ou errors[0]. Mostra o motivo em português para a recepção.
+      const sub = String(m.unsupported?.type ?? m.type ?? "").toLowerCase();
+      const err = m.errors?.[0];
+      console.log("Mensagem não repassada pela Meta", JSON.stringify({ type: m.type, sub, code: err?.code, title: err?.title }));
+      const motivos: Record<string, string> = {
+        edit: "editou uma mensagem que já tinha mandado (a versão editada não chega)",
+        edited: "editou uma mensagem que já tinha mandado (a versão editada não chega)",
+        poll: "enviou uma enquete", poll_creation: "enviou uma enquete", poll_update: "votou numa enquete",
+        view_once: "enviou uma foto ou vídeo de visualização única", ephemeral: "enviou uma mensagem temporária",
+        revoke: "apagou uma mensagem", deleted: "apagou uma mensagem",
+        gif: "enviou um GIF", group_invite: "enviou um convite para grupo", event: "enviou um convite de evento",
+        video_note: "enviou um recado em vídeo", album: "enviou um álbum de fotos",
+      };
+      const oQue = motivos[sub] ?? (sub && sub !== "unsupported" ? `enviou um tipo de mensagem que a Meta não repassa (“${sub}”)` : "enviou um tipo de mensagem que a Meta não repassa");
+      texto = `⚠️ O paciente ${oQue}. O WhatsApp oficial não mostra esse conteúdo no sistema — se precisar, peça para ele mandar de novo como mensagem normal (texto, foto, áudio ou arquivo).`;
+    }
   }
 
   return {
