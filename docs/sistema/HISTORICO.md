@@ -2953,3 +2953,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Lista de acesso de fora agora: admin Ana, Luciano, Soraline e os médicos Gelson, Gisele, Luiza, Matheus, Max, Pedro Boni, Renato.
 - Regra da dona (04/12): liberações do Luciano no sistema só podem ser pedidas/autorizadas pela Ana Carolina ou pelo Dr. Gelson.
 - (04/12) Ana Carolina: atendentes acharam que "sem compromisso" parecia consulta grátis. Manual v5 corrigido (valor junto do horário; "se não puder, é só me avisar que eu troco"; regra "nada que pareça gratuito"; janela de 24 h → modelo "retomar conversa" primeiro) — migração 0375; aviso de novidade `novidade_whatsapp_sem_compromisso`; pedido à aba Site/Ads para ajustar a tela Retomar hoje. ⚠️ Modelo `retomar_conversa` da Central continua desligado (whatsapp_modelos.ativo=false): Ana Carolina vai conferir na Meta.
+
+### 04/12 — E-mail: excluir e Lixeira (pedido da dona; migração 0400)
+- Botão **🗑️ Excluir** dentro do e-mail e um 🗑️ pequeno em cada linha da lista (sem pergunta, porque dá para desfazer).
+- O excluído vai para a aba **🗑️ Lixeira** da caixa, de onde volta com **♻️ Restaurar**. Depois de 30 dias é apagado de vez
+  (tarefa `email-esvaziar-lixeira`, todo dia 04h17). Se chegar e-mail novo na conversa, ela sai da Lixeira sozinha.
+- Colunas `email_conversas.excluida_em/excluida_por`, função `email_excluir` (confere o acesso à caixa), contagem ignora a Lixeira.
+  Nada muda no Google (o e-mail continua guardado lá).
