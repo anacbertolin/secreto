@@ -2992,3 +2992,9 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 
 ### 04/12 — Caixa: rodapé mostra crédito à vista e parcelado separados (só tela; pedido da recepção, aprovado pela dona)
 - "💳 Crédito R$ total (à vista R$ X · parcelado R$ Y)", para bater com a maquininha sem calculadora.
+
+### 04/12/2026 — Orientação: ficha do paciente e erro 131026
+- A ficha do paciente ao lado da conversa dava "more than one relationship was found for 'agendamentos' and 'profissionais'"
+  (desde a coluna `cirurgiao_id` em agendamentos, outra aba). Consulta passou a usar `profissionais!agendamentos_profissional_id_fkey`.
+- Erros da Meta que chegam pelo aviso de entrega (em inglês) agora aparecem traduzidos na bolha (131026, 131047, 131049, 131050).
+  131026 = número sem WhatsApp, paciente bloqueou ou WhatsApp desatualizado (ex.: 3 tentativas do modelo retomar_orientacao em 04/12).
