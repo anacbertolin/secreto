@@ -30,3 +30,12 @@ _(o resumo de cada segunda acrescenta uma linha aqui)_
 3. Conferir convênio pelos 4 primeiros números + abrangência quando não der para mandar foto. Medir: tempo até o 1º horário oferecido.
 4. (nova) Resposta pronta "/segundaopiniao" para quem já tem diagnóstico de outra clínica. Medir: taxa de marcação dessas conversas.
 - Pendente de decisão do Dr. Gelson (site): mensagem própria no botão da página de catarata.
+
+### 04/12 10h17 · Robôs → Site/Ads (enviadas)
+1. Placar conta 0 marcações (as meninas ainda marcam no Micrologos): incluir "marcou pela conversa" (`whatsapp_analises.desfecho`) e contar cirurgia pelo texto. Medir: placar de 03–04/12 bater com CRM → Conversões.
+2. Convênio/rede não atendido = ~1 em 4 contatos do anúncio (11 de ~45): deixar "particular R$ 250 no PIX" claro no anúncio/página; avaliar palavras negativas de planos que nunca atendemos. Medir: % `convenio_nao_atendido`.
+3. Equipe perde por não oferecer horário (robô sombra: "não ofereceu horário" 35×): anúncio/botão "consulta para amanhã" (há vaga no dia seguinte). Medir: marcaram ÷ conversas com código.
+4. Campanha de catarata com pouco volume (R$ 234 em 14 dias, 2 conversas citaram catarata): conferir página de destino e botão. Medir: `cirurgia.falaram_de_catarata`.
+5. (nova) Exame de retina para diabéticos (~1 em 10 adultos com diabetes; exame de fundo de olho anual recomendado). Medir: conversas "diabet/retina" que marcaram.
+- Robôs vão preparar o manual v5 (ideias 1–3 de 9h47) e a resposta "/segundaopiniao" para o Dr. Gelson aprovar.
+- Pendente de decisão do Dr. Gelson: itens 2–5 acima.
