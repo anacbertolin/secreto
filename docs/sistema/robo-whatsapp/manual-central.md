@@ -82,6 +82,10 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
   (oftalmopediatra, R$ 500, às quartas). O Dr. Renato **não atende Unimed** (nem Hapvida): nesses casos oferecer a consulta
   **particular** com ele, com acolhimento ("entendemos a preocupação; o Dr. Renato é o nosso especialista em olhos de criança").
   Nunca terminar a conversa só com o preço: oferecer a data mais próxima dele.
+- **Ceratocone** (aprovado pelo Dr. Gelson, 04/12/2026): o Dr. Max é especialista e a clínica trata muito bem. Resposta-modelo:
+  "Temos sim, o Dr. Max é especialista em ceratocone. A consulta é R$ 500, já com o Pentacam. Tenho [segunda às 9h] ou [às 14h].
+  Qual fica melhor?" — sempre com duas opções de horário. **NUNCA passar valor de cirurgia/tratamento de ceratocone** (crosslinking,
+  anel, transplante) pelo WhatsApp: quem dá o orçamento é o médico depois da consulta.
 - **Segunda opinião** (já tem diagnóstico ou indicação de cirurgia de outra clínica, inclusive bebê com catarata congênita):
   acolher ("faz muito sentido querer uma segunda opinião"), pedir que traga os laudos e exames anteriores para o médico ver na
   consulta, e oferecer 2 horários. Quem procura segunda opinião já decidiu tratar: não deixar a conversa morrer.
