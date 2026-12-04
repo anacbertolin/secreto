@@ -147,6 +147,7 @@ Fonte: dados abertos do CNPJ na Receita (BrasilAPI) + a NFS-e nº 2328.
 | 10 | LC 224/2025 (+10% na presunção acima de R$ 5 mi/ano) — há decisões do TRF-3 suspendendo | pagar a mais ou a menos | saber o faturamento anual e se a clínica tem ação judicial | aberto |
 | 11 | Porte "Microempresa" no CNPJ (até R$ 360 mil/ano) | cadastro desatualizado | corrigir junto com a alteração do contrato | perguntado ao Júnior (29/11) |
 | 12 | Nota emitida depois do atendimento (data de competência, 04/12) | ISS do mês errado; guia já paga fica a menor | Sistema usa a data do atendimento como competência e avisa quando cai em mês anterior; contador complementa a guia desse mês | ok (migração 0385) |
+| 13 | Cada convênio calcula a retenção de um jeito (GEAP arredonda; CEDAE/portal cortam) | centavos diferentes → glosa e divergência no EFD-Reinf do convênio × nota | Regra por convênio em notas_tomadores.arredondamento + ajuste ao demonstrativo (até 1 centavo) | ok (migração 0387) |
 
 ## Prazos de cancelamento e substituição (levantado em 30/11/2026)
 - **NFS-e (Nova Iguaçu, sistema nacional):** cancelar até **60 dias** depois da emissão (Diário Oficial de Nova Iguaçu,

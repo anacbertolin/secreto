@@ -98,7 +98,7 @@ export default function NotasFiscais() {
               {lista.map((n) => (
                 <tr key={n.id} className="clicavel" onClick={() => setAbrir(n)}>
                   <td>{fmtDataHora(n.criado_em)}{n.data_competencia && n.data_competencia !== new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(n.criado_em))
-                    && <div className="pequeno" title={n.competencia_motivo ?? ""}>📅 atendimento {fmtData(n.data_competencia)}</div>}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
+                    && <div className="pequeno" title={n.competencia_motivo ?? ""}>📅 atendimento {fmtData(n.data_competencia)}</div>}{n.impostos_ajustados && <div className="pequeno" title="Impostos retidos ajustados à mão ao demonstrativo do convênio">✏️ impostos ajustados ao demonstrativo</div>}{n.ambiente === "homologacao" && <div><Etiqueta cor="amarelo">teste</Etiqueta></div>}</td>
                   <td><b>{n.tomador_nome}</b><div className="muted pequeno">{fmtDocumento(n.tomador_documento)}</div></td>
                   <td>{n.tipo === "nfe" && <Etiqueta cor="roxo">NF-e lente</Etiqueta>} {n.descricao}<div className="muted pequeno">{n.origem === "caixa" ? "Caixa" : n.origem === "venda" ? "Venda da Orientação" : "Avulsa"}{n.retem_federais ? " · com retenção" : ""}</div></td>
                   <td style={{ textAlign: "right" }}>{fmtMoeda(n.valor)}</td>

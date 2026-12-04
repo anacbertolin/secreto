@@ -3006,3 +3006,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (04/12) **Formas de pagamento "Transferência / TED" e "Depósito bancário"** na venda da Orientação e no repasse (pedido do Dr. Gelson;
   a Alessandra não tinha como lançar). Migração **0386**: aceitas nas vendas, repasses e no "pagou com mais de uma forma"; tratadas
   como o PIX (sem taxa, recebido na data do pagamento).
+- (04/12) **Impostos retidos do jeito de cada convênio** (pedido do Dr. Gelson: nota da GEAP dava 4 centavos de diferença). A GEAP
+  ARREDONDA os centavos (nota 1909: IR 14,05, PIS 6,09, COFINS 28,10, CSLL 9,37); a CEDAE e o portal CORTAM. Migração **0387**:
+  `notas_tomadores.arredondamento` (cortar/arredondar; GEAP 03.658.432/0021-26 cadastrada: retém e arredonda), colunas
+  `valor_pis_retido/valor_cofins_retido/valor_csll_retido/impostos_ajustados` em `notas_fiscais`, `nota_criar` calcula pela regra e
+  aceita `retencoes` ajustadas ao demonstrativo (até 1 centavo; só quem altera notas/admin). `notas-emitir` v13 manda PIS/COFINS
+  retidos gravados. Tela: quadro com IR/PIS/COFINS/CSLL e líquido, botão "✏️ Ajustar ao demonstrativo", regra mostrada ao digitar
+  o CNPJ e na prévia ("Líquido da nota" para comparar com o "Líquido NF" do convênio). Lista marca "impostos ajustados".
