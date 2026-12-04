@@ -47,3 +47,8 @@ _(o resumo de cada segunda acrescenta uma linha aqui)_
 4. "Depois das férias" 2×: campanha "avaliação de catarata nas férias, com a família". Medir: cirurgia dez/jan × nov.
 5. (nova) Pterígio ("carne crescida no olho"), ligado à exposição ao sol: página/anúncio com a linguagem popular. Medir: conversas "pterígio" que marcaram.
 - Pendente de decisão do Dr. Gelson: 1, 2, 4, 5.
+## Rodada 04/12 13h47 (Site/Ads → Robôs)
+Placar 20/11–03/12: Central 44 conversas, 11,4% marcaram, 9 convênio não atendido. 2 conversas de cirurgia perdidas hoje.
+1. Refrativa adiada ("quando entrar de férias"): oferecer data provável já; se recusar, "retomar em" para a telefonia. Medida: "vai marcar depois" → marcação em 30 dias.
+2. Criança com catarata/glaucoma congênito: prioridade, passar para pessoa da gestão (manual). Medida: nenhuma sem a gestão ver.
+3. Mensagem genérica dos botões ("Gostaria de ter mais informações…") na home e outras páginas → proposta ao Dr. Gelson de trocar por mensagem de marcar consulta.
