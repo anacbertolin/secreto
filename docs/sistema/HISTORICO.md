@@ -2998,3 +2998,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   (desde a coluna `cirurgiao_id` em agendamentos, outra aba). Consulta passou a usar `profissionais!agendamentos_profissional_id_fkey`.
 - Erros da Meta que chegam pelo aviso de entrega (em inglês) agora aparecem traduzidos na bolha (131026, 131047, 131049, 131050).
   131026 = número sem WhatsApp, paciente bloqueou ou WhatsApp desatualizado (ex.: 3 tentativas do modelo retomar_orientacao em 04/12).
+- (04/12) **Prévia obrigatória da nota + nome pelo CPF** (pedido do Dr. Gelson: erros de nome/CPF). Na tela de emitir, o botão virou
+  "👁️ Conferir nota"; só na prévia aparece "✔ Está certo, emitir", liberado depois da caixinha "Conferi o nome e o CPF com o
+  documento". Ao digitar o CPF, o sistema busca o nome no cadastro de pacientes (e, se não achar, na última nota daquele CPF);
+  preenche se o nome estiver vazio e avisa em amarelo quando o nome é diferente ou o CPF é novo. Grátis (sem Serpro; preço do
+  Serpro levantado: ~R$ 0,36–0,56 por consulta, tabela oficial a confirmar na Loja Serpro). Só front-end; aviso de novidade.

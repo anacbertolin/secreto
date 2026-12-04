@@ -8,6 +8,17 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_nota_previa", // 04/12/2026, pedido do Dr. Gelson: erros de nome e CPF nas notas
+    para: (eu) => eu?.funcao === "recepcao" || eu?.funcao === "faturamento" || !!eu?.orientacao_cirurgica || !!eu?.altera_notas,
+    texto: (nome) => <>
+      <b>👁️ {nome}, agora toda nota passa por uma conferência.</b><br />
+      <b>1.</b> Digite o <b>CPF</b> primeiro: se a pessoa já é paciente, o <b>nome aparece sozinho</b>.
+      Se aparecer aviso amarelo (“nome diferente” ou “CPF novo”), confira com o documento.<br />
+      <b>2.</b> Clique em <b>👁️ Conferir nota</b>: aparece como a nota vai sair.<br />
+      <b>3.</b> Confira nome e CPF com o documento, marque a caixinha e clique em <b>✔ Está certo, emitir</b>. Se algo estiver errado, <b>✏️ Corrigir</b>.
+    </>,
+  },
+  {
     id: "novidade_whatsapp_sem_compromisso", // 04/12/2026, Ana Carolina: as atendentes perceberam que "sem compromisso" parecia consulta grátis
     para: (eu) => (eu?.funcao === "recepcao" && eu?.atende_central !== false) || !!eu?.acesso_gestao,
     texto: (nome) => <>
