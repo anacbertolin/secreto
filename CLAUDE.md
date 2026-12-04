@@ -8,6 +8,11 @@
   cirurgião de retina, sócio) também usa — às vezes é um, às vezes o outro, sem avisar. Os dois decidem juntos e devem ter acessos
   muito parecidos no sistema. Quando a mensagem disser "eu" num pedido de permissão/acesso e não der para saber quem é, pergunte.
   A **administração do sistema fica só com a Ana Carolina** (decisão do Dr. Gelson, 29/11); o login do Dr. Gelson é de médico com liberações extras.
+- **Pessoas-chave da equipe (dona, 04/12/2026):** **Luciano** (Luciano Campino Pinto) é o **administrador da clínica** — NÃO é
+  médico (no sistema a função dele é "faturamento" com liberações extras; a administração do SISTEMA continua só com a Ana Carolina).
+  **Soraline** (Soraline Juliana) é o **braço direito da dona** e a **responsável por todo o faturamento**: organização do faturamento,
+  cadastro de convênios, tudo de cirurgia e de faturamento de injeções. Os dois moram no mesmo endereço e acessam de casa:
+  ambos têm "Pode acessar de fora" (`acesso_externo`), que os livra da trava por computador e por horário.
 - **Autorização total (dada em 2026-11-14):** Claude pode criar, configurar, publicar e
   alterar tudo no **Supabase** e no **Railway** sem pedir permissão a cada passo.
   Não precisa perguntar "posso?" para tarefas técnicas normais.
