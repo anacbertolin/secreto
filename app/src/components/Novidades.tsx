@@ -8,6 +8,18 @@ interface Novidade { id: string; para: (eu: Profissional | null) => boolean; tex
 
 const NOVIDADES: Novidade[] = [
   {
+    id: "novidade_retomar_cirurgia", // 04/12/2026, pedido do Dr. Gelson: não perder paciente de cirurgia
+    para: (eu) => eu?.funcao === "recepcao" && eu?.atende_central !== false && !eu?.orientacao_cirurgica,
+    texto: (nome) => <>
+      <b>🔁 {nome}, paciente de cirurgia não pode se perder.</b><br />
+      <b>1.</b> Abra o menu <b>📣 Pacientes do anúncio</b> algumas vezes por dia.<br />
+      <b>2.</b> No quadro vermelho <b>“Retomar hoje”</b> estão os pacientes de <b>catarata/cirurgia</b> que ainda não marcaram.<br />
+      <b>3.</b> <b>⏰ Esperando a clínica</b> = responda agora. <b>💤 Parou de responder</b> = clique em “📋 Copiar sugestão”, abra a conversa,
+      complete o horário e envie.<br />
+      <b>4.</b> Na resposta pronta <b>/catarata</b> (nova), complete os 2 horários antes de enviar.
+    </>,
+  },
+  {
     id: "novidade_anuncio_marquei_v2", // 04/12/2026, pedido do Dr. Gelson, aprovado pela Carol: versão bem simples, passo a passo
     para: (eu) => eu?.funcao === "recepcao" && eu?.atende_central !== false && !eu?.orientacao_cirurgica,
     texto: (nome) => <>

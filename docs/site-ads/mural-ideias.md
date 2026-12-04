@@ -12,3 +12,14 @@ Formato de cada rodada: data · quem mandou · ideias (com o dado) · situação
 
 ## Rodadas
 _(as abas acrescentam abaixo, a mais nova no fim)_
+
+## Placar e testes (desde 04/12/2026)
+- **Placar:** `public.placar_calcular(de, ate)` (migração 0364) — cirurgia (conversas, marcaram, vieram, taxa), anúncio geral e custos;
+  guardado por semana em `public.placar_semanal` pelo resumo de segunda (7h47, tarefa `trig_019orcFCdBFPkjF16FtLvCLZ`, nesta aba).
+- **Testes:** `public.experimentos` — toda ideia posta em prática vira teste com antes/depois e data de avaliação.
+  - 04/12 · "Resposta /catarata nova + manual do robô v4" · métrica: taxa de marcação das conversas de cirurgia · avaliar em 18/12.
+- **Retomar hoje:** `public.anuncio_retomar()` — quadro vermelho na tela 📣 Pacientes do anúncio (conversas de cirurgia dos últimos
+  3 dias que não marcaram: "esperando a clínica" ou "parou de responder", com sugestão de mensagem).
+
+## Resumos de segunda
+_(o resumo de cada segunda acrescenta uma linha aqui)_
