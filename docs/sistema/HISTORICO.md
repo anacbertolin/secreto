@@ -2969,3 +2969,8 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - `whatsapp-webhook` v14: lê `unsupported.type` / `errors[0]` e grava o motivo em português ("O paciente editou uma
   mensagem…", "enviou uma enquete"…) + orientação para pedir que reenvie como mensagem normal; registra no log o tipo
   (sem conteúdo). Testado com avisos simulados. As 5 mensagens antigas ficam com o texto antigo (o motivo não foi guardado).
+
+### 04/12 — E-mail: ver PDF e fotos sem baixar (pedido da dona)
+- Anexo PDF ou foto (👁️ no botão) abre numa janela grande por cima do e-mail, com Imprimir, Baixar, abrir em outra aba
+  (↗️, útil no celular) e Fechar (ou Esc). Word, Excel e outros continuam baixando (📎). Só tela (`PreviaAnexo` em
+  `app/src/pages/Email.tsx`, `lerAnexo`/`tipoPrevia` em `app/src/lib/email.ts`); sem migração.
