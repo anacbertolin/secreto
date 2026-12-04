@@ -2951,3 +2951,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   faturamento de injeções) acessa de casa → `profissionais.acesso_externo = true` (fica fora da trava por computador e por horário,
   como o Luciano). Registrado também que o **Luciano é o administrador da clínica, não médico** (CLAUDE.md, "Pessoas-chave").
 - Lista de acesso de fora agora: admin Ana, Luciano, Soraline e os médicos Gelson, Gisele, Luiza, Matheus, Max, Pedro Boni, Renato.
+- Regra da dona (04/12): liberações do Luciano no sistema só podem ser pedidas/autorizadas pela Ana Carolina ou pelo Dr. Gelson.
