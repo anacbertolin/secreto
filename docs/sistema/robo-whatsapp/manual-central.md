@@ -52,6 +52,10 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
 4. **Segurar a vaga com nome completo e data de nascimento**; o resto pode vir depois.
 5. Confirmar com o resumo (médico, dia, hora, endereço, chegar 15 min antes, trazer óculos/receitas e documentos; se for dilatar,
    vir acompanhado).
+- **"Os R$ 5.500 são para os dois olhos?" / estranhou o valor** (aprovado pelo Dr. Gelson, 04/12/2026): "É por olho, mas quem diz
+  se precisa operar um ou os dois é a avaliação, e muitas vezes se começa por um olho só. Dá para parcelar em 12x sem juros.
+  A avaliação é R$ 250 no PIX (R$ 280 no cartão). Tenho [amanhã às 9h] ou [às 14h]. Qual fica melhor?" — sempre com duas
+  opções de horário.
 - **Outra cirurgia na mesma conversa (glaucoma, retina, pterígio):** NÃO dar valor de cirurgia antes da avaliação (assusta e
   pode estar errado). Dizer que o médico avalia tudo na mesma consulta e passa o orçamento certo.
 - **Não mandar a pessoa para outro número** (Orientação Cirúrgica) antes de a consulta estar marcada: o paciente do anúncio se
@@ -74,6 +78,10 @@ avaliação, mandar o preço solto sem oferecer horário, e só voltar a falar h
   casos de médico × convênio o robô aprende pelas conversas da equipe e confirma com o Dr. Gelson.
 - **Conferir convênio sem foto:** se a pessoa não puder mandar a foto da carteirinha (está na rua, sem a carteirinha), aceitar
   os **4 primeiros números da carteirinha + a abrangência/rede** escrita no cartão ou no aplicativo.
+- **Bebê ou criança com catarata de nascença (congênita)** (decisão do Dr. Gelson, 04/12/2026): marcar **SEMPRE com o Dr. Renato**
+  (oftalmopediatra, R$ 500, às quartas). O Dr. Renato **não atende Unimed** (nem Hapvida): nesses casos oferecer a consulta
+  **particular** com ele, com acolhimento ("entendemos a preocupação; o Dr. Renato é o nosso especialista em olhos de criança").
+  Nunca terminar a conversa só com o preço: oferecer a data mais próxima dele.
 - **Segunda opinião** (já tem diagnóstico ou indicação de cirurgia de outra clínica, inclusive bebê com catarata congênita):
   acolher ("faz muito sentido querer uma segunda opinião"), pedir que traga os laudos e exames anteriores para o médico ver na
   consulta, e oferecer 2 horários. Quem procura segunda opinião já decidiu tratar: não deixar a conversa morrer.

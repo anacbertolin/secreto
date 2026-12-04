@@ -3024,3 +3024,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - Ao anexar, o arquivo vai na hora para a pasta privada `email-rascunhos` (`<profissional>/<rascunho>/<arquivo>`; cada pessoa
   só lê/grava/apaga a própria pasta) e a lista fica em `email_rascunhos.anexos`. Reabrindo o rascunho, os anexos estão lá;
   ao enviar, o sistema pega os arquivos guardados; ao enviar ou descartar, apaga a cópia guardada. Rascunho com anexo mostra 📎.
+- (04/12, noite) Dr. Gelson (pela aba Site/Ads): catarata congênita em criança → sempre Dr. Renato (Unimed/Hapvida → particular); resposta para "R$ 5.500 é para os dois olhos?". Manual v5 atualizado (migração 0405). Conferência de sexta enviada (6 casos, pendências A–C).
