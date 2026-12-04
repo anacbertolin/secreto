@@ -2888,3 +2888,6 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   `ads/custos-para-sistema.js` do repositório consumed-blog (público: SEM a chave; colar ao instalar). Roda 1x/dia, só lê o Ads.
 - Tela: CRM → **Anúncios** (`app/src/components/CrmAnuncios.tsx`). Testado com dados fictícios (desfeitos).
 - Falta: instalar o script no Google Ads pelo Chrome (computador da Ana Carolina).
+- (04/12, madrugada) Script do Ads instalado pela Carol pelo Chrome (scriptId 12833322, diário 7h–8h); 1ª execução gravou 370
+  linhas (36 totais + 334 por lugar). Boa parte do gasto vem por BAIRRO (códigos 919xxxx). Migração **0358**: o script v2 manda
+  `loc_nome` e o sistema cadastra o lugar em `ads_locais` (sem trocar nomes já cadastrados). Falta atualizar o código no Ads.
