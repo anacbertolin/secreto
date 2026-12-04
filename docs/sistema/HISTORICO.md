@@ -2899,3 +2899,18 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (04/12) Script do Ads **v4** + migração **0361**: cidade pelo "Local do usuário" (`user_location_view`), com plano B automático
   (geographic_view/presença) e linha **"Sem cidade identificada"** (`loc_id='0'`) com o que sobrar, para a soma das cidades bater
   com o total da campanha. Log do script mostra a fonte usada e o % do gasto com cidade. Acentos corrigidos ao cadastrar o lugar.
+
+## 04/12/2026 — Pacientes do anúncio: "📅 Marquei" + conferência da telefonia (aba "Site e Google Ads")
+- Pedido do Dr. Gelson, aprovado pela Carol. Enquanto a agenda é a da Micrologos, a telefonia (4º andar) lança no sistema os
+  pacientes do WhatsApp da Central (Google Ads) que marcou, só para contar; a recepção (1º andar) NÃO muda nada.
+- Migração **0362**: `public.anuncio_marcacoes` (paciente, telefone, convênio, médico, dia/hora, tipo; situação marcado/veio/faltou/
+  desmarcou; quem/como conferiu: manual ou micrologos). NÃO entra em `agendamentos`. RLS: recepção/admin lançam e conferem;
+  gestão (`pode_ver_crm`) vê. Funções `anuncio_sugestao(conversa)` (aviso amarelo da IA: desfecho marcou/remarcou sem lançamento),
+  `anuncio_lista(dia)`, `anuncio_esquecidas()` (14 dias).
+- Migração **0363**: o lançamento manual também conta em "Consulta marcada (sistema)" (CSV do Google Ads) e na aba CRM → Anúncios,
+  que ganhou **Vieram** e **Custo por paciente que veio**.
+- Telas: botão **"📅 Marquei (anúncio)"** + aviso amarelo da IA na conversa da Central (`components/AnuncioMarcacao.tsx`, só setor
+  clínica); tela **📣 Pacientes do anúncio** (`/anuncio`, `pages/AnuncioPacientes.tsx`): dia (padrão ontem), Veio/Faltou/Desmarcou,
+  lista "A IA viu marcação que ninguém lançou". Testado no banco (desfeito).
+- Próximo: preenchimento automático do "Veio/Faltou" pela cópia diária da Micrologos (combinar com a aba "Dados para migração").
+  Aviso de novidade para a telefonia só depois que o Dr. Gelson/Carol virem a tela.

@@ -25,6 +25,7 @@ import Caixa, { CaixaDetalhe, papelCaixa } from "./pages/Caixa";
 import CaixaAdministrativo from "./pages/CaixaAdministrativo";
 import Relatorios from "./pages/Relatorios";
 import Crm, { veCrm } from "./pages/Crm";
+import AnuncioPacientes from "./pages/AnuncioPacientes";
 import Acessos from "./pages/Acessos";
 import Escala from "./pages/Escala";
 import { VerificarCodigo, AtivarDuasEtapas } from "./pages/DuasEtapas";
@@ -81,6 +82,8 @@ const MENU: ItemMenu[] = [
   // Conversa interna: toda a equipe (pedido da dona, 01/12); quem não atende pacientes vê só a aba Interno da Central
   { para: "/central", rotulo: "Conversa interna", icone: "💬", ve: (eu) => !!eu && !veCentral(eu) },
   { para: "/orientacao-cirurgica", rotulo: "Orientação cirúrgica (WhatsApp)", icone: "🩹", ve: (eu) => eu?.funcao === "admin" },
+  // Pacientes do anúncio (0362): telefonia confere na Micrologos quem veio
+  { para: "/anuncio", rotulo: "Pacientes do anúncio", icone: "📣", ve: (eu) => veCentral(eu) || veCrm(eu) },
   { para: "/busca-ativa", rotulo: "Busca ativa", icone: "📞", funcoes: ["recepcao", "admin"] },
   { para: "/email", rotulo: "E-mail", icone: "✉️", funcoes: ["recepcao", "faturamento", "admin"] },
   { para: "/caixa-administrativo", rotulo: "Caixa do administrativo", icone: "💼", ve: (eu) => !!eu?.caixa_visao_completa || eu?.funcao === "admin" },
@@ -278,6 +281,7 @@ export default function App() {
           <Route path="/repasse/:id" element={<Protegida funcoes={["faturamento", "admin"]}><RepasseDetalhe /></Protegida>} />
           <Route path="/relatorios" element={<Relatorios />} />
           <Route path="/crm" element={<Crm />} />
+          <Route path="/anuncio" element={<AnuncioPacientes />} />
           <Route path="/escala" element={<Escala />} />
           <Route path="/acessos" element={<Protegida funcoes={["admin"]}><Acessos /></Protegida>} />
           <Route path="/whatsapp" element={<Protegida funcoes={["medico", "enfermagem", "recepcao", "admin", "faturamento"]}><WhatsApp key="clinica" /></Protegida>} />

@@ -7,7 +7,8 @@ import { useCarregar, ok, Carregando, Aviso } from "./ui";
 
 type Linha = {
   campanha: string; cidade: string; custo: number; cliques: number; impressoes: number;
-  conversas: number; marcadas: number; custo_por_conversa: number | null; custo_por_marcada: number | null; atualizado_em: string | null;
+  conversas: number; marcadas: number; vieram: number; custo_por_conversa: number | null; custo_por_marcada: number | null;
+  custo_por_veio: number | null; atualizado_em: string | null;
 };
 
 const hoje = () => new Date().toLocaleDateString("sv-SE");
@@ -34,7 +35,7 @@ export default function CrmAnuncios() {
   const linhas = r.dados ?? [];
   const totais = linhas.filter((l) => l.cidade === "Total da campanha");
   const soma = (f: (l: Linha) => number) => totais.reduce((s, l) => s + Number(f(l) || 0), 0);
-  const custo = soma((l) => l.custo), conversas = soma((l) => l.conversas), marcadas = soma((l) => l.marcadas);
+  const custo = soma((l) => l.custo), conversas = soma((l) => l.conversas), marcadas = soma((l) => l.marcadas), vieram = soma((l) => l.vieram);
   const atualizado = linhas.map((l) => l.atualizado_em).filter(Boolean).sort().pop();
   const campanhas = [...new Set(linhas.map((l) => l.campanha))];
 
@@ -67,12 +68,15 @@ export default function CrmAnuncios() {
             <div className="cartao"><div className="num">{num(marcadas)}</div><div className="rot">Desses, marcaram</div></div>
             <div className="cartao"><div className="num">{conversas ? reais(custo / conversas) : "—"}</div><div className="rot">Custo por contato</div></div>
             <div className="cartao"><div className="num">{marcadas ? reais(custo / marcadas) : "—"}</div><div className="rot">Custo por paciente que marcou</div></div>
+            <div className="cartao"><div className="num">{num(vieram)}</div><div className="rot">Vieram (conferido pela telefonia)</div></div>
+            <div className="cartao"><div className="num">{vieram ? reais(custo / vieram) : "—"}</div><div className="rot">Custo por paciente que veio</div></div>
           </div>
           <p className="muted pequeno">
             O gasto vem do Google Ads uma vez por dia{atualizado ? ` (última atualização: ${new Date(atualizado).toLocaleString("pt-BR")})` : " (ainda não chegou nenhuma atualização)"};
             o dia de hoje só entra amanhã. <b>Contatos</b> = conversas na Central que chegaram com o código do anúncio
-            (“cód. …” no fim da mensagem, começou em 03/12/2026). <b>Marcaram</b> = a IA viu a consulta combinada na conversa
-            (as marcações ainda são feitas na Micrologos). Quem ligou pelo botão de telefone do anúncio não entra aqui.
+            (“cód. …” no fim da mensagem, começou em 03/12/2026). <b>Marcaram</b> = a telefonia lançou com “📅 Marquei” ou a IA
+            viu a consulta combinada na conversa. <b>Vieram</b> = a telefonia conferiu na Micrologos (tela 📣 Pacientes do anúncio).
+            Quem ligou pelo botão de telefone do anúncio não entra aqui.
           </p>
 
           {!linhas.length && <p className="muted">Ainda não há dados neste período.</p>}
@@ -83,13 +87,13 @@ export default function CrmAnuncios() {
                 <h2 style={{ marginTop: 0 }}>{c}</h2>
                 <table>
                   <thead>
-                    <tr><th>Cidade</th><th>Gasto</th><th>Cliques</th><th>Contatos</th><th>Marcaram</th><th>Custo por contato</th><th>Custo por paciente</th></tr>
+                    <tr><th>Cidade</th><th>Gasto</th><th>Cliques</th><th>Contatos</th><th>Marcaram</th><th>Vieram</th><th>Custo por contato</th><th>Custo por marcado</th><th>Custo por quem veio</th></tr>
                   </thead>
                   <tbody>
                     {ls.map((l, i) => (
                       <tr key={i} style={l.cidade === "Total da campanha" ? { fontWeight: 600 } : undefined}>
                         <td>{l.cidade}</td><td>{reais(l.custo)}</td><td>{num(l.cliques)}</td><td>{num(l.conversas)}</td>
-                        <td>{num(l.marcadas)}</td><td>{reais(l.custo_por_conversa)}</td><td>{reais(l.custo_por_marcada)}</td>
+                        <td>{num(l.marcadas)}</td><td>{num(l.vieram)}</td><td>{reais(l.custo_por_conversa)}</td><td>{reais(l.custo_por_marcada)}</td><td>{reais(l.custo_por_veio)}</td>
                       </tr>
                     ))}
                   </tbody>

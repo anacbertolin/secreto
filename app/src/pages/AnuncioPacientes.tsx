@@ -1,0 +1,111 @@
+// 📣 Pacientes do anúncio — tela da telefonia (aba "Site e Google Ads", 04/12/2026, migração 0362).
+// No dia seguinte, a telefonia confere na Micrologos se cada paciente do anúncio veio e clica "Veio" / "Faltou".
+// Também lista as conversas em que a IA viu uma marcação combinada que ninguém lançou.
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase, msgErro } from "../lib/supabase";
+import { useAuth } from "../lib/auth";
+import { useCarregar, ok, Aviso, Carregando } from "../components/ui";
+import { fmtData, fmtHora } from "../lib/util";
+import { SITUACOES_ANUNCIO, TIPOS_ANUNCIO } from "../components/AnuncioMarcacao";
+
+type Linha = {
+  id: string; conversa_id: string; paciente_nome: string; telefone: string | null; convenio: string | null; medico: string | null;
+  inicio: string; tipo: string; situacao: string; conferido_por: string | null; conferido_como: string | null; lancado_por: string | null;
+  origem: string | null; campanha: string | null; cidade: string | null;
+};
+type Esquecida = { conversa_id: string; contato: string; data_marcada: string | null; medico: string | null; visto_em: string };
+
+const hojeIso = () => new Date().toLocaleDateString("sv-SE");
+const somaDias = (d: string, n: number) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("sv-SE"); };
+const curto = (n: string | null) => (n ?? "").split(" ").slice(0, 2).join(" ");
+
+export default function AnuncioPacientes() {
+  const { eu } = useAuth();
+  const podeConferir = eu?.funcao === "recepcao" || eu?.funcao === "admin";
+  const [dia, setDia] = useState(somaDias(hojeIso(), -1));
+  const [erro, setErro] = useState("");
+  const lista = useCarregar(async () => ok(await supabase.rpc("anuncio_lista", { p_dia: dia })) as Linha[], [dia]);
+  const esquecidas = useCarregar(async () => podeConferir ? ok(await supabase.rpc("anuncio_esquecidas")) as Esquecida[] : [], [podeConferir]);
+
+  async function marcar(l: Linha, situacao: string) {
+    setErro("");
+    const { error } = await supabase.from("anuncio_marcacoes").update({ situacao, conferido_como: situacao === "marcado" ? null : "manual" }).eq("id", l.id);
+    if (error) setErro(msgErro(error)); else lista.recarregar();
+  }
+
+  const linhas = lista.dados ?? [];
+  const faltam = linhas.filter((l) => l.situacao === "marcado").length;
+  const nomeDia = dia === hojeIso() ? "hoje" : dia === somaDias(hojeIso(), -1) ? "ontem" : dia === somaDias(hojeIso(), 1) ? "amanhã" : fmtData(dia + "T12:00:00");
+
+  return (
+    <div className="pagina">
+      <div className="cabecalho">
+        <div>
+          <h1>📣 Pacientes do anúncio</h1>
+          <p className="sub">Pacientes do WhatsApp da Central (Google Ads) lançados com “📅 Marquei”. Confira na Micrologos e marque se vieram.</p>
+        </div>
+      </div>
+
+      <div className="painel linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <button className="mini" onClick={() => setDia(somaDias(dia, -1))}>◀</button>
+        {[-1, 0, 1].map((n) => {
+          const d = somaDias(hojeIso(), n);
+          return <button key={n} className={"mini" + (dia === d ? " primario" : "")} onClick={() => setDia(d)}>{n === -1 ? "Ontem" : n === 0 ? "Hoje" : "Amanhã"}</button>;
+        })}
+        <input type="date" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} />
+        <button className="mini" onClick={() => setDia(somaDias(dia, 1))}>▶</button>
+      </div>
+
+      <Aviso>{erro || lista.erro}</Aviso>
+      <h2>Consultas de {nomeDia} {linhas.length > 0 && <span className="muted pequeno">· {linhas.length} paciente(s){faltam > 0 && dia < hojeIso() ? ` · faltam ${faltam} conferir` : ""}</span>}</h2>
+      {lista.carregando ? <Carregando /> : !linhas.length ? <p className="muted">Nenhum paciente do anúncio lançado para {nomeDia}.</p> : (
+        <div className="painel" style={{ overflowX: "auto" }}>
+          <table>
+            <thead><tr><th>Hora</th><th>Paciente</th><th>Médico</th><th>Tipo</th><th>Convênio</th><th>Veio?</th><th></th></tr></thead>
+            <tbody>
+              {linhas.map((l) => (
+                <tr key={l.id}>
+                  <td>{fmtHora(l.inicio)}</td>
+                  <td><b>{l.paciente_nome}</b>{l.cidade && <div className="muted pequeno">{l.cidade}{l.campanha ? ` · ${l.campanha}` : ""}</div>}</td>
+                  <td>{curto(l.medico) || "—"}</td>
+                  <td>{TIPOS_ANUNCIO[l.tipo] ?? l.tipo}</td>
+                  <td>{l.convenio ?? "—"}</td>
+                  <td>
+                    {podeConferir ? (
+                      <div className="linha" style={{ gap: 4, flexWrap: "nowrap" }}>
+                        {(["veio", "faltou", "desmarcou"] as const).map((s) => (
+                          <button key={s} className={"mini" + (l.situacao === s ? " primario" : "")} onClick={() => marcar(l, l.situacao === s ? "marcado" : s)}>
+                            {SITUACOES_ANUNCIO[s]}
+                          </button>
+                        ))}
+                      </div>
+                    ) : SITUACOES_ANUNCIO[l.situacao]}
+                    {l.conferido_por && <div className="muted pequeno">por {curto(l.conferido_por)}{l.conferido_como === "micrologos" ? " (Micrologos)" : ""}</div>}
+                  </td>
+                  <td><Link className="mini" to={`/central?conversa=${l.conversa_id}`}>💬 conversa</Link></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {podeConferir && (esquecidas.dados ?? []).length > 0 && (
+        <div className="painel" style={{ marginTop: 16, borderColor: "#fec84b" }}>
+          <h2 style={{ marginTop: 0 }}>🤖 A IA viu marcação combinada que ninguém lançou</h2>
+          <p className="muted pequeno">Abra a conversa e use o aviso amarelo (“✔ Lançar agora”) ou “✖ Não marcou”.</p>
+          <ul>
+            {(esquecidas.dados ?? []).map((e) => (
+              <li key={e.conversa_id}>
+                <Link to={`/central?conversa=${e.conversa_id}`}>{e.contato}</Link>
+                {e.data_marcada && <> · para {fmtData(e.data_marcada + "T12:00:00")}</>}
+                {e.medico && <> · {curto(e.medico)}</>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

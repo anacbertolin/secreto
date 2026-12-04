@@ -9,6 +9,7 @@ import {
   type Conversa, type Mensagem, type ModeloWA, type SetorWA,
 } from "../lib/whatsapp";
 import { BotaoLigar } from "../components/Telefone";
+import AnuncioMarcacao from "../components/AnuncioMarcacao";
 import { BotoesStatus, STATUS_CENTRAL, fmtEsperando, useCentral, type StatusCentral } from "../lib/central";
 import { gravarAudio, type Gravacao } from "../lib/gravador";
 import { arquivoDaTransferencia, ouvirColar } from "../lib/colar";
@@ -653,6 +654,9 @@ export function Chat(props: {
       {!c.paciente_id && (
         <Aviso tipo="info">Este número não foi reconhecido no cadastro (ou é de mais de um paciente). Use “Ligar a um paciente”.</Aviso>
       )}
+
+      {/* Pacientes do anúncio (0362): "📅 Marquei" e aviso da IA — só na Central */}
+      {c.setor === "clinica" && <AnuncioMarcacao conversa={c} podeMarcar={podeResponder} />}
 
       <div className="wa-mensagens">
         {msgs.carregando && !msgs.dados && <Carregando />}
