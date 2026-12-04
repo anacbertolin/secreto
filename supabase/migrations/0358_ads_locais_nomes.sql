@@ -1,0 +1,36 @@
+-- 0358 — Nomes dos lugares do Google Ads (aba "Site e Google Ads", 04/12/2026). O gasto por "cidade" chega muitas vezes por
+-- BAIRRO (códigos 919xxxx). O script do Ads passa a mandar o nome de cada lugar (loc_nome, ex.: "Centro (Nova Iguaçu)"),
+-- e o sistema cadastra em public.ads_locais os que ainda não conhece (não troca nomes já cadastrados à mão).
+create or replace function public.ads_custos_gravar(p_chave text, p_linhas jsonb)
+returns integer
+language plpgsql security definer set search_path to '' as $$
+declare n integer := 0; r jsonb;
+begin
+  if p_chave is null or p_chave is distinct from (select k.chave from interno.ads_conversoes_chave k) then
+    raise exception 'chave inválida';
+  end if;
+  if jsonb_typeof(p_linhas) <> 'array' or jsonb_array_length(p_linhas) > 20000 then
+    raise exception 'formato inválido';
+  end if;
+  for r in select * from jsonb_array_elements(p_linhas) loop
+    insert into public.ads_custos (dia, campanha_id, loc_id, cliques, impressoes, custo, conversoes_google, atualizado_em)
+    values ((r->>'dia')::date, r->>'campanha_id', coalesce(r->>'loc_id', ''),
+            coalesce((r->>'cliques')::integer, 0), coalesce((r->>'impressoes')::integer, 0),
+            round(coalesce((r->>'custo')::numeric, 0), 2), round(coalesce((r->>'conversoes')::numeric, 0), 2), now())
+    on conflict (dia, campanha_id, loc_id) do update set
+      cliques = excluded.cliques, impressoes = excluded.impressoes, custo = excluded.custo,
+      conversoes_google = excluded.conversoes_google, atualizado_em = now();
+    if nullif(r->>'campanha_nome', '') is not null then
+      insert into public.ads_campanhas (id, nome) values (r->>'campanha_id', left(r->>'campanha_nome', 200))
+      on conflict (id) do update set nome = excluded.nome;
+    end if;
+    if coalesce(r->>'loc_id', '') <> '' and nullif(r->>'loc_nome', '') is not null then
+      insert into public.ads_locais (id, cidade) values (r->>'loc_id', left(r->>'loc_nome', 120))
+      on conflict (id) do nothing;
+    end if;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke execute on function public.ads_custos_gravar(text, jsonb) from public, anon, authenticated;
+grant execute on function public.ads_custos_gravar(text, jsonb) to service_role;
