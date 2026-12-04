@@ -126,3 +126,12 @@ aos da conta antiga, com "(conta clínica)" no fim. Texto completo dentro de cad
 - Origem do paciente: `site/js/origem.js` (repositório consumed-blog) põe "(cód. XXXXXX)" na mensagem do WhatsApp da Central e grava
   o clique em `public.site_cliques`; o gatilho do banco preenche origem/campanha/cidade da conversa (migração 0343).
 - O Chrome que esta conta usa é o do computador da Ana Carolina (pelo aplicativo do Claude lá; a aba na nuvem não enxerga o Chrome).
+
+## 8. Pendente (adiado pelo Dr. Gelson em 04/12/2026): pedido de avaliação no Google
+- Plano proposto: Fase 1 = botão "⭐ Pedir avaliação" na conversa do WhatsApp (modelo Meta aprovado + link direto de avaliação
+  do Perfil da Empresa; anota quem recebeu para não repetir). Fase 2 = automático ~2 h após "atendido", quando a agenda sair da
+  Micrologos (hoje o status de atendido no sistema é só a cópia da Micrologos até 24/11). Depois: robô semanal (Chrome) lendo
+  estrelas/avaliações para o CRM.
+- Decisões em aberto: custo (~R$ 0,35/mensagem de marketing, ~R$ 100/mês), número que envia (sugestão: o da conversa),
+  quem pode apertar o botão. O modelo "avaliacao_google" NÃO está cadastrado em `whatsapp_modelos`.
+- Regras: pedir para TODOS (Google proíbe filtrar só satisfeitos) e sem brinde/desconto em troca (Google e CFM).
