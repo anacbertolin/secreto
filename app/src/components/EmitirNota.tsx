@@ -6,12 +6,16 @@ import { supabase, msgErro } from "../lib/supabase";
 import { Aviso, Campo, Etiqueta, Modal, BuscaPaciente } from "./ui";
 import { fmtMoeda, soNumeros, cpfValido, fmtCPF, fmtData } from "../lib/util";
 
+type ImpRet = "irrf" | "pis" | "cofins" | "csll";
+const IMPOSTOS_RET: ImpRet[] = ["irrf", "pis", "cofins", "csll"];
+const NOME_IMP: Record<ImpRet, string> = { irrf: "IR (1,5%)", pis: "PIS (0,65%)", cofins: "COFINS (3%)", csll: "CSLL (1%)" };
+
 export interface NotaFiscal {
   id: string; tipo?: "nfse" | "nfe"; chave_nfe?: string | null; valor_icms?: number; ambiente: string; origem: string; origem_id: string | null; paciente_id: string | null;
   tomador_documento: string; tomador_nome: string; tomador_email: string | null; descricao: string; valor: number;
   retem_federais: boolean; valor_irrf: number; valor_csrf: number; valor_iss: number;
   status: "processando" | "autorizada" | "erro" | "cancelada" | "substituida";
-  data_competencia?: string | null; competencia_motivo?: string | null;
+  data_competencia?: string | null; competencia_motivo?: string | null; impostos_ajustados?: boolean;
   substitui_id?: string | null; substituida_por?: string | null; motivo_substituicao?: string | null; numero_nfse: string | null; url: string | null; url_pdf: string | null;
   mensagem: string | null; emitida_por: string | null; criado_em: string; cancelada_em: string | null; motivo_cancelamento: string | null;
   numero_dps: number;
@@ -113,19 +117,30 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
   }
   // CNPJ → razão social e endereço pelo cadastro público da Receita (BrasilAPI, grátis) — pedido da dona, 30/11/2026
   const [cnpjInfo, setCnpjInfo] = useState<{ tipo: "ok" | "alerta" | "erro"; texto: string } | null>(null);
+  // como o convênio calcula os impostos retidos (0387): GEAP arredonda, CEDAE corta; null = convênio novo
+  const [regra, setRegra] = useState<"cortar" | "arredondar" | null>(null);
+  // ✏️ ajuste de cada imposto ao demonstrativo do convênio (até 1 centavo; só Soraline/Luciano/administração)
+  const [ajRet, setAjRet] = useState<Record<ImpRet, string>>({ irrf: "", pis: "", cofins: "", csll: "" });
+  const [editRet, setEditRet] = useState(false);
+  // mudou o valor, o CNPJ ou a retenção: volta para a conta do sistema
+  useEffect(() => { setAjRet({ irrf: "", pis: "", cofins: "", csll: "" }); setEditRet(false); }, [f.valor, f.doc, f.retem]);
   async function buscarCNPJ(texto: string) {
     const c = soNumeros(texto);
-    if (c.length !== 14) { setCnpjInfo(null); return; }
+    if (c.length !== 14) { setCnpjInfo(null); setRegra(null); return; }
     // empresa/convênio para quem já emitimos nota (0301): já vem com nome, endereço e "retém impostos" como da última vez
-    const { data: conhecido } = await supabase.from("notas_tomadores").select("nome, retem_federais, email, telefone, endereco").eq("documento", c).maybeSingle();
+    const { data: conhecido } = await supabase.from("notas_tomadores").select("nome, retem_federais, email, telefone, endereco, arredondamento").eq("documento", c).maybeSingle();
     if (conhecido) {
       const e = (conhecido.endereco ?? {}) as Record<string, string>;
       setF((x) => ({ ...x, nome: conhecido.nome, email: x.email || conhecido.email || "", retem: conhecido.retem_federais }));
       if (e.cep) setEnd((x) => ({ ...x, tel: x.tel || conhecido.telefone || "", cep: e.cep ?? "", logradouro: e.logradouro ?? "", numero: e.numero ?? "",
         complemento: e.complemento ?? "", bairro: e.bairro ?? "", cidade: e.cidade ?? "", uf: e.uf ?? "", ibge: e.ibge ?? "" }));
-      setCnpjInfo({ tipo: "ok", texto: `✔ ${conhecido.nome} — já emitimos nota para esta empresa. ${conhecido.retem_federais ? "Ela RETÉM impostos (já marcado)." : "Ela não retém impostos."}` });
+      const arred = conhecido.arredondamento === "arredondar" ? "arredondar" : "cortar";
+      setRegra(arred);
+      setCnpjInfo({ tipo: "ok", texto: `✔ ${conhecido.nome} — já emitimos nota para esta empresa. ${conhecido.retem_federais
+        ? `Ela RETÉM impostos (já marcado). Calcula os impostos ${arred === "arredondar" ? "ARREDONDANDO" : "CORTANDO"} os centavos.` : "Ela não retém impostos."}` });
       return;
     }
+    setRegra(null);
     setCnpjInfo({ tipo: "ok", texto: "Buscando a empresa na Receita…" });
     try {
       const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`);
@@ -262,12 +277,14 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
       if (comp.limite && dataComp < comp.limite) return setErro(`Data antes de ${fmtData(comp.limite)}: peça à Soraline, ao Luciano, à Ana Carolina ou ao Dr. Gelson.`);
       if (motivoData.trim().length < 4) return setErro("Escreva o motivo de a data do atendimento não ser hoje (ex.: esqueceu de emitir ontem).");
     }
+    if (ret?.longe.length) return setErro(`O ${ret.longe.map((k) => NOME_IMP[k]).join(", ")} digitado está muito diferente da conta (mais de 1 centavo). Confira o demonstrativo e o valor da nota.`);
     if (soConferir) { setConferi(false); setConferindo(true); return; }
     if (!conferindo || !conferi) return setErro("Confira a nota e marque a caixinha antes de emitir.");
     setEnviando(true);
     const { data: id, error } = await supabase.rpc("nota_criar", { p: {
       tipo: nfe ? "nfe" : "nfse", confirmar_duplicada: confirmarRepetida,
       data_competencia: dataComp, competencia_motivo: dataComp ? motivoData.trim() : null,
+      retencoes: ret ? { irrf: ret.irrf, pis: ret.pis, cofins: ret.cofins, csll: ret.csll } : null,
       itens: nfe ? [{ descricao: lente.descricao.trim(), codigo: lente.codigo.trim() || null, serie: lente.serie.trim() || null, lote: lente.lote.trim() || null,
         validade: lente.validade, fabricacao: lente.fabricacao || null, anvisa: lente.anvisa.trim() || null }] : null,
       origem: props.origem, origem_id: props.origemId ?? null, paciente_id: pac, tomador_documento: doc, tomador_nome: f.nome.trim(),
@@ -298,8 +315,19 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
 
   // cortado no centavo, imposto a imposto, como o portal nacional (0301)
   const corta = (v: number, pct: number) => Math.floor(Math.round(v * 100) * Math.round(pct * 100) / 10000) / 100;
-  const ret = ehEmpresa && f.retem && valor > 0
-    ? { irrf: corta(valor, 1.5), csrf: Math.round((corta(valor, 0.65) + corta(valor, 3) + corta(valor, 1)) * 100) / 100 } : null;
+  // arredondado no centavo (GEAP) — conta em centavos inteiros
+  const arredonda = (v: number, pct: number) => Math.round(Math.round(v * 100) * Math.round(pct * 100) / 10000) / 100;
+  const calcImp = (v: number, pct: number) => (regra === "arredondar" ? arredonda(v, pct) : corta(v, pct));
+  const ret = (() => {
+    if (!(ehEmpresa && f.retem && valor > 0)) return null;
+    const conta = { irrf: calcImp(valor, 1.5), pis: calcImp(valor, 0.65), cofins: calcImp(valor, 3), csll: calcImp(valor, 1) };
+    const usado = { ...conta };
+    for (const k of IMPOSTOS_RET) if (ajRet[k].trim()) usado[k] = Number(soNumeros(ajRet[k])) / 100;
+    const csrf = Math.round((usado.pis + usado.cofins + usado.csll) * 100) / 100;
+    return { conta, ...usado, csrf, liquido: Math.round((valor - usado.irrf - csrf) * 100) / 100,
+      ajustado: IMPOSTOS_RET.some((k) => usado[k] !== conta[k]),
+      longe: IMPOSTOS_RET.filter((k) => Math.abs(usado[k] - conta[k]) > 0.011) };
+  })();
 
   return (
     <Modal titulo={nfe ? "🧾 Emitir nota da lente (NF-e de produto)" : "🧾 Emitir nota fiscal de serviço"} aoFechar={props.aoFechar}
@@ -357,7 +385,10 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
                   {cpfNovo && <div className="pequeno" style={{ color: "#b26a00" }}>🆕 CPF que nunca passou pela clínica: confira o nome com o documento.</div>}</td></tr>
               <tr><th>{nfe ? "Lente" : "O que foi feito"}</th><td>{nfe ? `${lente.descricao.trim()}${lente.serie.trim() ? ` · nº de série ${lente.serie.trim()}` : ""}${lente.lote.trim() ? ` · lote ${lente.lote.trim()}` : ""}` : f.descricao.trim()}</td></tr>
               <tr><th>Valor</th><td style={{ fontSize: "1.2em" }}><b>{fmtMoeda(valor)}</b></td></tr>
-              {ret && <tr><th>Impostos retidos pela empresa</th><td>IR {fmtMoeda(ret.irrf)} · PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} · a empresa paga à clínica <b>{fmtMoeda(Math.round((valor - ret.irrf - ret.csrf) * 100) / 100)}</b></td></tr>}
+              {ret && <tr style={ret.ajustado ? { background: "#fff3cd" } : undefined}><th>Impostos retidos pelo convênio</th>
+                <td>IR {fmtMoeda(ret.irrf)} · PIS {fmtMoeda(ret.pis)} · COFINS {fmtMoeda(ret.cofins)} · CSLL {fmtMoeda(ret.csll)}
+                  <div className="pequeno muted">{ret.ajustado ? "✏️ ajustados ao demonstrativo do convênio" : regra ? `calculados ${regra === "arredondar" ? "arredondando" : "cortando"} os centavos, como este convênio faz` : "⚠️ convênio novo: confira com o demonstrativo"}</div></td></tr>}
+              {ret && <tr style={{ background: "#e8f5e9" }}><th>Líquido da nota</th><td style={{ fontSize: "1.2em" }}><b>{fmtMoeda(ret.liquido)}</b> <span className="pequeno muted">compare com o “Líquido NF” do demonstrativo</span></td></tr>}
               {ehEmpresa && !ret && <tr><th>Impostos retidos</th><td>Não (a empresa não retém)</td></tr>}
               <tr><th>Data da nota</th><td>hoje{comp ? ` (${fmtData(comp.hoje)})` : ""}</td></tr>
               {!nfe && <tr style={mudarData && comp && dataAt && dataAt !== comp.hoje ? { background: "#fff3cd" } : undefined}><th>Data do atendimento</th>
@@ -456,7 +487,28 @@ export function EmitirNota(props: Dados & { aoFechar: () => void; aoEmitir?: () 
           {nfe && valor > 0 && impostos && <p className="pequeno muted">ICMS {impostos.icms_aliquota ?? 0}% + fundo de pobreza {impostos.fcp_percentual ?? 0}%:
             {" "}{fmtMoeda(Math.round(valor * ((impostos.icms_aliquota ?? 0) + (impostos.fcp_percentual ?? 0))) / 100)} (destacado na nota; pago pela clínica, com desconto do ICMS da nota de compra).</p>}
           {!nfe && valor > 0 && <p className="pequeno muted">ISS 3%: {fmtMoeda(corta(valor, 3))} (pago pela clínica, não retido).
-            {ret && <> Retidos pelo tomador: IR {fmtMoeda(ret.irrf)} + PIS/COFINS/CSLL {fmtMoeda(ret.csrf)} → líquido {fmtMoeda(Math.round((valor - ret.irrf - ret.csrf) * 100) / 100)}.</>}</p>}
+</p>}
+          {!nfe && ret && (
+            <div className="painel" style={{ margin: "6px 0", padding: 8 }}>
+              <b className="pequeno">Impostos retidos pelo convênio</b>{" "}
+              <span className="pequeno muted">{regra ? `(calculados ${regra === "arredondar" ? "ARREDONDANDO" : "CORTANDO"} os centavos, como este convênio faz)` : "(⚠️ convênio novo: confira com o demonstrativo antes de emitir)"}</span>
+              <table className="tabela" style={{ marginTop: 4 }}><tbody>
+                {IMPOSTOS_RET.map((k) => (
+                  <tr key={k}><td>{NOME_IMP[k]}</td>
+                    <td style={{ textAlign: "right" }}>{editRet
+                      ? <input inputMode="numeric" style={{ width: 110, textAlign: "right" }} value={ajRet[k] || mascaraValor(String(Math.round(ret.conta[k] * 100)))}
+                          onChange={(e) => setAjRet((x) => ({ ...x, [k]: mascaraValor(e.target.value) }))} />
+                      : <b>{fmtMoeda(ret[k])}</b>}
+                      {ret[k] !== ret.conta[k] && <div className="pequeno muted">conta: {fmtMoeda(ret.conta[k])}</div>}</td></tr>
+                ))}
+                <tr><td><b>Líquido da nota</b></td><td style={{ textAlign: "right" }}><b>{fmtMoeda(ret.liquido)}</b></td></tr>
+              </tbody></table>
+              {podeConfirmar && (editRet
+                ? <button type="button" className="mini" onClick={() => { setEditRet(false); setAjRet({ irrf: "", pis: "", cofins: "", csll: "" }); }}>Voltar para a conta do sistema</button>
+                : <button type="button" className="mini" onClick={() => setEditRet(true)}>✏️ Ajustar ao demonstrativo do convênio</button>)}
+              {editRet && <p className="pequeno muted">Digite os valores do demonstrativo. Só é aceita diferença de até 1 centavo da conta; fica registrado que foi ajustado.</p>}
+            </div>
+          )}
         </fieldset>
       )}
     </Modal>

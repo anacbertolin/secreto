@@ -82,8 +82,9 @@ function montarDps(n: Json, extra: Record<string, unknown> = {}): Json {
     base_calculo_pis_cofins: v,
     aliquota_pis: CLINICA.pis,
     aliquota_cofins: CLINICA.cofins,
-    valor_pis: corta(v, CLINICA.pis),
-    valor_cofins: corta(v, CLINICA.cofins),
+    // retido: o valor gravado na nota, do jeito do convênio (0387: cortar/arredondar ou ajustado ao demonstrativo)
+    valor_pis: n.retem_federais && n.valor_pis_retido != null ? Number(n.valor_pis_retido) : corta(v, CLINICA.pis),
+    valor_cofins: n.retem_federais && n.valor_cofins_retido != null ? Number(n.valor_cofins_retido) : corta(v, CLINICA.cofins),
     tipo_retencao_pis_cofins: n.retem_federais ? 3 : 0, // 3 = PIS/COFINS/CSLL retidos
     // Reforma tributária (IBS/CBS — layout novo da NFS-e nacional)
     finalidade_emissao: 0, // NFS-e regular
