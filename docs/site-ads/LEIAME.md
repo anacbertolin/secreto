@@ -155,3 +155,7 @@ aos da conta antiga, com "(conta clínica)" no fim. Texto completo dentro de cad
   'faltou'→faltou, `conferido_como='micrologos'` (não mexer no que a telefonia já conferiu à mão).
 - A CARGA DIÁRIA AINDA NÃO EXISTE (falta o ok da dona sobre "quem manda em quê" e o Marcio mandar a cópia todo dia; última cópia
   25/11). A aba da migração vai avisar o horário e como saber que a carga terminou (ex.: `legacy_micrologos.cargas`).
+
+## 10. Pendentes que estavam no CLAUDE.md (movidos em 05/12/2026)
+- Passagem do site/Ads da conta pessoal do Dr. Gelson para esta conta.
+- Decidir com a dona/Dr. Gelson se o serviço Railway `site` (cópia cancelada) será desligado ou apagado (apagar = avisar antes).
