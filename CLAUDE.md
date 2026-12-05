@@ -40,8 +40,7 @@
   - Serviços no projeto:
     - `sistema` (`d327757c-981f-4f82-ae0e-7179625a7ea9`) — **o sistema da clínica** (agenda, recepção, prontuário,
       exames). Pasta raiz `/app`. Publica a partir do `main` (desde 14/11/2026, depois do PR #2).
-    - `secreto` (`7284d56c-4c07-426b-b479-69ed3a9c45da`) — rascunho antigo ("staged", nunca publicado, sem pasta raiz).
-      NÃO usar: o sistema roda no serviço `sistema`. Não aceitar o rascunho (o build falharia).
+    - `secreto` (`7284d56c-4c07-426b-b479-69ed3a9c45da`) — rascunho antigo: NÃO usar nem aceitar.
     - `site` (`825f64cf-f877-4a67-8e0d-c90a487cc6d3`) — cópia antiga do site, **CANCELADA** (03/12, ver seção do site). Não usar.
 - **Rede do ambiente de nuvem "secreto"** (sessões Claude): hosts liberados incluem
   `consumedolhos.com.br`, `www.consumedolhos.com.br` e `site-production-8c641078.up.railway.app` (cópia cancelada).
@@ -63,23 +62,15 @@
 - Mensagens antigas do formulário da cópia continuam em `public.site_mensagens` (Supabase).
 - **Guia de trabalho (regras, acessos, receitas, tarefas programadas): `docs/site-ads/LEIAME.md`** — leia antes de mexer em site, Ads ou Perfil da Empresa.
 
-## Próximos passos (pendentes)
-1. Passagem do site/Ads da conta pessoal do Dr. Gelson para esta conta (aba "Site e Google Ads").
-2. Decidir com a dona/Dr. Gelson se o serviço Railway `site` (cópia cancelada) será desligado ou apagado.
-3. (Resolvido) O aviso do Supabase sobre `public.abrir_atendimento` (SECURITY DEFINER) é intencional:
-   a função confere se quem chama é médico ou enfermagem (ver `docs/sistema/HISTORICO.md`).
-
 ## Plano de contingência e check-up diário
 - Estado e decisões em **`docs/sistema/CONTINGENCIA.md`**. Ao falar com a dona sobre contingência, backup ou
   estabilidade, **lembre-a do que está pendente lá** (pedido dela, 04/12/2026).
 
-## Pesquisar antes de afirmar (regra do Dr. Gelson, 05/12/2026 — vale para TODAS as abas)
-- Antes de dizer que algo **não existe, não está no sistema ou não dá para fazer**, pesquise no banco (`execute_sql`) e no código.
+## Regras de qualidade para todas as abas (Dr. Gelson, 05/12/2026)
+- **Pesquisar antes de afirmar:** antes de dizer que algo **não existe, não está no sistema ou não dá para fazer**, pesquise no banco (`execute_sql`) e no código.
 - Comece pelo **mapa dos dados: `docs/sistema/MAPA-DOS-DADOS.md`** (o que existe e onde; ex.: a agenda tem as injeções e os
   procedimentos marcados pela Orientação; consultas da Central chegam do Micrologos pela cópia noturna a partir de 07/12).
   Ao descobrir algo novo que falta no mapa, acrescente.
-
-## Regras de qualidade para todas as abas (Dr. Gelson, 05/12/2026)
 - **Conferir antes de dizer "pronto":** testar de verdade (abrir a tela, rodar a consulta) e dizer o que foi conferido.
 - **Lições aprendidas:** leia `docs/sistema/LICOES-APRENDIDAS.md` antes de trabalhar. Quando errar e o Dr. Gelson ou a
   Ana Carolina corrigirem, anote ali uma linha (data, aba, o que errou, como evitar).
@@ -94,10 +85,9 @@
   → Railway publica sozinho a partir do `main` → conferir que o deploy terminou e o sistema/site responde.
   - Antes do merge, confira: sem conflito com o `main` (se houver, junte o `main` no ramo e resolva),
     verificações automáticas (CI) verdes e o build passando (`npm run build` em `app/` quando mexer no sistema).
-  - Mudança de banco: aplique a migração (`apply_migration`) e rode `get_advisors` antes do merge.
+  - Mudança de banco: aplique a migração (`apply_migration`) antes do merge.
   - Depois do merge, avise a dona em linguagem simples o que entrou no ar.
-  - A autorização não muda as regras de "avise antes": apagar dados, ações sem volta e aumento de custo continuam
-    exigindo aviso à dona antes.
+  - O "avise antes" (lá em cima) continua valendo.
 - Nunca empurrar direto no `main` nem reescrever o histórico dele (sempre via PR).
 - **Avisos de novidade (autorização do Dr. Gelson, 27/11/2026):** quando uma mudança pedida por ele (ou pela dona) mudar o jeito
   de alguém da equipe trabalhar — principalmente quando nasceu de um erro/dúvida dessa pessoa —, Claude pode, sem pedir,
@@ -108,7 +98,7 @@
 - Prontuário é dado pessoal sensível. Sempre:
   - Habilitar **RLS** (Row Level Security) em toda tabela do schema `public`, com políticas explícitas.
   - Nunca expor a chave `service_role` no frontend nem em commits; segredos só em variáveis do Railway/Supabase.
-  - Rodar `get_advisors` (security e performance) depois de toda mudança de estrutura.
+  - Rodar `get_advisors` (security e performance) depois de toda mudança de estrutura, antes do merge.
   - Manter dados no Brasil (sa-east-1).
 - Mudanças de estrutura do banco: usar migrações (`apply_migration`), nunca SQL solto para DDL.
 
@@ -149,9 +139,8 @@
   resposta que daria e compara com a da equipe pelo manual do número (`bot_manual`); painel 🤖 Assistente → 📈 Evolução / 📘 Manual
   (só gestão: `interno.pode_ver_crm`). Central (21) 97873-4616 é **só do site/Google Ads**. Documentos em `docs/sistema/robo-whatsapp/`.
 - **Abas "Robôs do WhatsApp" e "Site e Google Ads" trabalham juntas (regra do Dr. Gelson, 04/12/2026):** todo pedido de uma
-  dessas duas abas para a outra está **autorizado automaticamente** (não precisa perguntar ao Dr. Gelson). Continuam valendo:
-  mudar Google Ads, site ou manual do robô só com aprovação do Dr. Gelson, e avisar antes de apagar dados, ações sem volta ou
-  aumento de custo. Nesta fase inicial elas se revisam 3x por dia útil (tarefas `trig_019yw8557bH9kiLFSHMhYpEX` e `trig_01M69UAoHHNJsRH8AhT73RMS`).
+  dessas duas abas para a outra está **autorizado automaticamente** (não precisa perguntar ao Dr. Gelson). Continua valendo:
+  mudar Google Ads, site ou manual do robô só com aprovação do Dr. Gelson. Nesta fase inicial elas se revisam 3x por dia útil (tarefas `trig_019yw8557bH9kiLFSHMhYpEX` e `trig_01M69UAoHHNJsRH8AhT73RMS`).
 - **E-mail da clínica (25–26/11/2026):** Google Workspace Business Starter no domínio **`cmdolhos.com.br`** (só e-mail; DNS no
   Registro.br, sem Hostinger). Contas pagas `diretoria@` (dona) e `clinica@`; o resto são apelidos grátis (5 setores: faturamento, financeiro, cirurgia, contato, recepcao; os médicos ficaram
   sem e-mail por enquanto, 29/11; quem acessa cada caixa no HISTORICO). Cada setor/médico vê só a sua caixa; admin vê todas. NÃO usar `consumedolhos.com.br` para e-mail.
@@ -182,7 +171,6 @@
   aceite ramal pelo navegador; teste escolhido pela dona: **Api4Com**, sem portabilidade (Telecall continua). Senha do ramal
   em `interno.telefonia_senhas` (nunca no código nem no chat; a admin digita na tela Cadastros → Telefone). Histórico em
   `ligacoes`. Detalhes e passos para ligar: `docs/sistema/HISTORICO.md` (15/11, Telefone).
-- Dados de teste do v1 apagados em 14/11/2026 (com autorização). A função Edge `limpeza-teste` está desativada (responde 410).
 
 ## Sistema legado: Micrologos (referência obrigatória)
 O sistema atual da clínica, que vamos substituir e de onde vamos importar todos os dados, é o **Micrologos**
