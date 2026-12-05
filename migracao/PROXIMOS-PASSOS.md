@@ -328,3 +328,8 @@ Roteiro (dia da troca, com o Marcio):
   `-forcar` (o .ps1 não pôde ser testado em Windows aqui); (2) conferir o 1º zip real (nomes dos .FBK, tamanho — o
   envio é de uma vez só; 454 MB já passou, se o zip for bem maior e falhar, ver limite de upload do Storage);
   (3) o resto do lado da nuvem (bruto_* → transformações → só o que mudou → resumo).
+- **Plano adotado em 05/12 (noite):** ninguém tem acesso ao LUCIANO hoje, então ele fica com a v1. O Marcio converte o
+  zip em .FDB no servidor dele com `migracao/diario/marcio_restaurar_fbk.ps1` (pega o zip mais novo, gbak -c de cada
+  .FBK, grava MLMASTER/SECURITY/MLCORREIO.FDB na BdGelson com nome temporário e troca no fim; MLMASTER por último),
+  agendado ~22h30, antes do envio das 23h30. A v2 do LUCIANO fica para quando alguém puder trocá-la (opcional).
+  Conferir na manhã seguinte se chegou `diario/<data>/pronto.json` novo.
