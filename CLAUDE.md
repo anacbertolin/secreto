@@ -73,6 +73,12 @@
 - Estado e decisões em **`docs/sistema/CONTINGENCIA.md`**. Ao falar com a dona sobre contingência, backup ou
   estabilidade, **lembre-a do que está pendente lá** (pedido dela, 04/12/2026).
 
+## Pesquisar antes de afirmar (regra do Dr. Gelson, 05/12/2026 — vale para TODAS as abas)
+- Antes de dizer que algo **não existe, não está no sistema ou não dá para fazer**, pesquise no banco (`execute_sql`) e no código.
+- Comece pelo **mapa dos dados: `docs/sistema/MAPA-DOS-DADOS.md`** (o que existe e onde; ex.: a agenda tem as injeções e os
+  procedimentos marcados pela Orientação; consultas da Central chegam do Micrologos pela cópia noturna a partir de 07/12).
+  Ao descobrir algo novo que falta no mapa, acrescente.
+
 ## Como as mudanças entram (decisão da dona, 14/11/2026)
 - O **`main` é a versão oficial**. Cada sessão trabalha no seu ramo `claude/*` e manda o trabalho por **PR para o `main`**.
 - **Autorização permanente da dona (14/11/2026): Claude abre o PR, faz o merge e o deploy sozinho, sem pedir.**
