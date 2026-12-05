@@ -3036,3 +3036,4 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - **Lista, aba de um médico:** os horários vagos aparecem sozinhos (como no Micrologos); clique no vago abre o agendamento
   já com médico, dia e hora. Horário **bloqueado** (ex.: almoço) aparece em **vermelho** com o motivo e não deixa agendar.
   Em "Todas as agendas" os vagos continuam pela caixinha "mostrar horários vagos".
+- (05/12) Dr. Gelson (via aba Site/Ads): sem vaga hoje → oferecer o próximo dia útil com 2 horários, nunca só "hoje não tem"; nada de "1. SIM 2. NÃO". Manual da Central v5 (migração 0420).
