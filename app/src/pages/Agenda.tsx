@@ -293,19 +293,24 @@ export default function Agenda() {
   const total = ags.filter((a) => a.status !== "cancelado").length;
 
   // Visão em lista (como a grade do Micrologos): agendamentos do período + horários vagos, se pedido
-  type LinhaLista = { min: number; col: string; ag?: Agendamento; vago?: { duracao: number; local_id: string | null } };
+  type LinhaLista = { min: number; col: string; ag?: Agendamento; vago?: { duracao: number; local_id: string | null }; bloqueio?: string };
   const lista: LinhaLista[] = useMemo(() => {
     const r: LinhaLista[] = ags
       .filter((a) => (mostrarCancelados || a.status !== "cancelado") && minDe(a.inicio) >= per.de && minDe(a.inicio) < per.ate)
       .map((a) => ({ min: minDe(a.inicio), col: colDe(a.profissional_id), ag: a }));
-    if (mostrarVagos) {
+    // Na aba de UM médico os horários vagos aparecem sozinhos, como no Micrologos (pedido da dona, 05/12/2026)
+    if (mostrarVagos || colunas.length === 1) {
       for (const c of colunas) {
         for (const h of (doDia.dados?.horarios ?? []).filter((x) => x.profissional_id === c.id)) {
           const passo = Math.max(5, h.duracao_min || PASSO);
           for (let m = minutosDoDia(h.hora_inicio); m + passo <= minutosDoDia(h.hora_fim); m += passo) {
-            if (m < per.de || m >= per.ate || bloqueado(c.id, m)) continue;
+            if (m < per.de || m >= per.ate) continue;
             const ocupado = ags.some((a) => a.status !== "cancelado" && colDe(a.profissional_id) === c.id && minDe(a.inicio) >= m && minDe(a.inicio) < m + passo);
-            if (!ocupado) r.push({ min: m, col: c.id, vago: { duracao: passo, local_id: h.local_id } });
+            if (ocupado) continue;
+            const b = bloqueado(c.id, m);
+            // horário bloqueado (ex.: almoço) aparece em vermelho, sem deixar agendar
+            if (b) r.push({ min: m, col: c.id, bloqueio: b.motivo || "bloqueado" });
+            else r.push({ min: m, col: c.id, vago: { duracao: passo, local_id: h.local_id } });
           }
         }
       }
@@ -467,7 +472,7 @@ export default function Agenda() {
             </span>
             {visao === "grade"
               ? <span>Clique num horário livre para agendar · listrado = fora do horário do médico</span>
-              : <label className="check"><input type="checkbox" checked={mostrarVagos} onChange={(e) => setMostrarVagos(e.target.checked)} /> mostrar horários vagos</label>}
+              : <label className="check"><input type="checkbox" checked={mostrarVagos || colunas.length === 1} disabled={colunas.length === 1} onChange={(e) => setMostrarVagos(e.target.checked)} /> mostrar horários vagos</label>}
             <label className="check" title="Desmarque para ver nas abas também as agendas sem paciente nem horário neste dia">
               <input type="checkbox" checked={soDoDia} onChange={(e) => setSoDoDia(e.target.checked)} /> só agendas do dia
             </label>
@@ -499,6 +504,13 @@ export default function Agenda() {
                   {lista.length === 0 && <tr><td colSpan={13} className="muted">{filtroTexto.trim() ? `Ninguém com “${filtroTexto.trim()}” nesta agenda neste dia.` : "Nada neste período."}</td></tr>}
                   {lista.map((l) => {
                     const hora = `${String(Math.floor(l.min / 60)).padStart(2, "0")}:${String(l.min % 60).padStart(2, "0")}`;
+                    if (l.bloqueio) {
+                      return (
+                        <tr key={"b" + l.col + l.min} className="bloqueio">
+                          <td>{hora}</td><td colSpan={12}>🚫 {l.bloqueio}{colunas.length > 1 && ` · ${nomeCol(l.col)}`}</td>
+                        </tr>
+                      );
+                    }
                     if (!l.ag) {
                       return (
                         <tr key={"v" + l.col + l.min} className="vago" title="Dois cliques (ou um) para agendar neste horário"

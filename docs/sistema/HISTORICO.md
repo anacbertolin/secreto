@@ -3027,3 +3027,12 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
 - (04/12, noite) Dr. Gelson (pela aba Site/Ads): catarata congênita em criança → sempre Dr. Renato (Unimed/Hapvida → particular); resposta para "R$ 5.500 é para os dois olhos?". Manual v5 atualizado (migração 0405). Conferência de sexta enviada (6 casos, pendências A–C).
 - (04/12, noite) Dr. Gelson: ceratocone → Dr. Max (R$ 500 com Pentacam), nunca valor de cirurgia de ceratocone pelo WhatsApp (sem aviso individual à atendente, a pedido dele). Migração 0408.
 - (04/12, noite) **1ª conferência com o Dr. Gelson:** toda criança → Dr. Renato; olho seco e vias lacrimais → Dra. Gisele (vias lacrimais R$ 400); retinólogo seg–sex menos quinta; injeções só às quintas, na data calculada (não mudar sem a equipe/médico). 5 casos conferidos (2 👍, 3 👎: o juiz chamou de "inventou" algo que estava na conversa e puniu demais quando faltava agenda/autorização). Juiz corrigido (`robo_sombra_instrucoes` agora acrescenta a regra; texto antigo em `robo_sombra_instrucoes_v1`). Migração 0410.
+
+## 05/12/2026 — Agenda: horários dos médicos + vagos e bloqueios na lista
+- **Horários de atendimento** passados pela dona, de 10 em 10 min (migração **0415**, dados em `horarios_profissional`):
+  Luiza seg 08–15h, ter–qui 08–15h30, sex 08–13h30 · Gisele seg–qui 08–15h30, sex 08–14h ·
+  Max seg 09–16h30, ter 10–16h30, qua 09–15h40, sex 09–16h30 · Gelson seg–qua 09–16h30, sex 08–14h.
+  **Falta o Dr. Pedro** (dona ainda vai passar). Horários podem ser mudados na tela Horários e bloqueios.
+- **Lista, aba de um médico:** os horários vagos aparecem sozinhos (como no Micrologos); clique no vago abre o agendamento
+  já com médico, dia e hora. Horário **bloqueado** (ex.: almoço) aparece em **vermelho** com o motivo e não deixa agendar.
+  Em "Todas as agendas" os vagos continuam pela caixinha "mostrar horários vagos".
