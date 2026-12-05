@@ -79,6 +79,14 @@
   procedimentos marcados pela Orientação; consultas da Central chegam do Micrologos pela cópia noturna a partir de 07/12).
   Ao descobrir algo novo que falta no mapa, acrescente.
 
+## Regras de qualidade para todas as abas (Dr. Gelson, 05/12/2026)
+- **Conferir antes de dizer "pronto":** testar de verdade (abrir a tela, rodar a consulta) e dizer o que foi conferido.
+- **Lições aprendidas:** leia `docs/sistema/LICOES-APRENDIDAS.md` antes de trabalhar. Quando errar e o Dr. Gelson ou a
+  Ana Carolina corrigirem, anote ali uma linha (data, aba, o que errou, como evitar).
+- **Quem faz o quê:** `docs/sistema/ABAS.md`. Se o assunto for de outra aba, pergunte para ela em vez de chutar.
+- **Na dúvida, perguntar:** se a pesquisa no sistema não resolver, pergunte ao Dr. Gelson ou à Ana Carolina numa frase curta.
+- **CLAUDE.md curto:** aqui só regras importantes; detalhes em documentos à parte.
+
 ## Como as mudanças entram (decisão da dona, 14/11/2026)
 - O **`main` é a versão oficial**. Cada sessão trabalha no seu ramo `claude/*` e manda o trabalho por **PR para o `main`**.
 - **Autorização permanente da dona (14/11/2026): Claude abre o PR, faz o merge e o deploy sozinho, sem pedir.**
