@@ -34,6 +34,13 @@ Resumo trazido da conta pessoal do Dr. Gelson, atualizado em 04/12/2026. Serve d
   "Diabetes? Exame de retina" em consumed-blog `rascunhos/paginas/retina-diabetes.html`. Pendentes pelo Chrome: relatório de
   termos com nomes de planos → negativar SÓ redes/planos não atendidos (nunca "amil", "bradesco", "hapvida" sozinhos, pois
   atendemos parte deles); títulos "Consulta Hoje ou Amanhã"; campanha de retina/diabetes criada PAUSADA (orçamento a definir).
+- **04/12 (noite, aprovado pelo Dr. Gelson):** negativas de convênio (assim saude, leve saúde/saude, hapvida smart, smart 200/500) nas 3
+  campanhas; "amil" ampla mantida (rede muito restrita). Anúncio NOVO no Grupo 1 da principal (15 títulos com as palavras mais
+  buscadas: "consulta oftalmologista preço", "médico de olhos" etc.; qualidade Médio → Bom; o antigo segue Médio) — comparar em
+  21/12 (experimento 196ff9fb). +3 sitelinks na principal (Consulta R$ 250, Glaucoma, Retina; total 8). Concorrentes negativados
+  nas 3 campanhas: coi, diagnose ocular, simone yakoub, vision, clínica da visão, dr olho, olho caxias, instituto do olho, ioni,
+  vilar dos teles, veplan, francisco queimados (943 → 988 negativas). Mantidos liberados: "clínica do olho/dos olhos" (genérico,
+  114 conv. em 90 d) e "francisco" sozinho (há um Dr. Francisco parceiro no IOL Master).
 
 ## 3. Configuração (04/12/2026)
 Conta gelsimdt@gmail.com (ocid 6985451030; conta 623-035-6215). Orçamento total R$ 1.400/dia.
