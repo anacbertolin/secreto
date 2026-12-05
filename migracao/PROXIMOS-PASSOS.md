@@ -311,3 +311,20 @@ Roteiro (dia da troca, com o Marcio):
   dona em 04/12: o que nasceu no sistema novo nunca é tocado; o que veio do Micrologos e foi mexido no sistema novo fica
   como está e entra no resumo) → resumo diário para a dona.
   Avisar a aba "Site e Google Ads" (session_01RxZddpMSMZ6t61Y1Q19jjT) com o horário e o sinal de fim (`legacy_micrologos.cargas`).
+
+### Versão 2 (05/12/2026): o Marcio passou a deixar o BACKUP .zip do Micrologos na pasta
+- Áudio do Marcio: o backup automático do Micrologos (2 por dia) gera um **.zip**; dentro dele há outro zip, e dentro
+  uma pasta com os **.FBK** (backup do Firebird). A tarefa dele copia o mais recente para `\\192.168.10.114\BdGelson`.
+- `migracao/diario/enviar_micrologos.ps1` v2: pega o **.zip mais novo** da pasta (subpastas inclusive, pela data), espera
+  ele ficar parado 1 min, envia como `MICROLOGOS-BACKUP.zip` + `pronto.json` (nome original, tamanho, SHA-256).
+  Sem zip na pasta, faz como a v1 (os .FDB). **Não precisa apagar os zips antigos para funcionar**; só por espaço em disco
+  do servidor .114 (sugerido ao Marcio: manter os últimos ~5 dias).
+- Função `migracao-envio` v3 (publicada 05/12): aceita também `MICROLOGOS-BACKUP.zip`.
+- Nuvem: `migracao/diario/preparar_copia.sh [data]` baixa a cópia completa mais nova, abre zip dentro de zip
+  (`abrir_zip.py`, seguro contra nomes maliciosos), converte FBK → FDB com `gbak -c` (Firebird 5.0.3 no Docker) e confere
+  pacientes/agendamentos. Testado em 05/12 com um zip montado igual ao do Marcio a partir da cópia de 01/12: abriu os
+  2 níveis, gbak em ~1 min, 117.472 pacientes e 388.800 agendamentos. Dados de teste apagados.
+- ⏳ FALTA: (1) a dona trocar o `C:\CopiaMicrologos\enviar_micrologos.ps1` do LUCIANO pela v2 e rodar uma vez com
+  `-forcar` (o .ps1 não pôde ser testado em Windows aqui); (2) conferir o 1º zip real (nomes dos .FBK, tamanho — o
+  envio é de uma vez só; 454 MB já passou, se o zip for bem maior e falhar, ver limite de upload do Storage);
+  (3) o resto do lado da nuvem (bruto_* → transformações → só o que mudou → resumo).

@@ -7,9 +7,11 @@
 //   em C:\CopiaMicrologos\token.txt. O token NÃO dá acesso a nada além disto:
 //   - devolve um endereço de envio assinado (vale 2 h) para UM arquivo em migracao-micrologos/diario/<data>/;
 //   - só aceita os nomes dos arquivos do Micrologos e o aviso "pronto.json"; não lê, não lista e não apaga nada.
+// 05/12/2026: o Marcio passou a deixar na pasta o BACKUP do Micrologos (.zip com os .FBK dentro). O programinha envia
+//   o zip mais novo com o nome fixo MICROLOGOS-BACKUP.zip (o lado da nuvem é migracao/diario/preparar_copia.sh).
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const NOMES = /^(MLMASTER|SECURITY|MLCORREIO)\.FDB\.gz$|^pronto\.json$/;
+const NOMES = /^(MLMASTER|SECURITY|MLCORREIO)\.FDB\.gz$|^MICROLOGOS-BACKUP\.zip$|^pronto\.json$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 function igual(a: string, b: string) {
