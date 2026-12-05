@@ -3037,3 +3037,10 @@ Dr. Gelson aprovou o desenho de emissão por setor (ver `docs/sistema/notas-fisc
   já com médico, dia e hora. Horário **bloqueado** (ex.: almoço) aparece em **vermelho** com o motivo e não deixa agendar.
   Em "Todas as agendas" os vagos continuam pela caixinha "mostrar horários vagos".
 - (05/12) Dr. Gelson (via aba Site/Ads): sem vaga hoje → oferecer o próximo dia útil com 2 horários, nunca só "hoje não tem"; nada de "1. SIM 2. NÃO". Manual da Central v5 (migração 0420).
+- (05/12) **Treino mais rápido (Dr. Gelson: "quero o modelo mais forte, inclusive quando o robô for substituir"):**
+  (3) **Pacientes de mentira** — `bot_simulacao_personas` (34 personagens: catarata, convênio não atendido, criança, urgência,
+  ceratocone, sábado, desconto, "é grátis?", pós-operatório, injeção…) e `bot_simulacao` (conversa, nota, erros, "buraco" do manual);
+  funções `robo_simulacao_preparar/gravar` (só service_role), cota 30/dia; roda como PARTE 3 da tarefa do Assistente (migração 0425).
+  (4) **Modelo mais forte:** tarefa do Assistente (`trig_01LZifj2S2htrZMt1RXH5Hkc`) e `whatsapp_extrator_config.modelo` passaram para
+  **Opus 5.5**; robô sombra até 4 rodadas por hora. **Decisão:** o robô que um dia atender também deve usar o modelo mais forte.
+  (5) **Conferência diária às 19h07**, um tema por vez, 3 casos + dúvidas + buracos da simulação (`trig_01C6y3FQ9YLgi4yRLhBfHVgn`).
